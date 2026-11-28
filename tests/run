@@ -1330,7 +1330,7 @@ git -C "$p" commit -qm "Copy" >/dev/null 2>&1 && ok || bad "pre-commit lets copy
 
 # --- check-site: a website's facts are in the text it serves
 # (common/product-site.md); each rule on its planted fault, true pages left alone
-ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+site_ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
 p=$(project)
 expect 0 "check-site with no site passes" "$p/.practices/bin/check-site"
 mkdir -p "$p/Site/cs"
@@ -1378,9 +1378,9 @@ printf '\377\376<script type="application/ld+json">' >"$p/Site/binary.html"
 p=$(project)
 "$p/.practices/bin/install-hooks" >/dev/null
 page "$(ld 14.99 EUR)" '<p>€14.99</p>' >"$p/index.html"
-ev PostToolUse Edit | "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok || bad "claude-hook passes a page that says its price"
+site_ev PostToolUse Edit | "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok || bad "claude-hook passes a page that says its price"
 page "$(ld 14.99 EUR)" '<p>€<span data-flaps="14.99"></span></p>' >"$p/index.html"
-out=$(ev PostToolUse Edit | "$p/.practices/bin/claude-hook" 2>&1)
+out=$(site_ev PostToolUse Edit | "$p/.practices/bin/claude-hook" 2>&1)
 st=$?
 [ $st = 2 ] && case $out in *'[site]'*'14.99 EUR'*) true ;; *) false ;; esac && ok || bad "claude-hook hands back a price the page doesn't serve (exit $st)" "$out"
 git -C "$p" add index.html
