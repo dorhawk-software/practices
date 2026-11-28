@@ -1440,7 +1440,8 @@ printf "PRIVATE_TERMS=none\nENGLISH_OFF='the vendor SDK names it'\n" >"$p/.pract
 expect 0 "ENGLISH_OFF with a reason turns it off" "$p/.practices/bin/check-english"
 
 # The gate runs where the others do: after an edit, before a commit, in lint.
-ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+# The hook's input, under its own name: shellcheck takes a later ev() as the one the claude-hook section calls.
+english_ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
 p=$(project)
 "$p/.practices/bin/install-hooks" >/dev/null
 cp "$p/.practices/docs/templates/foreign-words.cs.example" "$p/.practices/foreign-words"
@@ -1448,9 +1449,9 @@ mkdir -p "$p/App"
 printf 'struct NightScreen {}\n' >"$p/App/Night.swift"
 git -C "$p" add App/Night.swift .practices/foreign-words && git -C "$p" commit -qm "Night" >/dev/null 2>&1 && ok ||
     bad "pre-commit lets English names through"
-ev PostToolUse Edit | "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok || bad "claude-hook passes English names"
+english_ev PostToolUse Edit | "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok || bad "claude-hook passes English names"
 printf 'struct TydenTmavy {}\n' >"$p/App/Week.swift"
-out=$(ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1)
+out=$(english_ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1)
 st=$?
 [ $st = 2 ] && case $out in *'[english]'*'App/Week.swift:1 the name "TydenTmavy"'*) true ;; *) false ;; esac && ok ||
     bad "claude-hook hands a Czech name back to the agent" "$out"
