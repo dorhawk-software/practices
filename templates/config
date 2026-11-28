@@ -127,3 +127,7 @@
 #CONTRACTS_JOBS=4
 #CONTRACTS_BASELINE='.practices/contracts-baseline'
 #CONTRACTS_OFF=''
+
+# check-site: a website's facts are in the text it serves. Paths left out
+# (git pathspecs), each with its reason; add to the defaults.
+#SITE_EXCLUDE="$SITE_EXCLUDE :(exclude,glob)mockups/**"

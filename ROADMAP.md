@@ -290,6 +290,11 @@ rows are this list's source; the most valuable first.
     and "take what you use"; `check-contracts` asks the claude CLI which
     guards the callees' docs and the OpenAPI specification rule out, and
     checks each language's redundant-condition rule is on (Unreleased).
+  - [x] A product's website: `check-site` reads the prices and system
+    versions of a page's JSON-LD against its served text and its
+    `llms.txt`, and `robots.txt` (Unreleased).
+  - [ ] check-site reads a site built outside git (the deployed URL, or
+    a build folder), dates and statuses, and a page without JSON-LD.
   - [ ] check-contracts' first layer for Python (mypy `warn_unreachable`)
     and Go (staticcheck's SA4 checks).
   - [ ] check-contracts on CI: the model layer needs a key in CI; until

@@ -55,6 +55,7 @@ as a pull request the project's own workflow opens.
 | [The product's voice](common/voice.md) | The product speaks as itself or names who acts, never "we" (a companion's inclusive "we" is marked); each language's grammar checked by its own rules (`check-voice`, `check-copy`). |
 | [Code in English](common/english-code.md) | Every name a developer reads is English (identifiers, files, events, screens, boards, stories, keys, tests), even when the product speaks one other language; the copy stays in its language (`check-english`). |
 | [Simple code](common/simple-code.md) | KISS first, SOLID so it never turns to spaghetti, in main code and tests: trust the contract (no guard against what the callee, its doc or its OpenAPI specification rules out), take what you use, return early, functions under their ceilings |
+| [A product's website](common/product-site.md) | The site states its facts (price, system, who it's for) in the text it serves, the same everywhere, and shuts out no answer crawler (`check-site`). |
 | [Not now](common/not-now.md) | Whatever is deferred is written down in the same commit; stubs fail loudly. |
 | [Testing](common/testing.md) | Nothing touches your machine; a journey suite is the regression suite; red before green; no retries, except a renderer that gave no answer, asked once more. |
 | [CI and caching](common/ci-caching.md) | GitHub's 10 GB cache and private repos' minutes are budgets, spent on purpose. |
@@ -167,6 +168,8 @@ own extra checks in `.practices/lint.d/`.
 | `code_scan.py` | the functions in source code and what check-simple measures (Python through ast, the brace languages with comments and strings blanked); shared by both audits |
 | `check-contracts` | no guard against what the called code rules out: each language's redundant-condition rule on as an error, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed |
 | `contracts-audit.py` | check-contracts' reading half: the contracts gathered, the model asked, the verdicts cached (python3, no packages) |
+| `check-site` | a website's facts in the text it serves: each price and system version of a page's JSON-LD, the prices in the `llms.txt` beside it, and no search or answer crawler shut out by `robots.txt` |
+| `site-audit.py` | check-site's reading half (python3, no packages) |
 | `check-permission-words` | no "Allow", "Enable" or "Turn on" on a button before a permission prompt, in the copy and the code (English, Czech, Spanish, Vietnamese); a string catalog's stale entries skipped |
 | `permission-audit.py` | check-permission-words' reading half (python3, no packages; reads strings with voice-audit.py) |
 | `check-xcode` | each Xcode target that ships: built for the declared device family, and the entitlement for every gated framework its sources import (Family Controls, HealthKit, HomeKit); reads `project.pbxproj`, no Xcode needed |

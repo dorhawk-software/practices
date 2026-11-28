@@ -19,6 +19,7 @@
 #   check-xcode and check-ui-tests;
 #   when any file changed or was added: check-english on its names and path;
 #   when code changed (SIMPLE_EXCLUDE left out): check-simple;
+#   when a page with JSON-LD, a robots.txt or an llms.txt changed: check-site;
 # - after `xcodebuild archive` or `-exportArchive`: check-ios-artefact on
 #   the archive or the exported .ipa.
 # PreToolUse (Bash): before a command that sends a build to App Store
@@ -124,6 +125,7 @@ gates() { # every gate, each one run; 1 when any fails
     gate uitests xcode_files check-ui-tests || failed=1
     gate english english_files check-english || failed=1
     gate simple simple_files check-simple || failed=1
+    gate site site_files check-site || failed=1
     return $failed
 }
 
@@ -221,7 +223,7 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
             where=" in $failing"
         fi
         [ $prose = 0 ] || where="$where (the last message asks in prose where the question dialog was due)"
-        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-xcode, check-ui-tests, check-english, check-simple and check-contracts to see them."}\n' "$n" "$where"
+        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-xcode, check-ui-tests, check-english, check-simple, check-contracts and check-site to see them."}\n' "$n" "$where"
         exit 0
     fi
     [ -n "$blocked" ] && printf '%s' "$found" >"$blocked"

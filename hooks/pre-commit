@@ -7,7 +7,8 @@
 # (check-motion); its views keep the craft rules check-views reads; an Xcode project's targets and UI
 # tests hold (check-xcode, check-ui-tests); its names, paths and keys
 # are English (check-english); its code is simple and trusts its
-# contracts (check-simple, check-contracts); the Claude Code hooks stay wired (check-hooks); when Rust files are
+# contracts (check-simple, check-contracts); its website serves its facts as text
+# (check-site); the Claude Code hooks stay wired (check-hooks); when Rust files are
 # committed, the lint gate and the coverage floors; when JavaScript or
 # TypeScript files are, the lint gate and the tests (NPM_TEST). It runs at
 # the lowest CPU priority: the person committing is usually working on the
@@ -95,6 +96,15 @@ if [ -n "$named" ] && [ -n "$staged_as_named" ]; then
     english=$(printf '%s\n' "$staged_as_named" | grep -Fx -f <(printf '%s\n' "$named") || true)
     if [ -n "$english" ]; then
         printf '%s\n' "$english" | tr '\n' '\0' | xargs -0 "$bin/check-english" || exit 1
+    fi
+fi
+# The website's pages being committed serve their facts as text (check-site).
+# shellcheck source=/dev/null
+site=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && site_files)
+if [ -n "$site" ] && [ -n "$staged_as_named" ]; then
+    pages=$(printf '%s\n' "$staged_as_named" | grep -Fx -f <(printf '%s\n' "$site") || true)
+    if [ -n "$pages" ]; then
+        printf '%s\n' "$pages" | tr '\n' '\0' | xargs -0 "$bin/check-site" || exit 1
     fi
 fi
 # The code being committed is simple, and trusts its contracts

@@ -1328,6 +1328,68 @@ printf "const en = {\n  'a': 'Saved.',\n};\n" >"$p/src/i18n/strings.ts"
 git -C "$p" add src/i18n/strings.ts
 git -C "$p" commit -qm "Copy" >/dev/null 2>&1 && ok || bad "pre-commit lets copy without we through"
 
+# --- check-site: a website's facts are in the text it serves
+# (common/product-site.md); each rule on its planted fault, true pages left alone
+ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+p=$(project)
+expect 0 "check-site with no site passes" "$p/.practices/bin/check-site"
+mkdir -p "$p/Site/cs"
+ld() { printf '<script type="application/ld+json">{"@graph": [{"@type": "MobileApplication", "operatingSystem": "iOS 17.4 or later", "offers": [{"price": "%s", "priceCurrency": "%s"}, {"price": "0", "priceCurrency": "%s"}]}]}</script>' "$1" "$2" "$2"; }
+page() { printf '<!doctype html>\n<html><head><title>Acme</title>\n%s\n</head><body><p>Acme runs on iOS 17.4.</p>\n%s\n<script>var price = "€14.99";</script></body></html>\n' "$1" "$2"; }
+page "$(ld 14.99 EUR)" '<p>€<span data-flaps="14.99">14.99</span><small>/yr</small></p>' >"$p/Site/index.html"
+page "$(ld 1299 CZK)" '<p>1&nbsp;299&nbsp;Kč ročně</p>' >"$p/Site/cs/index.html"
+page "$(ld 14.00 EUR)" '<p>14 €</p>' >"$p/Site/eur.html"
+printf 'User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /\n' >"$p/Site/robots.txt"
+printf '# Acme\n\n- Yearly: €14.99\n' >"$p/Site/llms.txt"
+page "$(ld 1299.50 USD)" "<p>From \$1,299.50</p>" >"$p/Site/usd.html"
+expect 0 "check-site passes prices in the text, and a training crawler refused" "$p/.practices/bin/check-site"
+page "$(ld 14.99 EUR)" '<p>14.99 minutes, €<span data-flaps="14.99"></span><small>/yr</small></p>' >"$p/Site/index.html"
+page "$(ld 49 CZK)" '<p>49 minut, 149 Kč, 49,90 Kč</p>' >"$p/Site/cs/index.html"
+page '<script type="application/ld+json">{"price": }</script>' '' >"$p/Site/broken.html"
+page "$(ld 14.99 EUR | sed 's/17\.4/18.2/')" '<p>EUR 14.99</p>' >"$p/Site/old.html"
+printf 'User-agent: *\nAllow: /\n\nUser-agent: OAI-SearchBot\nUser-agent: GPTBot\nDisallow: /\n' >"$p/Site/robots.txt"
+printf '# Acme\n\n- Yearly: €12.99\n' >"$p/Site/llms.txt"
+out=$("$p/.practices/bin/check-site" 2>&1)
+st=$?
+[ $st = 1 ] && ok || bad "check-site fails on facts the text doesn't say (exit $st)" "$out"
+for want in 'Site/index.html:3 the JSON-LD says 14.99 EUR' 'Site/cs/index.html:3 the JSON-LD says 49 CZK' "Site/broken.html:3 the JSON-LD doesn't parse" \
+    'Site/old.html:3 the JSON-LD says iOS 18.2' 'Site/robots.txt:6 shuts out OAI-SearchBot' 'Site/llms.txt:1 Site/index.html says 14.99 EUR'; do
+    case $out in *"$want"*) ok ;; *) bad "check-site finds $want" "$out" ;; esac
+done
+case $out in *'6 findings.'*) ok ;; *) bad "check-site finds only what was planted" "$out" ;; esac
+out=$("$p/.practices/bin/check-site" Site/index.html 2>&1)
+case $out in *'Site/llms.txt:1'*) ok ;; *) bad "check-site reads the llms.txt beside a page that changed" "$out" ;; esac
+printf 'User-agent: *\nDisallow: /\n' >"$p/Site/robots.txt"
+out=$("$p/.practices/bin/check-site" Site/robots.txt 2>&1)
+case $out in *'shuts out Googlebot'*'shuts out PerplexityBot'*) ok ;; *) bad "check-site reads the group for every crawler" "$out" ;; esac
+printf 'User-agent: *\n# practices-allow site: beta\nDisallow: /\n' >"$p/Site/robots.txt"
+expect 1 "check-site refuses a mark without its reason" "$p/.practices/bin/check-site" Site/robots.txt
+printf 'User-agent: *\n# practices-allow site: a private beta, not public yet\nDisallow: /\n' >"$p/Site/robots.txt"
+expect 0 "check-site takes a marked robots.txt" "$p/.practices/bin/check-site" Site/robots.txt
+rm "$p/Site/llms.txt"
+echo '<!-- practices-allow site 12.99: shown once the region is chosen -->' >>"$p/Site/index.html"
+expect 1 "check-site's mark covers the fact it names, no other" "$p/.practices/bin/check-site" Site/index.html
+echo '<!-- practices-allow site 14.99: shown once the region is chosen -->' >>"$p/Site/index.html"
+expect 0 "check-site takes a mark that names its fact" "$p/.practices/bin/check-site" Site/index.html
+printf '\377\376<script type="application/ld+json">' >"$p/Site/binary.html"
+"$p/.practices/bin/check-site" Site/binary.html >/dev/null 2>&1
+[ $? = 2 ] && ok || bad "check-site fails on a page it can't read"
+# The gate runs where the others do: after an edit, before a commit, in lint.
+p=$(project)
+"$p/.practices/bin/install-hooks" >/dev/null
+page "$(ld 14.99 EUR)" '<p>€14.99</p>' >"$p/index.html"
+ev PostToolUse Edit | "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok || bad "claude-hook passes a page that says its price"
+page "$(ld 14.99 EUR)" '<p>€<span data-flaps="14.99"></span></p>' >"$p/index.html"
+out=$(ev PostToolUse Edit | "$p/.practices/bin/claude-hook" 2>&1)
+st=$?
+[ $st = 2 ] && case $out in *'[site]'*'14.99 EUR'*) true ;; *) false ;; esac && ok || bad "claude-hook hands back a price the page doesn't serve (exit $st)" "$out"
+git -C "$p" add index.html
+out=$(cd "$p" && .practices/hooks/pre-commit 2>&1)
+st=$?
+[ $st != 0 ] && case $out in *'[site]'*) true ;; *) false ;; esac && ok || bad "pre-commit refuses a price the page doesn't serve (exit $st)" "$out"
+out=$(cd "$p" && .practices/bin/lint 2>&1)
+case $out in *"the website's facts failed"*) ok ;; *) bad "lint runs check-site" "$out" ;; esac
+
 # --- check-english: code is in English, even when the product isn't
 # (common/english-code.md); each rule on its planted fault, copy left alone
 p=$(project)

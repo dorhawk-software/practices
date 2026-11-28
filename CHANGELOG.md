@@ -3,6 +3,19 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **A product's website states its facts** (`common/product-site.md`).
+  The new `check-site` reads each page with JSON-LD: a price or a system
+  version it claims must be in the text the page serves, not drawn by a
+  script. It also compares the prices with the `llms.txt` beside the
+  page. And it finds a `robots.txt` that shuts out a search or answer
+  crawler. It runs in lint, pre-commit and claude-hook. A project with
+  no such files isn't touched; a site that draws its prices with a
+  script fails its gate after this update.
+
 ## 1.20.0 (2026-11-28)
 
 ### New

@@ -122,6 +122,9 @@ UITEST_STATES_BASELINE='.practices/unaudited-states'
 # to selected..., selection..., highlighted..., ...Selection, ...Selected).
 MOTION_FILES=':(glob)**/*.swift :(exclude,glob)**/*Tests/** :(exclude,glob)**/*Tests.swift'
 MOTION_SELECTION=''
+# The website gate (check-site, common/product-site.md): the paths left out
+# (git pathspecs, excludes: the kit's own folders, test fixtures and design).
+SITE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/tests/** :(exclude,glob)**/fixtures/** :(exclude,glob)design/**'
 # The English gate (check-english, common/english-code.md): the word list
 # of the product's language (one lowercase word per line; no file: only
 # letters outside ASCII are checked, and the check says so), the files
@@ -306,6 +309,19 @@ simple_files() {
     git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
         '*.java' '*.kt' '*.kts' '*.swift' '*.rs' '*.go' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' '*.py' \
         ${spec[@]+"${spec[@]}"}
+}
+
+# The website files check-site reads: each page with JSON-LD, each
+# robots.txt and llms.txt, without SITE_EXCLUDE and EXCLUDE.
+site_files() {
+    local spec f
+    read -r -a spec <<<"$SITE_EXCLUDE $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        ':(glob)**/robots.txt' ':(glob)**/llms.txt' ${spec[@]+"${spec[@]}"} || return 1
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        '*.html' '*.htm' ${spec[@]+"${spec[@]}"} | while IFS= read -r f; do
+        if [ -f "$f" ] && LC_ALL=C grep -aqi 'application/ld+json' "$f"; then printf '%s\n' "$f"; fi
+    done
 }
 
 # The translation files: their values are the product's copy (check-english).

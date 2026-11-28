@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 16 gate, 91 partial, 130 todo, 50 review
+Today: 16 gate, 94 partial, 130 todo, 51 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -110,6 +110,15 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | Code is in English, even when the product isn't | partial | check-english: a letter outside ASCII in an identifier (Swift, Kotlin, Java, Python, JS/TS, Rust, Go, shell, JSON keys, Xcode catalog keys) or in any tracked path's folder or file name; with the project's word list (ENGLISH_WORDS, .practices/foreign-words), a listed word in an identifier, a path or a whitespace-free string literal, split at camelCase, snake_case, kebab-case and dots, whole words only; a string equal to a translation value (ENGLISH_TRANSLATIONS) is copy; `practices-allow english: <reason>` of three words or more, ENGLISH_EXCLUDE for paths, the ratchet .practices/english-baseline (lint, claude-hook after edits and on Stop, pre-commit) | Comments and developer docs in another language, a name in a language with no word list beyond its letters outside ASCII, and whether a name says what it does: review. |
+
+### [common/product-site.md](common/product-site.md)
+
+| Rule | Status | Enforced by | Still to check |
+| --- | --- | --- | --- |
+| The facts are in the served page's text | partial | check-site (lint, claude-hook after edits and on Stop, pre-commit): each price with its currency and each system version of a page's JSON-LD is in the served text; JSON-LD that doesn't parse | A page without JSON-LD, a site built outside git (a deployed URL), a price of 0, a launch date and a status aren't read. |
+| One fact reads the same everywhere | partial | check-site: the prices of an index.html's JSON-LD in its text and in the llms.txt beside it | Dates, statuses, other pages' text and the store listing aren't compared. |
+| The answer crawlers aren't shut out | partial | check-site: a `Disallow: /` that a search or answer crawler obeys | A partial Disallow, a noindex on a page and the host's own bot settings aren't read. |
+| It says who it's for, and who it isn't for | review | - | Whether a stranger could tell who the product is for needs a reader. |
 
 ### [common/simple-code.md](common/simple-code.md)
 
