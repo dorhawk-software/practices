@@ -122,6 +122,7 @@
 		C0000000000000000PROJDBG /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -130,6 +131,7 @@
 		C0000000000000000PROJREL /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -138,6 +140,7 @@
 		C00000000000000000APPDBG /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				CODE_SIGN_ENTITLEMENTS = App/Acme.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.acme;
 				SDKROOT = iphoneos;
@@ -148,6 +151,7 @@
 		C00000000000000000APPREL /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				CODE_SIGN_ENTITLEMENTS = App/Acme.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.acme;
 				SDKROOT = iphoneos;
@@ -158,6 +162,7 @@
 		C0000000000000000WDGTDBG /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				CODE_SIGN_ENTITLEMENTS = Widget/Widget.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.acme.widget;
 				SDKROOT = iphoneos;
@@ -168,6 +173,7 @@
 		C0000000000000000WDGTREL /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				CODE_SIGN_ENTITLEMENTS = Widget/Widget.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.acme.widget;
 				SDKROOT = iphoneos;

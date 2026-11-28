@@ -135,6 +135,28 @@ ENGLISH_EXCLUDE=':(exclude,glob).practices/bin/** :(exclude,glob).practices/hook
 ENGLISH_TRANSLATIONS=':(glob)**/*.xcstrings :(glob)**/*.lproj/*.strings :(glob)**/res/values*/strings.xml :(glob)**/i18n/** :(glob)**/locales/** :(glob)**/l10n/** :(glob)**/*.arb :(glob)**/*.po :(glob)**/*.ftl'
 ENGLISH_BASELINE='.practices/english-baseline'
 ENGLISH_OFF=''
+# The simplicity gate (check-simple, common/simple-code.md): the ceilings per
+# function, main code and tests alike (complexity, nesting, lines of code,
+# parameters), the code files read (git pathspecs; generated code and the
+# kit's own folders left out: add to it, SIMPLE_EXCLUDE="$SIMPLE_EXCLUDE
+# :!legacy"), the ratchet of functions not simple yet, and a reason, three
+# words or more, that turns the whole check off (empty: on).
+SIMPLE_CCN=10
+SIMPLE_NESTING=3
+SIMPLE_LINES=60
+SIMPLE_PARAMS=4
+SIMPLE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/generated/** :(exclude,glob)**/build/** :(exclude,glob)**/target/** :(exclude,glob)**/*.min.js :(exclude,glob)**/*.generated.* :(exclude,glob)**/vendor/**'
+SIMPLE_BASELINE='.practices/simple-baseline'
+SIMPLE_OFF=''
+# The contracts gate (check-contracts, common/simple-code.md): the model it
+# asks (empty: the claude CLI's default), its time per file in seconds, how
+# many files it asks about at once, and a reason that turns it off. The
+# verdicts are cached by content in the git directory.
+CONTRACTS_MODEL=''
+CONTRACTS_TIMEOUT=300
+CONTRACTS_JOBS=4
+CONTRACTS_BASELINE='.practices/contracts-baseline'
+CONTRACTS_OFF=''
 
 if [ -f .practices/config ]; then
     # shellcheck source=/dev/null
@@ -274,6 +296,16 @@ english_files() {
     local spec
     read -r -a spec <<<"$ENGLISH_EXCLUDE $EXCLUDE"
     git -c core.quotePath=false ls-files --cached --others --exclude-standard -- . ${spec[@]+"${spec[@]}"}
+}
+
+# The code files check-simple and check-contracts read: tracked or new, in
+# a language code_scan.py reads, without SIMPLE_EXCLUDE and EXCLUDE.
+simple_files() {
+    local spec
+    read -r -a spec <<<"$SIMPLE_EXCLUDE $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        '*.java' '*.kt' '*.kts' '*.swift' '*.rs' '*.go' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' '*.py' \
+        ${spec[@]+"${spec[@]}"}
 }
 
 # The translation files: their values are the product's copy (check-english).

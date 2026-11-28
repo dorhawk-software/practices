@@ -54,6 +54,7 @@ as a pull request the project's own workflow opens.
 | [Releases](common/releases.md) | Only a green main is released, by one command; a rehearsal publishes nothing. |
 | [The product's voice](common/voice.md) | The product speaks as itself or names who acts, never "we" (a companion's inclusive "we" is marked); each language's grammar checked by its own rules (`check-voice`, `check-copy`). |
 | [Code in English](common/english-code.md) | Every name a developer reads is English (identifiers, files, events, screens, boards, stories, keys, tests), even when the product speaks one other language; the copy stays in its language (`check-english`). |
+| [Simple code](common/simple-code.md) | KISS first, SOLID so it never turns to spaghetti, in main code and tests: trust the contract (no guard against what the callee, its doc or its OpenAPI specification rules out), take what you use, return early, functions under their ceilings |
 | [Not now](common/not-now.md) | Whatever is deferred is written down in the same commit; stubs fail loudly. |
 | [Testing](common/testing.md) | Nothing touches your machine; a journey suite is the regression suite; red before green; no retries, except a renderer that gave no answer, asked once more. |
 | [CI and caching](common/ci-caching.md) | GitHub's 10 GB cache and private repos' minutes are budgets, spent on purpose. |
@@ -161,6 +162,11 @@ own extra checks in `.practices/lint.d/`.
 | `copy-rules` | the rules per language, `<lang>.mjs` (cs, en, es): checks of the grammar between words, and the words no button may say alone; a project adds its own in `.practices/copy-rules/` |
 | `check-english` | names in English: no letter outside ASCII in an identifier or a path, and no word from the project's list (`.practices/foreign-words`) in an identifier, a path or a key-shaped string; a string equal to a translation's value is copy; `practices-allow english: reason`; a ratchet, `.practices/english-baseline` |
 | `english-audit.py` | check-english's reading half (python3, no packages; reads translation values with voice-audit.py) |
+| `check-simple` | each function under its ceilings (complexity 10, nesting 3, 60 lines, 4 parameters), with early returns, taking the values it reads rather than the object holding them; Java, Kotlin, Swift, JS/TS, Rust, Go, Python; a ratchet for today's code |
+| `simple-audit.py` | check-simple's reading half (python3, no packages) |
+| `code_scan.py` | the functions in source code and what check-simple measures (Python through ast, the brace languages with comments and strings blanked); shared by both audits |
+| `check-contracts` | no guard against what the called code rules out: each language's redundant-condition rule on as an error, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed |
+| `contracts-audit.py` | check-contracts' reading half: the contracts gathered, the model asked, the verdicts cached (python3, no packages) |
 | `check-permission-words` | no "Allow", "Enable" or "Turn on" on a button before a permission prompt, in the copy and the code (English, Czech, Spanish, Vietnamese); a string catalog's stale entries skipped |
 | `permission-audit.py` | check-permission-words' reading half (python3, no packages; reads strings with voice-audit.py) |
 | `check-xcode` | each Xcode target that ships: built for the declared device family, and the entitlement for every gated framework its sources import (Family Controls, HealthKit, HomeKit); reads `project.pbxproj`, no Xcode needed |

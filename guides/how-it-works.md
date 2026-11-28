@@ -108,6 +108,8 @@ also in `rules.md`.
 | `check-voice` | no "we" in the copy people see ([common/voice.md](../common/voice.md)); a quote or a companion's inclusive "we" is marked `practices-allow voice: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-copy` | each language's grammar between words, by that language's rules file ([common/voice.md](../common/voice.md#each-languages-grammar-is-checked)); copy names its language, and the language ships its rules; a `data-fact` reads the same on every board; an exception is marked `data-allow="copy: reason"` or `practices-allow copy: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-english` | names in English ([common/english-code.md](../common/english-code.md)): no letter outside ASCII in an identifier or a path; with `.practices/foreign-words`, no listed word in an identifier, a path or a key-shaped string (`akce.title`), a translation's value read as copy; an exception is marked `practices-allow english: reason`; the ratchet `.practices/english-baseline` (`--write-baseline`) | lint, Claude hook (edits, Stop), pre-commit |
+| `check-simple` | functions under their ceilings, with early returns, taking what they read ([common/simple-code.md](../common/simple-code.md)); an exception is marked `practices-allow simple: reason` | lint, Claude hook (edits, Stop), pre-commit |
+| `check-contracts` | no guard against what the called code rules out ([common/simple-code.md](../common/simple-code.md#trust-the-contract)): the languages' redundant-condition rules on, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed | lint (CI: the first layer only), Claude hook (Stop), pre-commit |
 | `check-permission-words` | no "Allow" on a button before a permission prompt ([mobile/app-review.md](../mobile/app-review.md#a-button-that-leads-to-a-permission-prompt-says-continue)); stale catalog entries skipped; an exception is marked `practices-allow permission: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-xcode` | each shipped Xcode target built for `DEVICE_FAMILY`, with the entitlement each gated framework it imports needs ([mobile/app-review.md](../mobile/app-review.md)) | lint, Claude hook (edits, Stop), pre-commit |
 | `check-ios-artefact` | a built archive or `.ipa`: each bundle's device family, each binary's linked frameworks against its signed entitlements (macOS) | Claude hook (after `xcodebuild archive` or `-exportArchive`), before an upload |
@@ -321,7 +323,9 @@ change to copy or code runs `check-permission-words`; one to Swift runs
 `check-motion` and `check-views`; one to an Xcode
 project, an entitlements file, Swift or a test script runs `check-xcode`
 and `check-ui-tests`; any file that changed or was added runs
-`check-english` on its path and names. After `xcodebuild archive` or `-exportArchive`,
+`check-english` on its path and names; code that changed runs `check-simple`.
+Before the turn ends, `check-contracts` also asks the model about the code
+that changed (only then: it takes seconds a file). After `xcodebuild archive` or `-exportArchive`,
 `check-ios-artefact` reads what was built. Before a shell command that
 uploads a build to App Store Connect (PreToolUse: `-exportArchive` to
 `upload`, `altool`, `iTMSTransporter`), it reads that build first and

@@ -286,6 +286,22 @@ rows are this list's source; the most valuable first.
     words against the word list, its quoted copy left out.
   - [ ] check-english reads Android `strings.xml` names, Objective-C and
     Dart, and ships word lists for more languages than Czech.
+  - [x] Simple code: `check-simple` holds the ceilings, early returns
+    and "take what you use"; `check-contracts` asks the claude CLI which
+    guards the callees' docs and the OpenAPI specification rule out, and
+    checks each language's redundant-condition rule is on (Unreleased).
+  - [ ] check-contracts' first layer for Python (mypy `warn_unreachable`)
+    and Go (staticcheck's SA4 checks).
+  - [ ] check-contracts on CI: the model layer needs a key in CI; until
+    then it runs in pre-commit and claude-hook only.
+  - [ ] check-simple and check-contracts count findings per file: a new
+    finding beside a fixed one keeps the count, and slips past the
+    ratchet. Key them by function.
+  - [ ] check-simple reads an early return only at the body's end: a
+    loop whose body is one big `if`, and `if … else continue`, pass.
+  - [ ] The kit's own scripts meet check-simple (`english-audit.py`'s
+    `main` is over the ceilings): run it on scripts/ and fix or record
+    them.
   - [x] A check is proven by breaking it once, while it is added, and
     the commit says so: `check-proven` asks for a `Proven:` line
     (Unreleased). Until 2026-11-18 this item asked tests/mutate to keep

@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 15 gate, 88 partial, 130 todo, 49 review
+Today: 16 gate, 91 partial, 130 todo, 50 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -110,6 +110,16 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | Code is in English, even when the product isn't | partial | check-english: a letter outside ASCII in an identifier (Swift, Kotlin, Java, Python, JS/TS, Rust, Go, shell, JSON keys, Xcode catalog keys) or in any tracked path's folder or file name; with the project's word list (ENGLISH_WORDS, .practices/foreign-words), a listed word in an identifier, a path or a whitespace-free string literal, split at camelCase, snake_case, kebab-case and dots, whole words only; a string equal to a translation value (ENGLISH_TRANSLATIONS) is copy; `practices-allow english: <reason>` of three words or more, ENGLISH_EXCLUDE for paths, the ratchet .practices/english-baseline (lint, claude-hook after edits and on Stop, pre-commit) | Comments and developer docs in another language, a name in a language with no word list beyond its letters outside ASCII, and whether a name says what it does: review. |
+
+### [common/simple-code.md](common/simple-code.md)
+
+| Rule | Status | Enforced by | Still to check |
+| --- | --- | --- | --- |
+| Trust the contract | partial | check-contracts, in lint, claude-hook (Stop) and pre-commit: each language's redundant-condition rule on as an error (ESLint no-unnecessary-condition, Kotlin allWarningsAsErrors, Swift SWIFT_TREAT_WARNINGS_AS_ERRORS, Java Error Prone + NullAway + -Werror); then, per code file, the OpenAPI schemas and operations it names and the docs and bodies of the functions it calls go to the claude CLI (Read, Grep, Glob to look further), which names each guard a quoted contract rules out; cached by content, fails closed | On GitHub Actions outside a hook only the first layer runs (CI has no model). The model's verdict is a reader's judgement: a guard it leaves alone may still be redundant. Python and Go have no first layer (mypy's warn_unreachable, staticcheck's SA4 checks could be one). The ratchet counts per file, so a new finding can hide behind a fixed one. |
+| Take what you use | partial | check-simple: a parameter whose every use reads the same one member (a Java getter, a property elsewhere), in Java, Kotlin, Swift, JS/TS, Rust, Go and Python; the language's own values and overrides left out | Two members read from a big object pass; a protocol requirement Swift doesn't mark as override needs the marker. The reviewer judges the rest. |
+| Return early | partial | check-simple: a body whose last statement is an `if` holding most of it (5 lines or more), or that ends in `if … else return/throw` | An early-return shape in the middle of a body (a loop's wrapped body, `if … else continue`) isn't read yet. |
+| Functions stay under the ceilings | gate | check-simple, in lint, claude-hook after each edit and before the turn ends, and pre-commit: complexity (SIMPLE_CCN, 10), nesting (SIMPLE_NESTING, 3), lines of code (SIMPLE_LINES, 60), parameters (SIMPLE_PARAMS, 4) per function, in main code and tests; a ratchet (SIMPLE_BASELINE) | - |
+| Simple, not spaghetti | review | - | Whether a unit has one job, and whether a split decoupled it, takes a reader. |
 
 ### [common/gates.md](common/gates.md)
 

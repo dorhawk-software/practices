@@ -3,6 +3,34 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **Simple code: KISS first, SOLID so it never turns to spaghetti**
+  (`common/simple-code.md`), in main code and tests alike. The new
+  `check-simple` holds each function under its ceilings: complexity 10,
+  nesting 3, 60 lines of code and 4 parameters. It finds a body wrapped
+  in one `if` where an early return belongs. It also finds a parameter
+  taken whole and read for one member only: the function takes that
+  value instead. It reads Java, Kotlin, Swift, JavaScript, TypeScript,
+  Rust, Go and Python.
+- **Trust the contract.** The new `check-contracts` fails on a guard
+  against what the called code already rules out. First, it checks each
+  language's own rule against a condition its types settle is on as an
+  error: ESLint's `no-unnecessary-condition`, Kotlin's and Swift's
+  warnings as errors, Java's Error Prone with NullAway. Then it gives
+  the claude CLI each file with the contracts its calls lead to: the
+  OpenAPI schemas and operations it names, and the docs and bodies of
+  the functions it calls. The model names each guard a quoted contract
+  rules out. Verdicts are cached by content, and the check fails closed.
+- Both run in pre-commit and claude-hook; `check-contracts` asks the
+  model only before the turn ends, never after each edit. Expect a
+  project with long functions or a language rule off to fail its gate
+  after this update. Record today's code with
+  `check-simple --write-baseline` and `check-contracts --write-baseline`,
+  and turn the language rules on.
+
 ## 1.19.0 (2026-11-28)
 
 ### New

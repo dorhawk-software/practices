@@ -106,3 +106,24 @@
 #ENGLISH_BASELINE='.practices/english-baseline'
 # Off, with its reason (three words or more); empty: on.
 #ENGLISH_OFF=''
+
+# check-simple: KISS first, SOLID against spaghetti (common/simple-code.md).
+# The ceilings per function, in main code and tests.
+#SIMPLE_CCN=10
+#SIMPLE_NESTING=3
+#SIMPLE_LINES=60
+#SIMPLE_PARAMS=4
+# Paths left out (git pathspecs), each with its reason: generated code.
+#SIMPLE_EXCLUDE="$SIMPLE_EXCLUDE :(exclude,glob)src/generated/**"
+# The ratchet of functions over the ceilings (check-simple --write-baseline).
+#SIMPLE_BASELINE='.practices/simple-baseline'
+#SIMPLE_OFF=''
+
+# check-contracts: never guard against what the called code rules out. The
+# model the claude CLI asks (empty: its default), its time per file, how
+# many files at once, the ratchet (check-contracts --write-baseline).
+#CONTRACTS_MODEL='sonnet'
+#CONTRACTS_TIMEOUT=300
+#CONTRACTS_JOBS=4
+#CONTRACTS_BASELINE='.practices/contracts-baseline'
+#CONTRACTS_OFF=''

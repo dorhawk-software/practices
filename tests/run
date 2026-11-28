@@ -49,8 +49,25 @@ if /bin/bash -c '[ "${BASH_VERSINFO[0]}" -lt 4 ]' 2>/dev/null; then
     ln -s /bin/bash "$shim/bash"
     echo "(scripts run under $(/bin/bash -c 'echo $BASH_VERSION'))"
 fi
+# check-contracts asks the claude CLI: here it is a fake, so no test reaches a model. It answers no
+# findings, or FAKE_CLAUDE_ANSWER's file, with FAKE_CLAUDE_STATUS; it logs each prompt to FAKE_CLAUDE_LOG;
+# and it refuses a call without the flags check-contracts must pass (testing.md, "Fakes refuse what they
+# weren't told").
+cat >"$shim/claude" <<'FAKE'
+#!/usr/bin/env bash
+args=" $* "
+case $args in *' -p '*) ;; *) echo "fake claude: not a print-mode call: $args" >&2; exit 64 ;; esac
+case $args in *' --json-schema '*) ;; *) echo "fake claude: no --json-schema" >&2; exit 64 ;; esac
+case $args in *' --tools Read,Grep,Glob '*) ;; *) echo "fake claude: tools other than Read, Grep, Glob" >&2; exit 64 ;; esac
+[ "${PRACTICES_CONTRACTS_CHILD:-}" = 1 ] || { echo "fake claude: the child isn't marked" >&2; exit 64; }
+prompt=$(cat)
+if [ -n "${FAKE_CLAUDE_LOG:-}" ]; then printf '%s\n=== end ===\n' "$prompt" >>"$FAKE_CLAUDE_LOG"; fi
+[ "${FAKE_CLAUDE_STATUS:-0}" = 0 ] || { echo "fake claude: failing as told" >&2; exit "$FAKE_CLAUDE_STATUS"; }
+if [ -n "${FAKE_CLAUDE_ANSWER:-}" ]; then cat "$FAKE_CLAUDE_ANSWER"; else echo '{"type":"result","is_error":false,"structured_output":{"findings":[]}}'; fi
+FAKE
+chmod +x "$shim/claude"
 export PATH="$shim:$PATH"
-unset CI PRACTICES_PRIVATE_TERMS PRACTICES_BASE_REF
+unset CI PRACTICES_PRIVATE_TERMS PRACTICES_BASE_REF GITHUB_ACTIONS PRACTICES_HOOK PRACTICES_CONTRACTS_CHILD FAKE_CLAUDE_ANSWER FAKE_CLAUDE_STATUS FAKE_CLAUDE_LOG
 
 passed=0 failed=0
 started=$(date +%s)
@@ -345,6 +362,8 @@ p=$(project)
 rm -rf "$p/crates"
 printf '{"name":"app","scripts":{}}\n' >"$p/package.json"
 printf '{}\n' >"$p/tsconfig.json"
+# A clean project turns on the rule check-contracts asks for (common/simple-code.md).
+printf "export default [{ rules: { '@typescript-eslint/no-unnecessary-condition': 'error' } }];\n" >"$p/eslint.config.mjs"
 mkdir -p "$p/src" "$p/__tests__" "$work/npmshim"
 log=$work/npm-calls
 # fake npm and npx: they log their arguments and fail when told to
@@ -1464,6 +1483,306 @@ printf 'struct WeekDark {}\n' >"$p/App/Week.swift"
 printf '{}\n' >"$p/App/Noční.json" # not Swift: check-permission-words can't read such a name yet (ROADMAP.md)
 git -C "$p" add App/Week.swift App/Noční.json
 git -C "$p" commit -qm "Week" >/dev/null 2>&1 && bad "pre-commit refuses a file whose name has a letter outside ASCII" || ok
+
+# --- check-simple: KISS first, SOLID against spaghetti (common/simple-code.md);
+# each rule on its planted fault, in each language it reads
+p=$(project)
+mkdir -p "$p/src"
+cat >"$p/src/Lookup.java" <<'JAVA'
+public class Lookup {
+    public Result search(ChargeAttempt attempt) {
+        var id = Objects.requireNonNull(attempt.getTransactionId(), "if && || an ID is required");
+        return find(id);
+    }
+    public Result find(TransactionId id) {
+        // if (a && b || c) in a comment counts for nothing
+        return ledger.search(new Filter().ids(List.of(id.toString())));
+    }
+    @Override
+    public String describe(ChargeAttempt attempt) {
+        return attempt.getName();
+    }
+}
+JAVA
+out=$("$p/.practices/bin/check-simple" 2>&1)
+st=$?
+# shellcheck disable=SC2016 # the backticks are the finding's own words, not a command
+[ $st = 1 ] && case $out in *'[simple] 1 finding'*'src/Lookup.java:2 search takes `attempt` whole and reads only `getTransactionId`'*) true ;; *) false ;; esac && ok ||
+    bad "check-simple finds a parameter taken whole for one getter, and only that (an override keeps its parameters)" "$out"
+cat >"$p/src/Lookup.java" <<'JAVA'
+public class Lookup {
+    public Result search(TransactionId id) {
+        return ledger.search(new Filter().ids(List.of(id.toString())));
+    }
+}
+JAVA
+cat >"$p/src/fold.kt" <<'KT'
+fun fold(events: List<Event>): Map<String, String> {
+    val out = mutableMapOf<String, String>()
+    for (e in events) when (e.type) {
+        "set" -> out.putAll(e.args)
+        else -> {}
+    }
+    return out
+}
+KT
+cat >"$p/src/plan.py" <<'PY'
+def plan(wake: int, naps: list) -> list:
+    """A plan."""
+    if not naps:
+        return []
+    return [wake + n for n in naps]
+PY
+cat >"$p/src/view.swift" <<'SWIFT'
+struct Row: View {
+    var body: some View {
+        if ready { Text("if && ||") }
+    }
+    func width(_ proposal: ProposedViewSize) -> CGFloat { proposal.width ?? 0 }
+}
+SWIFT
+expect 1 "a Swift protocol method reading one member of its parameter is found (the marker is its exception)" "$p/.practices/bin/check-simple"
+cat >"$p/src/view.swift" <<'SWIFT'
+struct Row: View {
+    var body: some View {
+        if ready { Text("if && ||") }
+    }
+    // practices-allow simple: Layout's requirement fixes this signature
+    func width(_ proposal: ProposedViewSize) -> CGFloat { proposal.width ?? 0 }
+}
+SWIFT
+printf 'export function total(xs: number[]): number {\n  return xs.reduce((a, b) => a + b, 0);\n}\n' >"$p/src/total.ts"
+printf 'fn total(xs: &[u32]) -> u32 {\n    xs.iter().sum()\n}\n' >"$p/src/total.rs"
+printf 'package main\n\nfunc total(xs []int) int {\n\tt := 0\n\tfor _, x := range xs {\n\t\tt += x\n\t}\n\treturn t\n}\n' >"$p/src/total.go"
+expect 0 "check-simple passes simple code in Java, Kotlin, Python, Swift (with its marker), TypeScript, Rust and Go" "$p/.practices/bin/check-simple"
+cat >"$p/src/branchy.kt" <<'KT'
+fun kind(a: Int, b: Int): String {
+    if (a > 1 && b > 1) return "a"
+    if (a > 2 || b > 2) return "b"
+    if (a > 3) return "c"
+    if (a > 4) return "d"
+    if (a > 5) return "e"
+    val c = b.takeIf { it > 0 } ?: 0
+    return when (c) {
+        1 -> "f"
+        2 -> "g"
+        else -> "h"
+    }
+}
+KT
+cat >"$p/src/deep.swift" <<'SWIFT'
+func deep(_ xs: [[Int]]) -> Int {
+    var n = 0
+    for row in xs {
+        for x in row {
+            if x > 0 {
+                while n < x { n += 1 }
+            }
+        }
+    }
+    return n
+}
+SWIFT
+{ echo 'export function long(): number {'; for i in $(seq 1 60); do echo "  const v$i = $i;"; done; echo '  return 0;'; echo '}'; } >"$p/src/long.ts"
+printf 'def many(a, b, c, d, e):\n    return a + b + c + d + e\n' >"$p/src/many.py"
+cat >"$p/src/wrapped.rs" <<'RS'
+fn save(ready: bool, out: &mut Vec<u32>) {
+    let n = 0;
+    if ready {
+        out.push(n + 1);
+        out.push(n + 2);
+        out.push(n + 3);
+        out.push(n + 4);
+        out.push(n + 5);
+    }
+}
+RS
+cat >"$p/src/else.go" <<'GO'
+package main
+
+func save(ready bool) int {
+	n := 0
+	if ready {
+		n += 1
+		n += 2
+		n += 3
+		n += 4
+		n += 5
+	} else {
+		return 0
+	}
+}
+GO
+out=$("$p/.practices/bin/check-simple" 2>&1)
+st=$?
+[ $st = 1 ] && ok || bad "check-simple fails on each planted fault (exit $st)" "$out"
+# shellcheck disable=SC2016 # the backticks are the finding's own words, not a command
+for want in 'src/branchy.kt:1 kind has complexity 11, over 10' 'src/deep.swift:1 deep nests 4 blocks deep, over 3' \
+    'src/long.ts:1 long is 63 lines of code, over 60' 'src/many.py:1 many takes 5 parameters, over 4' \
+    'src/wrapped.rs:1 save wraps its body in one `if`' 'src/else.go:3 save ends in `if … else return`'; do
+    case $out in *"$want"*) ok ;; *) bad "check-simple finds $want" "$out" ;; esac
+done
+case $out in *'src/fold.kt'*|*'src/plan.py'*|*'src/view.swift'*) bad "check-simple finds nothing in the clean files beside them" "$out" ;; *) ok ;; esac
+printf 'SIMPLE_CCN=11\nSIMPLE_NESTING=4\nSIMPLE_LINES=63\nSIMPLE_PARAMS=5\nPRIVATE_TERMS=none\n' >"$p/.practices/config"
+out=$("$p/.practices/bin/check-simple" src/branchy.kt src/deep.swift src/long.ts src/many.py 2>&1)
+st=$?
+[ $st = 0 ] && ok || bad "the ceilings are settings" "$out"
+printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+# The ratchet: today's code recorded, then it may only fall.
+"$p/.practices/bin/check-simple" --write-baseline >/dev/null 2>&1
+expect 0 "check-simple passes what the baseline records" "$p/.practices/bin/check-simple"
+printf 'def more(a, b, c, d, e):\n    return a\n\n\ndef many(a, b, c, d, e):\n    return a + b + c + d + e\n' >"$p/src/many.py"
+out=$("$p/.practices/bin/check-simple" 2>&1)
+[ $? = 1 ] && case $out in *'src/many.py: 2 findings, more than the 1'*) true ;; *) false ;; esac && ok || bad "check-simple fails a file whose findings rise past its baseline" "$out"
+printf 'def many(a, b):\n    return a + b\n' >"$p/src/many.py"
+out=$("$p/.practices/bin/check-simple" 2>&1)
+[ $? = 1 ] && case $out in *'src/many.py: down to 0: lower its number'*) true ;; *) false ;; esac && ok || bad "check-simple asks for the baseline to be lowered when a file improves" "$out"
+printf '// practices-allow simple: ok\nfun x(a: A) = 1\nfun y(a: A): Int {\n    return 1\n}\n' >"$p/src/mark.kt"
+printf '// practices-allow simple: ok\nfun y(a: Box): Int {\n    return a.size\n}\n' >"$p/src/mark.kt"
+out=$("$p/.practices/bin/check-simple" src/mark.kt 2>&1)
+[ $? = 1 ] && case $out in *'src/mark.kt:1 marks an exception without its reason'*) true ;; *) false ;; esac && ok || bad "a marker needs its reason" "$out"
+rm "$p/src/mark.kt"
+printf 'PRIVATE_TERMS=none\nSIMPLE_OFF=later\n' >"$p/.practices/config"
+expect 1 "SIMPLE_OFF without its reason fails" "$p/.practices/bin/check-simple"
+printf 'PRIVATE_TERMS=none\nSIMPLE_OFF="the legacy port ends in March"\n' >"$p/.practices/config"
+expect 0 "SIMPLE_OFF with a reason turns it off" "$p/.practices/bin/check-simple"
+# The gate runs where the others do: after an edit, before a commit, in lint.
+# The hook's input, under this section's own name (each section runs alone too).
+simple_ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+p=$(project)
+"$p/.practices/bin/install-hooks" >/dev/null
+mkdir -p "$p/src"
+printf 'fun total(xs: List<Int>): Int {\n    return xs.sum()\n}\n' >"$p/src/total.kt"
+git -C "$p" add src/total.kt && git -C "$p" commit -qm "Total" >/dev/null 2>&1 && ok || bad "pre-commit lets simple code through"
+printf 'fun id(attempt: Attempt): String {\n    return attempt.transactionId\n}\n' >"$p/src/id.kt"
+out=$(simple_ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1)
+st=$?
+# shellcheck disable=SC2016 # the backticks are the finding's own words, not a command
+[ $st = 2 ] && case $out in *'[simple]'*'src/id.kt:1 id takes `attempt` whole and reads only `transactionId`'*) true ;; *) false ;; esac && ok ||
+    bad "claude-hook hands a finding back to the agent after an edit" "$out"
+out=$("$p/.practices/bin/lint" 2>&1)
+st=$?
+[ $st != 0 ] && case $out in *"simple code failed"*) true ;; *) false ;; esac && ok || bad "lint fails while a function isn't simple" "$out"
+git -C "$p" add src/id.kt
+git -C "$p" commit -qm "Id" >/dev/null 2>&1 && bad "pre-commit refuses code check-simple fails" || ok
+
+# --- check-contracts: never guard against what the called code rules out
+# (common/simple-code.md, "Trust the contract"); the model is the fake above
+p=$(project)
+mkdir -p "$p/src/main/java/demo" "$p/api"
+cat >"$p/api/ledger.yaml" <<'YAML'
+openapi: 3.0.3
+paths:
+  /search:
+    post:
+      operationId: searchTransactions
+      summary: One page of transactions.
+components:
+  schemas:
+    SearchFilter:
+      type: object
+      properties:
+        ids:
+          type: array
+          description: The primary key is the source and this id together; supply both for at most one record.
+    Unrelated:
+      type: string
+      description: Never named by the code.
+YAML
+cat >"$p/src/main/java/demo/Lookup.java" <<'JAVA'
+public class Lookup {
+    public Result search(String id) {
+        var filter = new SearchFilter().ids(List.of(id));
+        return pages(api.searchTransactions(filter));
+    }
+}
+JAVA
+cat >"$p/src/main/java/demo/Pages.java" <<'JAVA'
+public class Pages {
+    /** Every row of a search, in order, as one list: never null. */
+    public static Result pages(Response first) {
+        return Result.of(first.getElements());
+    }
+}
+JAVA
+git -C "$p" add -A
+log=$work/contracts.log answer=$work/contracts.json
+: >"$log"
+printf '{"type":"result","is_error":false,"structured_output":{"findings":[{"line":4,"function":"search","guard":"pages through the results","contract":"at most one record (api/ledger.yaml)","fix":"read the one page"}]}}\n' >"$answer"
+out=$(FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *'[contracts] 1 finding'*'Lookup.java:4 search: guards pages through the results, which the contract rules out (at most one record (api/ledger.yaml)). Fix: read the one page'*) true ;; *) false ;; esac && ok ||
+    bad "check-contracts reports the model's finding with its contract and its fix" "$out"
+prompt=$(cat "$log")
+case $prompt in *'supply both for at most one record'*) ok ;; *) bad "the prompt carries the description of the schema the code names" "$prompt" ;; esac
+case $prompt in *'operation searchTransactions'*'One page of transactions'*) ok ;; *) bad "the prompt carries the operation the code calls" "$prompt" ;; esac
+case $prompt in *'Every row of a search, in order, as one list: never null.'*) ok ;; *) bad "the prompt carries the doc of a function the code calls in another file" "$prompt" ;; esac
+case $prompt in *'Never named by the code'*) bad "the prompt leaves out the schemas the code doesn't name" "$prompt" ;; *) ok ;; esac
+FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java >/dev/null 2>&1
+[ "$(grep -c '^=== end ===$' "$log")" = 1 ] && ok || bad "the same content is asked once: the verdict is cached" "$(grep -c '^=== end ===$' "$log") asks"
+printf '\n' >>"$p/src/main/java/demo/Lookup.java"
+FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java >/dev/null 2>&1
+[ "$(grep -c '^=== end ===$' "$log")" = 2 ] && ok || bad "changed content is asked again" "$(grep -c '^=== end ===$' "$log") asks"
+printf '\n\n' >>"$p/src/main/java/demo/Lookup.java"
+out=$(FAKE_CLAUDE_STATUS=1 "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java 2>&1)
+[ $? = 2 ] && case $out in *'fails closed'*'the claude CLI failed'*) true ;; *) false ;; esac && ok || bad "a failed model call fails the check, never passes it" "$out"
+printf '{"type":"result","is_error":false,"result":"I could not decide."}\n' >"$work/contracts-prose.json"
+out=$(FAKE_CLAUDE_ANSWER=$work/contracts-prose.json "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java 2>&1)
+[ $? = 2 ] && case $out in *"isn't the findings' JSON"*) true ;; *) false ;; esac && ok || bad "an answer that isn't the findings fails the check" "$out"
+mkdir -p "$work/noclaude"
+for tool in python3 git; do ln -sf "$(command -v $tool)" "$work/noclaude/$tool"; done
+out=$(PATH="$work/noclaude:/usr/bin:/bin" "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java 2>&1)
+[ $? = 2 ] && case $out in *"the claude CLI isn't installed"*) true ;; *) false ;; esac && ok || bad "without the claude CLI the check fails closed" "$out"
+: >"$log"
+out=$(GITHUB_ACTIONS=true FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java 2>&1)
+st=$?
+[ $st = 0 ] && [ ! -s "$log" ] && case $out in *'on CI, only the languages'*) true ;; *) false ;; esac && ok || bad "on CI outside a hook only the first layer runs" "$out"
+GITHUB_ACTIONS=true PRACTICES_HOOK=1 FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java >/dev/null 2>&1
+[ -s "$log" ] && ok || bad "inside a hook the model is asked even when GITHUB_ACTIONS says CI"
+sed -i.bak 's|^    public Result search|    // practices-allow contracts: the old server pages anyway\n    public Result search|' "$p/src/main/java/demo/Lookup.java" && rm -f "$p/src/main/java/demo/Lookup.java.bak"
+printf '{"type":"result","is_error":false,"structured_output":{"findings":[{"line":5,"function":"search","guard":"pages","contract":"one record","fix":"one page"}]}}\n' >"$work/contracts-marked.json"
+expect 0 "a function marked with its reason keeps its guard" env FAKE_CLAUDE_ANSWER="$work/contracts-marked.json" "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java
+# The first layer: each language's own rule against a condition its types settle.
+printf 'plugins { kotlin("jvm") }\n' >"$p/build.gradle.kts"
+printf 'fun x(): Int = 1\n' >"$p/src/x.kt"
+printf '<project><build><plugins></plugins></build></project>\n' >"$p/pom.xml"
+printf '{"devDependencies":{"typescript":"5.6.3"}}\n' >"$p/package.json"
+printf 'export const one = 1;\n' >"$p/src/one.ts"
+mkdir -p "$p/App.xcodeproj" && printf 'SWIFT_VERSION = 5.0;\n' >"$p/App.xcodeproj/project.pbxproj" && printf 'let a = 1\n' >"$p/src/a.swift"
+git -C "$p" add -A
+out=$("$p/.practices/bin/check-contracts" src/x.kt 2>&1)
+[ $? = 1 ] && ok || bad "check-contracts fails while a language's rule is off" "$out"
+for want in "Kotlin: warnings aren't errors" "Java: Error Prone, NullAway, -Werror missing" "TypeScript: ESLint's @typescript-eslint/no-unnecessary-condition isn't on" "Swift: warnings aren't errors"; do
+    case $out in *"$want"*) ok ;; *) bad "check-contracts finds $want" "$out" ;; esac
+done
+printf 'plugins { kotlin("jvm") }\nkotlin { compilerOptions { allWarningsAsErrors.set(true) } }\n' >"$p/build.gradle.kts"
+printf '<project><build><plugins><arg>-Xplugin:ErrorProne -Xep:NullAway:ERROR</arg><arg>-Werror</arg></plugins></build></project>\n' >"$p/pom.xml"
+printf "export default [{ rules: { '@typescript-eslint/no-unnecessary-condition': 'error' } }];\n" >"$p/eslint.config.mjs"
+printf 'SWIFT_VERSION = 5.0;\nSWIFT_TREAT_WARNINGS_AS_ERRORS = YES;\n' >"$p/App.xcodeproj/project.pbxproj"
+git -C "$p" add -A
+expect 0 "check-contracts passes once each language's rule is on" "$p/.practices/bin/check-contracts" src/x.kt
+# In the hooks: before the turn ends (never after each edit), and before a commit; the model's own session is left alone.
+contracts_ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+p=$(project)
+"$p/.practices/bin/install-hooks" >/dev/null
+mkdir -p "$p/src"
+printf 'fun total(xs: List<Int>): Int {\n    return xs.sum()\n}\n' >"$p/src/total.kt"
+: >"$log"
+FAKE_CLAUDE_LOG=$log contracts_ev PostToolUse Write | FAKE_CLAUDE_LOG=$log "$p/.practices/bin/claude-hook" >/dev/null 2>&1
+[ ! -s "$log" ] && ok || bad "claude-hook doesn't ask the model after an edit"
+printf '{"type":"result","is_error":false,"structured_output":{"findings":[{"line":2,"function":"total","guard":"sums","contract":"x","fix":"y"}]}}\n' >"$answer"
+out=$(contracts_ev Stop '' '' false | FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/claude-hook" 2>&1)
+st=$?
+[ $st = 2 ] && [ -s "$log" ] && case $out in *'[contracts]'*'src/total.kt:2 total'*) true ;; *) false ;; esac && ok ||
+    bad "claude-hook asks the model before the turn ends and hands its finding back (exit $st)" "$out"
+contracts_ev Stop '' '' false | PRACTICES_CONTRACTS_CHILD=1 FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok ||
+    bad "inside the model's own session the hook steps aside"
+git -C "$p" add src/total.kt
+FAKE_CLAUDE_ANSWER=$answer git -C "$p" commit -qm "Total" >/dev/null 2>&1 && bad "pre-commit refuses code with a guard its contract rules out" || ok
+# New content, so a new verdict (the one above is cached for the old).
+printf 'fun total(xs: List<Int>): Int = xs.sum()\n' >"$p/src/total.kt"
+git -C "$p" add src/total.kt
+out=$(git -C "$p" commit -qm "Total" 2>&1) && ok || bad "pre-commit lets code through when the model finds nothing" "$out"
 
 # --- check-asked: a turn's last message may not ask the person in prose
 p=$(project)

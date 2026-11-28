@@ -6,13 +6,16 @@
 # says "Allow" (check-permission-words); no selection is animated
 # (check-motion); its views keep the craft rules check-views reads; an Xcode project's targets and UI
 # tests hold (check-xcode, check-ui-tests); its names, paths and keys
-# are English (check-english); the Claude Code hooks stay wired (check-hooks); when Rust files are
+# are English (check-english); its code is simple and trusts its
+# contracts (check-simple, check-contracts); the Claude Code hooks stay wired (check-hooks); when Rust files are
 # committed, the lint gate and the coverage floors; when JavaScript or
 # TypeScript files are, the lint gate and the tests (NPM_TEST). It runs at
 # the lowest CPU priority: the person committing is usually working on the
 # same machine.
 set -uo pipefail
 bin=$(git rev-parse --show-toplevel)/.practices/bin
+# A hook always runs every layer: check-contracts skips its model on CI only outside one.
+export PRACTICES_HOOK=1
 
 "$bin/check-private" || exit 1
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
@@ -92,6 +95,17 @@ if [ -n "$named" ] && [ -n "$staged_as_named" ]; then
     english=$(printf '%s\n' "$staged_as_named" | grep -Fx -f <(printf '%s\n' "$named") || true)
     if [ -n "$english" ]; then
         printf '%s\n' "$english" | tr '\n' '\0' | xargs -0 "$bin/check-english" || exit 1
+    fi
+fi
+# The code being committed is simple, and trusts its contracts
+# (check-simple, check-contracts; common/simple-code.md).
+# shellcheck source=/dev/null
+code=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && simple_files)
+if [ -n "$code" ] && [ -n "$staged_as_named" ]; then
+    simple=$(printf '%s\n' "$staged_as_named" | grep -Fx -f <(printf '%s\n' "$code") || true)
+    if [ -n "$simple" ]; then
+        printf '%s\n' "$simple" | tr '\n' '\0' | xargs -0 "$bin/check-simple" || exit 1
+        printf '%s\n' "$simple" | tr '\n' '\0' | xargs -0 "$bin/check-contracts" || exit 1
     fi
 fi
 # The agent's gates stay wired: claude-hook runs after edits and before an
