@@ -1309,6 +1309,161 @@ printf "const en = {\n  'a': 'Saved.',\n};\n" >"$p/src/i18n/strings.ts"
 git -C "$p" add src/i18n/strings.ts
 git -C "$p" commit -qm "Copy" >/dev/null 2>&1 && ok || bad "pre-commit lets copy without we through"
 
+# --- check-english: code is in English, even when the product isn't
+# (common/english-code.md); each rule on its planted fault, copy left alone
+p=$(project)
+mkdir -p "$p/App/Resources/cs.lproj" "$p/AppUITests" "$p/core" "$p/tools"
+cat >"$p/App/Night.swift" <<'SWIFT'
+struct NightScreen: View {
+    // Noční obrazovka: a comment may quote the copy, "Dobrou noc"
+    var body: some View {
+        Text("Dobrou noc, Emo")
+        Text("night.title")
+        Image(systemName: "moon")
+    }
+}
+SWIFT
+expect 0 "check-english passes English names, with Czech copy and comments" "$p/.practices/bin/check-english"
+out=$("$p/.practices/bin/check-english" 2>&1)
+case $out in *'Only letters outside ASCII were checked: there is no word list'*) ok ;; *) bad "check-english says once that it has no word list" "$out" ;; esac
+printf 'let nočníRežim = true\n' >"$p/App/Mode.swift"
+printf 'let mode = 1\n' >"$p/App/Noční.swift"
+out=$("$p/.practices/bin/check-english" 2>&1)
+st=$?
+[ $st = 1 ] && ok || bad "check-english fails on a Czech identifier and a Czech file name (exit $st)" "$out"
+for want in 'App/Mode.swift:1 the name "nočníRežim" has a letter outside ASCII ("č", "í", "ž")' 'the file "Noční.swift" has a letter outside ASCII' \
+    'Rule: Code is in English, even when the product isn'"'"'t' 'Fix: name it in English'; do
+    case $out in *"$want"*) ok ;; *) bad "check-english finds $want" "$out" ;; esac
+done
+rm "$p/App/Mode.swift" "$p/App/Noční.swift"
+
+# The word list: listed words in names, paths and key-shaped strings.
+cp "$p/.practices/docs/templates/foreign-words.cs.example" "$p/.practices/foreign-words" && ok ||
+    bad "install puts the Czech starter list in .practices/docs/templates"
+cat >"$p/App/Resources/Localizable.xcstrings" <<'JSON'
+{ "sourceLanguage": "cs", "strings": {
+  "night.title": { "localizations": { "cs": { "stringUnit": { "state": "translated", "value": "Noc" } } } },
+  "akce.title": { "localizations": { "cs": { "stringUnit": { "state": "translated", "value": "Akce" } } } }
+} }
+JSON
+printf '"night.title" = "Noc";\n' >"$p/App/Resources/cs.lproj/Localizable.strings"
+cat >"$p/App/Activity.swift" <<'SWIFT'
+struct AkceStep: View {
+    let hiddenDenominator = 2 // "den" is inside "hidden", never a word of it
+    var body: some View {
+        Text("akce.title")
+        Text("Den začíná v 7:00")
+        Label("x", systemImage: icon(.den))
+        // practices-allow english: the server's own field name
+        let tyden = 7
+    }
+}
+let log = Event(type: "akce_set", story: "zacatekNarozeni")
+let vecer = 1 // practices-allow english: ok
+SWIFT
+cat >"$p/AppUITests/NightTests.swift" <<'SWIFT'
+func testNight() {
+    app.buttons["Noc"].tap()
+    XCTAssert(app.staticTexts["Dobrou noc, Emo"].exists)
+}
+SWIFT
+mkdir -p "$p/design"
+printf '<!doctype html><title>x</title>\n' >"$p/design/NocJemne.dc.html"
+cat >"$p/core/Plan.kt" <<'KT'
+class Plan {
+    @Test fun `noc končí v sedm`() {}
+    @Test fun `the night ends at seven`() {}
+    val label = "${'$'}{name} Noc"
+}
+KT
+cat >"$p/tools/fixtures.json" <<'JSON'
+{ "stories": [{ "nastaveni": true, "name": "settings" }] }
+JSON
+cat >"$p/tools/make.mjs" <<'JS'
+const days = [/^(Pondělí|Úterý)$/, 'monday'];
+const half = total / 2 / count;
+JS
+cat >"$p/tools/run.sh" <<'SH'
+#!/usr/bin/env bash
+echo "${#days[@]}" # a count, not a comment start
+cat <<EOF
+Dobrou noc, poslední řádek
+EOF
+SH
+cat >"$p/tools/lib.rs" <<'RS'
+fn first<'a>(nights: &'a [u8]) -> &'a u8 { let ch = 'x'; &nights[0] }
+fn konec() {}
+RS
+out=$("$p/.practices/bin/check-english" 2>&1)
+st=$?
+[ $st = 1 ] && ok || bad "check-english fails on listed words (exit $st)" "$out"
+for want in 'App/Activity.swift:1 the name "AkceStep" has the word "akce" from the word list' \
+    'App/Activity.swift:4 the string "akce.title" has the word "akce"' 'App/Activity.swift:6 the name "den"' \
+    'App/Activity.swift:11 the string "akce_set"' 'App/Activity.swift:11 the string "zacatekNarozeni" has the words "zacatek", "narozeni"' \
+    'App/Activity.swift:12 marks an exception without its reason' 'design/NocJemne.dc.html the file "NocJemne.dc.html" has the words "noc", "jemne"' \
+    'core/Plan.kt:2 the name "noc končí v sedm" has a letter outside ASCII' 'tools/fixtures.json:1 the name "nastaveni"' \
+    'tools/lib.rs:2 the name "konec"' 'App/Resources/Localizable.xcstrings:3 the key "akce.title"'; do
+    case $out in *"$want"*) ok ;; *) bad "check-english finds $want" "$out" ;; esac
+done
+for clean in hiddenDenominator 'Den začíná' '"tyden"' 'AppUITests/NightTests.swift' '"night.title"' 'the night ends' 'Pondělí' \
+    'Dobrou noc, poslední' 'nights' 'Localizable.strings' '"settings"' 'Noční obrazovka'; do
+    case $out in *"$clean"*) bad "check-english leaves alone: $clean" "$out" ;; *) ok ;; esac
+done
+
+# Exclusions, the ratchet, and the switch with its reason.
+# shellcheck disable=SC2016 # $ENGLISH_EXCLUDE is for the config to expand, adding to the default
+printf 'PRIVATE_TERMS=none\nENGLISH_EXCLUDE="$ENGLISH_EXCLUDE :(exclude)design/NocJemne.dc.html"\n' >"$p/.practices/config"
+out=$("$p/.practices/bin/check-english" 2>&1)
+case $out in *NocJemne*) bad "ENGLISH_EXCLUDE leaves a path out" "$out" ;; *) ok ;; esac
+printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+"$p/.practices/bin/check-english" --write-baseline >/dev/null 2>&1
+grep -qx 'App/Activity.swift 5' "$p/.practices/english-baseline" && ok || bad "--write-baseline counts each file's names" "$(cat "$p/.practices/english-baseline")"
+sed -i.bak '$d' "$p/App/Activity.swift" && rm -f "$p/App/Activity.swift.bak" # the mark with no reason isn't baselined
+expect 0 "check-english passes at its baseline" "$p/.practices/bin/check-english"
+printf 'let konecNoci = 1\n' >>"$p/App/Night.swift"
+out=$("$p/.practices/bin/check-english" 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *'App/Night.swift:9 the name "konecNoci"'*) true ;; *) false ;; esac && ok ||
+    bad "check-english fails on a new name in a file the baseline doesn't list" "$out"
+sed -i.bak '$d' "$p/App/Night.swift" && rm -f "$p/App/Night.swift.bak"
+sed -i.bak 's/AkceStep/ActivityStep/' "$p/App/Activity.swift" && rm -f "$p/App/Activity.swift.bak"
+out=$("$p/.practices/bin/check-english" 2>&1)
+case $out in *'App/Activity.swift: down to 4: lower its number in .practices/english-baseline to 4.'*) ok ;; *) bad "the ratchet asks to be lowered after a rename" "$out" ;; esac
+git -C "$p" add -A >/dev/null 2>&1
+git -C "$p" mv design/NocJemne.dc.html design/NightGentle.dc.html
+out=$("$p/.practices/bin/check-english" 2>&1)
+case $out in *'design/NocJemne.dc.html isn'"'"'t here any more: remove its line.'*) ok ;; *) bad "the ratchet drops a renamed file" "$out" ;; esac
+rm "$p/.practices/english-baseline"
+printf 'PRIVATE_TERMS=none\nENGLISH_OFF=later\n' >"$p/.practices/config"
+expect 1 "ENGLISH_OFF without a reason fails" "$p/.practices/bin/check-english"
+printf "PRIVATE_TERMS=none\nENGLISH_OFF='the vendor SDK names it'\n" >"$p/.practices/config"
+expect 0 "ENGLISH_OFF with a reason turns it off" "$p/.practices/bin/check-english"
+
+# The gate runs where the others do: after an edit, before a commit, in lint.
+ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+p=$(project)
+"$p/.practices/bin/install-hooks" >/dev/null
+cp "$p/.practices/docs/templates/foreign-words.cs.example" "$p/.practices/foreign-words"
+mkdir -p "$p/App"
+printf 'struct NightScreen {}\n' >"$p/App/Night.swift"
+git -C "$p" add App/Night.swift .practices/foreign-words && git -C "$p" commit -qm "Night" >/dev/null 2>&1 && ok ||
+    bad "pre-commit lets English names through"
+ev PostToolUse Edit | "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok || bad "claude-hook passes English names"
+printf 'struct TydenTmavy {}\n' >"$p/App/Week.swift"
+out=$(ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1)
+st=$?
+[ $st = 2 ] && case $out in *'[english]'*'App/Week.swift:1 the name "TydenTmavy"'*) true ;; *) false ;; esac && ok ||
+    bad "claude-hook hands a Czech name back to the agent" "$out"
+out=$("$p/.practices/bin/lint" 2>&1)
+st=$?
+[ $st != 0 ] && case $out in *"names in English failed"*) true ;; *) false ;; esac && ok || bad "lint fails while a name is Czech" "$out"
+git -C "$p" add App/Week.swift
+git -C "$p" commit -qm "Week" >/dev/null 2>&1 && bad "pre-commit refuses a Czech name" || ok
+printf 'struct WeekDark {}\n' >"$p/App/Week.swift"
+printf '{}\n' >"$p/App/Noční.json" # not Swift: check-permission-words can't read such a name yet (ROADMAP.md)
+git -C "$p" add App/Week.swift App/Noční.json
+git -C "$p" commit -qm "Week" >/dev/null 2>&1 && bad "pre-commit refuses a file whose name has a letter outside ASCII" || ok
+
 # --- check-asked: a turn's last message may not ask the person in prose
 p=$(project)
 say() { # say FILE LINE...: a transcript of JSON lines

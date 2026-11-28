@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 15 gate, 87 partial, 130 todo, 49 review
+Today: 15 gate, 88 partial, 130 todo, 49 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -104,6 +104,12 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | An allow-list scrubber, seeded with what the device knows | todo | - | A project test feeding each seeded identifier through the scrubber; nothing in the kit. |
 | Three tiers, three rules | todo | - | Partly mechanical: eslint no-console as an error and a guard that the debug-tier folder imports no network API; nothing in the kit checks either. |
 | Expected refusals aren't reported | todo | - | A project test per refusal code plus one other code still reported; nothing in the kit. |
+
+### [common/english-code.md](common/english-code.md)
+
+| Rule | Status | Enforced by | Still to check |
+| --- | --- | --- | --- |
+| Code is in English, even when the product isn't | partial | check-english: a letter outside ASCII in an identifier (Swift, Kotlin, Java, Python, JS/TS, Rust, Go, shell, JSON keys, Xcode catalog keys) or in any tracked path's folder or file name; with the project's word list (ENGLISH_WORDS, .practices/foreign-words), a listed word in an identifier, a path or a whitespace-free string literal, split at camelCase, snake_case, kebab-case and dots, whole words only; a string equal to a translation value (ENGLISH_TRANSLATIONS) is copy; `practices-allow english: <reason>` of three words or more, ENGLISH_EXCLUDE for paths, the ratchet .practices/english-baseline (lint, claude-hook after edits and on Stop, pre-commit) | Comments and developer docs in another language, a name in a language with no word list beyond its letters outside ASCII, and whether a name says what it does: review. |
 
 ### [common/gates.md](common/gates.md)
 

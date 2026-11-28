@@ -8,7 +8,8 @@
 #   .practices/bin/      the scripts (lint, check-*, claude-hook, ...)
 #   .practices/hooks/    git hooks (install-hooks points git at them)
 #   .practices/VERSION   which practices commit they came from
-#   .practices/docs/     the practices themselves, at this version
+#   .practices/docs/     the practices themselves, at this version, and the
+#                        starters a project copies (docs/templates/*.example)
 #   .practices/rules.md  one line per rule, loaded by CLAUDE.md every session
 #   .claude/skills/      the kit's skills (listed in .practices/skills)
 # What the project owns (created when missing, never changed after):
@@ -65,6 +66,9 @@ for dir in common ui rust typescript mobile guides; do
     [ -d "$here/$dir" ] && cp -R "$here/$dir" "$kit/docs/"
 done
 cp "$here"/README.md "$here"/CHANGELOG.md "$here"/ROADMAP.md "$kit/docs/"
+# The starters a project copies and makes its own (a word list for check-english).
+mkdir -p "$kit/docs/templates"
+cp "$here"/templates/*.example "$kit/docs/templates/"
 
 # rules.md: every rule's heading, one line each, grouped by practice. It is
 # what CLAUDE.md loads into every session; the detail stays in docs/.
@@ -92,7 +96,7 @@ EOF
         common/not-now.md common/testing.md common/claude-md.md \
         common/privacy-public-repos.md common/releases.md common/ci-caching.md \
         common/gates.md common/crash-reports.md common/it-just-works.md \
-        common/voice.md
+        common/voice.md common/english-code.md
     digest ui/design-before-build.md ui/identity-pass.md ui/visual-craft.md \
         ui/keyboard-shortcuts.md ui/window-buttons.md ui/drag-and-drop.md \
         ui/pickers.md ui/consent.md ui/feedback.md

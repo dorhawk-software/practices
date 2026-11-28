@@ -233,6 +233,12 @@ rows are this list's source; the most valuable first.
   - [ ] Coverage floors: a crate missing from `coverage-floors` is never
     measured, and deleting a crate's line gets past "never lowered".
   - [ ] `lint` skips a `lint.d` file that isn't executable, silently.
+  - [ ] The file lists in lib.sh and the pre-commit hook's staged list
+    take git's quoted paths: a Swift file named with a letter outside
+    ASCII (`Noční.swift`) is refused by check-permission-words as
+    unreadable ("No such file"), not checked. check-english reads paths
+    unquoted (`core.quotePath=false`); the others should too (found
+    2026-11-28).
   - [ ] `disk-guard` does nothing without a Cargo.toml: Xcode and Gradle
     builds have no disk floor.
   - [ ] `rust-ci.yml` never re-checks pushed commit messages
@@ -274,6 +280,12 @@ rows are this list's source; the most valuable first.
     (1.7.3).
   - [ ] check-voice knows more languages' we-words than English and
     Czech.
+  - [x] Code is in English: `check-english` reads names, paths and
+    key-shaped strings, with the project's word list (Unreleased).
+  - [ ] check-english reads comments and developer docs: a comment's
+    words against the word list, its quoted copy left out.
+  - [ ] check-english reads Android `strings.xml` names, Objective-C and
+    Dart, and ships word lists for more languages than Czech.
   - [x] A check is proven by breaking it once, while it is added, and
     the commit says so: `check-proven` asks for a `Proven:` line
     (Unreleased). Until 2026-11-18 this item asked tests/mutate to keep

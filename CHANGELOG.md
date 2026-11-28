@@ -3,6 +3,27 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **Code is in English, even when the product isn't**
+  (`common/english-code.md`). Identifiers, files and folders, events,
+  screens, design boards, stories, assets, keys and test names are
+  English; the translations and the copy stay in the product's language.
+  The new `check-english` fails on a name or a path with a letter outside
+  ASCII. With a word list of the product's language in
+  `.practices/foreign-words`, it also fails on a listed word in a name, a
+  path or a key-shaped string (`NocJemne.dc.html`, `akce.title`,
+  `zacatekNarozeni`). A string with spaces, or one equal to a
+  translation's value, is copy. It runs in lint, claude-hook and
+  pre-commit. To turn on the word list, copy the Czech starter,
+  `.practices/docs/templates/foreign-words.cs.example`. A project with
+  names to rename runs `check-english --write-baseline` once and lowers
+  the baseline as it renames. Expect a project with names in another
+  language to fail its gate after this update until it does one or the
+  other.
+
 ## 1.18.0 (2026-11-27)
 
 ### Changed

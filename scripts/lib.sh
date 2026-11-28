@@ -122,6 +122,19 @@ UITEST_STATES_BASELINE='.practices/unaudited-states'
 # to selected..., selection..., highlighted..., ...Selection, ...Selected).
 MOTION_FILES=':(glob)**/*.swift :(exclude,glob)**/*Tests/** :(exclude,glob)**/*Tests.swift'
 MOTION_SELECTION=''
+# The English gate (check-english, common/english-code.md): the word list
+# of the product's language (one lowercase word per line; no file: only
+# letters outside ASCII are checked, and the check says so), the files
+# left out (git pathspecs, excludes: the kit's own synced folders and
+# lockfiles; add to it, ENGLISH_EXCLUDE="$ENGLISH_EXCLUDE :!legacy"), the
+# translation files whose values are copy (git pathspecs), the ratchet of
+# names not renamed yet, and a reason, three words or more, that turns
+# the whole check off (empty: on).
+ENGLISH_WORDS='.practices/foreign-words'
+ENGLISH_EXCLUDE=':(exclude,glob).practices/bin/** :(exclude,glob).practices/hooks/** :(exclude,glob).practices/docs/** :(exclude,glob)**/package-lock.json :(exclude,glob)**/*.lock'
+ENGLISH_TRANSLATIONS=':(glob)**/*.xcstrings :(glob)**/*.lproj/*.strings :(glob)**/res/values*/strings.xml :(glob)**/i18n/** :(glob)**/locales/** :(glob)**/l10n/** :(glob)**/*.arb :(glob)**/*.po :(glob)**/*.ftl'
+ENGLISH_BASELINE='.practices/english-baseline'
+ENGLISH_OFF=''
 
 if [ -f .practices/config ]; then
     # shellcheck source=/dev/null
@@ -251,4 +264,22 @@ ui_boards() {
     [ -n "$UI_BOARDS" ] || return 0
     read -r -a spec <<<"$UI_BOARDS $EXCLUDE"
     git ls-files --cached --others --exclude-standard -- "${spec[@]}"
+}
+
+# The files check-english reads: every tracked or new file, its path and,
+# in code, its names; without ENGLISH_EXCLUDE and EXCLUDE. Paths as they
+# are: git quotes a name with a letter outside ASCII ("Noc\304\215..."),
+# and the very names this check looks for would be missed.
+english_files() {
+    local spec
+    read -r -a spec <<<"$ENGLISH_EXCLUDE $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- . ${spec[@]+"${spec[@]}"}
+}
+
+# The translation files: their values are the product's copy (check-english).
+english_translations() {
+    local spec
+    [ -n "$ENGLISH_TRANSLATIONS" ] || return 0
+    read -r -a spec <<<"$ENGLISH_TRANSLATIONS $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- "${spec[@]}"
 }

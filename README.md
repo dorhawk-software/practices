@@ -53,6 +53,7 @@ as a pull request the project's own workflow opens.
 | [Changelog](common/changelog.md) | Written by hand for users, in five kinds, in the same commit as the change. |
 | [Releases](common/releases.md) | Only a green main is released, by one command; a rehearsal publishes nothing. |
 | [The product's voice](common/voice.md) | The product speaks as itself or names who acts, never "we" (a companion's inclusive "we" is marked); each language's grammar checked by its own rules (`check-voice`, `check-copy`). |
+| [Code in English](common/english-code.md) | Every name a developer reads is English (identifiers, files, events, screens, boards, stories, keys, tests), even when the product speaks one other language; the copy stays in its language (`check-english`). |
 | [Not now](common/not-now.md) | Whatever is deferred is written down in the same commit; stubs fail loudly. |
 | [Testing](common/testing.md) | Nothing touches your machine; a journey suite is the regression suite; red before green; no retries, except a renderer that gave no answer, asked once more. |
 | [CI and caching](common/ci-caching.md) | GitHub's 10 GB cache and private repos' minutes are budgets, spent on purpose. |
@@ -117,7 +118,7 @@ guides/            how to use all of it, step by step
 examples/          a project that uses everything (CI runs the kit on it)
 scripts/, hooks/   the kit: synced into a project's .practices/
 bin/install        puts the kit into a project, or updates it
-templates/         files install copies into any project (update workflow, settings)
+templates/         files install copies into any project (update workflow, settings), and starters (a word list)
 actions/           composite GitHub Actions (rust-setup, rust-lint, ...)
 .github/workflows/ reusable workflows (rust-ci, practices-update, ...)
 plugin/            the Claude Code plugin (skills)
@@ -158,6 +159,8 @@ own extra checks in `.practices/lint.d/`.
 | `check-copy` | each language's grammar in the copy (boards and `VOICE_FILES`): "V 10:20", "ve středu", "al", "an hour"; copy that names no language, or a language with no rules file, fails; a fact (`data-fact`) reads the same on every board |
 | `copy-audit.mjs` | check-copy's reading half (Node, no packages) |
 | `copy-rules` | the rules per language, `<lang>.mjs` (cs, en, es): checks of the grammar between words, and the words no button may say alone; a project adds its own in `.practices/copy-rules/` |
+| `check-english` | names in English: no letter outside ASCII in an identifier or a path, and no word from the project's list (`.practices/foreign-words`) in an identifier, a path or a key-shaped string; a string equal to a translation's value is copy; `practices-allow english: reason`; a ratchet, `.practices/english-baseline` |
+| `english-audit.py` | check-english's reading half (python3, no packages; reads translation values with voice-audit.py) |
 | `check-permission-words` | no "Allow", "Enable" or "Turn on" on a button before a permission prompt, in the copy and the code (English, Czech, Spanish, Vietnamese); a string catalog's stale entries skipped |
 | `permission-audit.py` | check-permission-words' reading half (python3, no packages; reads strings with voice-audit.py) |
 | `check-xcode` | each Xcode target that ships: built for the declared device family, and the entitlement for every gated framework its sources import (Family Controls, HealthKit, HomeKit); reads `project.pbxproj`, no Xcode needed |
@@ -193,7 +196,7 @@ own extra checks in `.practices/lint.d/`.
 | `ui-motion.mjs` | check-ui's motion check: busy controls, with reduced motion and again with motion allowed, loops that don't stop for reduced motion, and words scaled out of their shape |
 | `check-hooks` | `.claude/settings.json` still runs `claude-hook` before Bash, after edits and when a turn ends |
 | `disk-guard` | cargo's build disk keeps a free-space floor |
-| `claude-hook` | Claude Code's hooks. After Bash, Edit and Write: disk-guard; the lint gate after cargo builds and tests, and after npm or npx tests, tsc and ESLint; check-ui on any board that changed, check-page on any proposal page that changed, check-voice and check-copy on any copy that changed, check-permission-words on copy or code, check-xcode and check-ui-tests on an Xcode project, entitlements or Swift; check-ios-artefact after `xcodebuild archive` or `-exportArchive`. Before Bash: an upload to App Store Connect waits for check-ios-artefact on its build. On Stop: the turn can't end while a changed file fails a gate |
+| `claude-hook` | Claude Code's hooks. After Bash, Edit and Write: disk-guard; the lint gate after cargo builds and tests, and after npm or npx tests, tsc and ESLint; check-ui on any board that changed, check-page on any proposal page that changed, check-voice and check-copy on any copy that changed, check-permission-words on copy or code, check-xcode and check-ui-tests on an Xcode project, entitlements or Swift, check-english on any file that changed; check-ios-artefact after `xcodebuild archive` or `-exportArchive`. Before Bash: an upload to App Store Connect waits for check-ios-artefact on its build. On Stop: the turn can't end while a changed file fails a gate |
 | `install-hooks` | points git at `.practices/hooks` (pre-commit, commit-msg) |
 | `prune-caches`, `sweep-target` | keep GitHub's 10 GB cache budget for what jobs restore |
 

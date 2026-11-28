@@ -21,7 +21,8 @@
 # alike buttons stacked loose, no menu built from data (check-views); an Xcode project's targets
 # with the device family and entitlements they need (check-xcode); UI
 # tests that pin the language and run on a small iPhone at a large text
-# size (check-ui-tests); the git hooks
+# size (check-ui-tests); names, paths and keys in English
+# (check-english); the git hooks
 # installed (not in CI); then every executable file in
 # .practices/lint.d/, the project's own checks.
 #
@@ -68,6 +69,7 @@ step "selections" "$PRACTICES_BIN/check-motion"
 step "SwiftUI views" "$PRACTICES_BIN/check-views"
 step "Xcode targets" "$PRACTICES_BIN/check-xcode"
 step "UI tests" "$PRACTICES_BIN/check-ui-tests"
+step "names in English" "$PRACTICES_BIN/check-english"
 if [ -z "${CI:-}" ]; then
     step "git hooks (run .practices/bin/install-hooks)" "$PRACTICES_BIN/install-hooks" --check
 fi
