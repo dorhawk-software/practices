@@ -362,6 +362,8 @@ rows are this list's source; the most valuable first.
     same (two names for one look), and a pair split across two views.
   - [ ] check-views menu reads Kotlin and Compose (`DropdownMenu` over a
     range or a list) and a long `Menu` of literal choices.
+  - [ ] check-views back reads a sheet's drag down, VoiceOver's escape,
+        Kotlin, Compose and the web.
   - [ ] check-views follows a string to its Text: a `tr("a · b")` or
     `String(localized:)` assigned to a name and shown with `Text(name)`,
     and a catalogue translation that adds a separator its source lacks;

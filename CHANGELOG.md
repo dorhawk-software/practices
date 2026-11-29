@@ -15,6 +15,11 @@ newest first, in the kinds common/changelog.md describes.
   crawler. It runs in lint, pre-commit and claude-hook. A project with
   no such files isn't touched; a site that draws its prices with a
   script fails its gate after this update.
+- **A way back is a button you can see** (`ui/visual-craft.md`). A
+  gesture, such as a swipe from the edge, is never the only way back or
+  out of a screen. `check-views` finds in Swift files a swipe from the
+  screen's edge that calls what no `Button` in the project calls.
+  It runs in lint, claude-hook, Stop and pre-commit.
 
 ## 1.20.0 (2026-11-28)
 

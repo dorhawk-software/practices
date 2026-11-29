@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for four of the craft
+"""check-views' reading half: SwiftUI views read for five of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -24,8 +24,16 @@ rules. Each finding names its rule.
   (.frame(width:) for a side, .frame(height:) for the top or bottom). A
   generic callout's accent, not the product's own sign, and a second
   shape whose corners fight the box's. A hairline (under 2) passes.
+- back (ui/visual-craft.md, "A way back is a button you can see"): a
+  swipe from the screen's edge (a gesture that reads startLocation.x <)
+  that calls what no Button in the project's Swift files calls. The
+  person who doesn't know the gesture has no way back.
 
-    view-audit.py FILE...
+    view-audit.py [--buttons LIST] FILE...
+
+--buttons LIST is a file of paths, one a line: the Swift files whose
+buttons count as ways back, the whole project's when only a few files
+are checked.
 
 A deliberate one is marked on its line or the line above, with a reason
 of three words or more:
@@ -33,6 +41,7 @@ of three words or more:
     // practices-allow stack: an alert's two answers, which iOS spaces
     // practices-allow menu: the flock's members, six at most
     // practices-allow stripe: a progress bar along the bottom
+    // practices-allow back: the screen closes by itself in two seconds
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -54,7 +63,7 @@ _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
 strip, matching, line_of = _motion.strip, _motion.matching, _motion.line_of
 
-ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe")}
+ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back")}
 TEXT = re.compile(r"(?<![\w.])Text\s*\(")
 # A separator beside an ordinary space, where a line may break. Tied with no-break spaces
 # (U+00A0) on both sides, it can't: that passes, the fix for a dot inside a sentence.
@@ -346,10 +355,72 @@ def stripe_audit(text, code, lines):
     return out
 
 
-def audit(text):
+EDGE = re.compile(r"startLocation\.x\s*<")
+CALL = re.compile(r"(?<![\w.])((?:[A-Za-z_]\w*\.)*[A-Za-z_]\w*)\s*\(")
+NOT_CALLS = {"if", "guard", "switch", "while", "for", "return", "abs", "min", "max", "withAnimation", "DragGesture"}
+
+
+def calls(code):
+    """The functions the code calls, by their last name: app.leave() and leave() are one."""
+    return {m.group(1).split(".")[-1] for m in CALL.finditer(code)} - NOT_CALLS
+
+
+def button_calls(code):
+    """What the file's Buttons call: "action: back" and "{ back() }"."""
+    names = set()
+    for m in BUTTON.finditer(code):
+        _, end = button_end(code, m.start())
+        span = code[m.start():end]
+        names |= calls(span)
+        names |= {x.split(".")[-1] for x in re.findall(r"\baction\s*:\s*([A-Za-z_][\w.]*)", span)}
+    return names
+
+
+def swipe_body(code, at):
+    """The block of the closure that reads the edge: the { … } opened before `at`."""
+    depth = 0
+    for k in range(at, -1, -1):
+        if code[k] == "}":
+            depth += 1
+        elif code[k] == "{":
+            if depth == 0:
+                return k, matching(code, k, "{", "}")
+            depth -= 1
+    return 0, 0
+
+
+def back_audit(text, code, lines, buttons):
+    out = []
+    for m in EDGE.finditer(code):
+        start, end = swipe_body(code, m.start())
+        done = calls(code[start:end])
+        if not done or done & buttons:
+            continue
+        ln = line_of(code, m.start())
+        f = judged("back", lines, ln, f"a swipe from the edge calls {', '.join(sorted(done))}, and no Button does: the gesture is the only way back.")
+        if f:
+            out.append(f)
+    return out
+
+
+def audit(text, buttons):
     code = strip(text)
     lines = text.split("\n")
-    return join_audit(text, code, lines) + stack_audit(text, code, lines) + menu_audit(text, code, lines) + stripe_audit(text, code, lines)
+    return (join_audit(text, code, lines) + stack_audit(text, code, lines) + menu_audit(text, code, lines)
+            + stripe_audit(text, code, lines) + back_audit(text, code, lines, buttons | button_calls(code)))
+
+
+def project_buttons(listing):
+    """Every Button's calls in the listed files; one that can't be read counts for nothing, and is checked on its own."""
+    names = set()
+    for path in open(listing, encoding="utf-8").read().split("\n") if listing else []:
+        if not path:
+            continue
+        try:
+            names |= button_calls(strip(open(path, encoding="utf-8").read()))
+        except (OSError, UnicodeDecodeError):
+            continue
+    return names
 
 
 RULES = {
@@ -365,18 +436,24 @@ RULES = {
     "stripe": ("A box has no stripe down one side", "ui/visual-craft.md",
                "drop the stripe: say it with the product's own sign (the chip or badge it already uses for that meaning, an icon at the line's start), or tint the whole box.",
                "an iPhone app's lock confirmation drew its warning as a grey box with a 4 pt stripe down its left edge (25 Nov 2026): a generic callout, and the stripe's corners broke the box's."),
+    "back": ("A way back is a button you can see", "ui/visual-craft.md",
+             "give the screen a labelled button (\"Back\", or its words) that calls the same function; the gesture stays as a shortcut.",
+             "an app's changed setting opened two screens with only the edge swipe as a way back (29 Nov 2026). The owner: \"the design cannot hide its intent and must be understandable even by non power users\"."),
 }
 
 
 def main(argv):
     findings, broken = [], []
+    listing = argv[1] if argv[:1] == ["--buttons"] else ""
+    argv = argv[2:] if listing else argv
+    buttons = project_buttons(listing)
     for path in argv:
         try:
             text = open(path, encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as e:
             broken.append(f"{path}: {e}")
             continue
-        findings += [(path, ln, rule, msg) for ln, rule, msg in sorted(audit(text))]
+        findings += [(path, ln, rule, msg) for ln, rule, msg in sorted(audit(text, buttons))]
     if broken:
         print("check-views could not read these, so it can't say they are clean:")
         for b in broken:

@@ -992,6 +992,36 @@ for want in 'Board.swift:3 Text("this week · \(total) in all") joins parts' 'Bo
     case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
 done
 case $out in *Today.swift*) bad "check-views leaves the clean file alone" "$out" ;; *) ok ;; esac
+# A way back: the gesture alone is a finding; a button in another file that calls the same is the way.
+cat >"$p/App/Swipe.swift" <<'SWIFT'
+struct Swipe: View {
+    var body: some View {
+        Text("Change").simultaneousGesture(DragGesture().onEnded { drag in
+            if drag.startLocation.x < 24, abs(drag.translation.height) < 10 { app.leaveChange() }
+        })
+        // practices-allow back: the screen closes by itself in two seconds
+        Text("Flash").gesture(DragGesture().onEnded { d in if d.startLocation.x < 24 { dismissFlash() } })
+        // practices-allow back: gone
+        Text("Bare").gesture(DragGesture().onEnded { d in if d.startLocation.x < 24 { closeBare() } })
+    }
+}
+SWIFT
+out=$("$p/.practices/bin/check-views" 2>&1)
+for want in '[back] 2 findings. Rule: A way back is a button you can see' 'Swipe.swift:4 a swipe from the edge calls leaveChange, and no Button does' \
+    'Swipe.swift:9 marks an exception without its reason'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
+done
+sed -i.bak '8,9d' "$p/App/Swipe.swift" && rm "$p/App/Swipe.swift.bak"
+cat >"$p/App/Header.swift" <<'SWIFT'
+struct Header: View {
+    var body: some View {
+        Button(action: app.leaveChange) { Text("Back") }
+    }
+}
+SWIFT
+out=$("$p/.practices/bin/check-views" "$p/App/Swipe.swift" 2>&1)
+case $out in *'[back]'*) bad "check-views back counts a button in another file, when only one file is checked" "$out" ;; *) ok ;; esac
+rm "$p/App/Swipe.swift" "$p/App/Header.swift"
 # The gate runs where the others do: after an edit, before a commit, in lint.
 "$p/.practices/bin/install-hooks" >/dev/null
 rm "$p/App/Board.swift" "$p/App/Focus.swift" "$p/App/Time.swift" "$p/App/Warning.swift"

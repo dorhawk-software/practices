@@ -1081,6 +1081,36 @@ sleepy again?".
 **Check.** Walk each flow and ask "what now?" after every action. The
 screen answers it.
 
+## A way back is a button you can see
+
+**What.** Every way back, and every way out of a screen, is a visible
+control with words or a known sign. A gesture (a swipe from the edge, a
+shake, a pull) may add a shortcut to it. It is never the only way.
+
+**Why.** On 29 Nov 2026 an iPhone app's changed setting opened two
+onboarding screens again. Their only way back was a swipe from the left
+edge, and VoiceOver's escape. The owner: "Zpět button must be there, the
+design cannot hide its intent and must be understandable even by non
+power users". A person who doesn't know the gesture is stuck, and
+nothing on the screen says so.
+
+**Apply.**
+1. Draw the way back on the board, in its place: the same one on every
+   screen of the flow.
+2. Keep the swipe and the escape as shortcuts. They call the same
+   function as the button.
+3. A screen that closes by itself, or whose only way on is a decision
+   the app needs, says so with its buttons. Mark the line of a gesture
+   that needs no button: `// practices-allow back: <the reason>`.
+
+**Check.** `check-views` (back) reads the Swift files (`MOTION_FILES`).
+It finds a gesture that reads `startLocation.x <` and calls a function
+no `Button` in the project calls. A marked line needs a reason of three
+words or more. It runs in lint, in claude-hook after an edit and on
+Stop, and in pre-commit. Not read yet (ROADMAP.md): a sheet's drag
+down, VoiceOver's escape alone, Kotlin and Compose, and the web. Whether
+the button is easy to see is review.
+
 ## Motion with a reason
 
 **What.** A motion tells a small story tied to the product's idea, plays
