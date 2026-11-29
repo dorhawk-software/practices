@@ -97,7 +97,7 @@ EOF
         common/privacy-public-repos.md common/releases.md common/ci-caching.md \
         common/gates.md common/crash-reports.md common/it-just-works.md \
         common/voice.md common/english-code.md common/simple-code.md \
-        common/product-site.md
+        common/product-site.md common/outside-projects.md
     digest ui/design-before-build.md ui/identity-pass.md ui/visual-craft.md \
         ui/keyboard-shortcuts.md ui/window-buttons.md ui/drag-and-drop.md \
         ui/pickers.md ui/consent.md ui/feedback.md
@@ -204,6 +204,21 @@ if [ -n "$templates" ] && [ -n "$rust" ]; then
     fi
 fi
 echo "practices $version in $project/.practices"
+# What is off is said (common/gates.md, "Adoption says what is off"): the
+# rules are read either way, and an agent takes silence for "checked".
+off=
+(cd "$project" && "$kit/bin/check-hooks" >/dev/null 2>&1) ||
+    off="$off  - the agent's gates: .claude/settings.json doesn't run claude-hook. Turn on: bin/install --templates, then restart the session.
+"
+(cd "$project" && "$kit/bin/install-hooks" --check >/dev/null 2>&1) ||
+    off="$off  - the git hooks (private names, commit messages, the boards and code committed). Turn on: .practices/bin/install-hooks
+"
+if [ -n "$off" ]; then
+    echo
+    echo "Off here, so nothing checks these on its own:"
+    printf '%s' "$off"
+    echo "The rules and skills are read, not enforced. Whoever asked for this adoption is told so, with this list."
+fi
 echo
 echo "Restart your agent session now (in Claude Code: /exit, then claude again)."
 echo "A running session doesn't load the new rules and skills."

@@ -3,6 +3,35 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **Working in someone else's project** (`common/outside-projects.md`).
+  The identity is the maintainer's. Faults come first, then two drawn
+  options. The account, the commit email and the fork's owner are agreed
+  before the push, and the kit stays out of their repository.
+- **Icons come from the drawn family.** `check-ui` (family) finds an icon
+  font's glyph and a drawing that names its stock set. On a board that
+  declares its family (`data-family`), it finds a glyph from anywhere
+  else. A board that uses an icon font fails after this update.
+- **Adoption says what is off** (`common/gates.md`). `bin/install` ends
+  with each gate that isn't wired and how to turn it on.
+- **Keeping an identity is a list** (`ui/identity-pass.md`): each item
+  kept, redrawn or replaced, and an unnamed one is a question.
+- **Quieter is never less readable at a glance**, and **the longest value
+  the code accepts** (`ui/visual-craft.md`).
+- **A review's brief holds the owner's goals, not the author's choices**
+  (`ui/design-before-build.md`).
+
+### Fixed
+
+- **A git-ignored board is measured.** `check-ui` and `check-page` called
+  an ignored design folder "nothing to measure", and passed. A folder is
+  left out with an exclude in `UI_BOARDS` or `UI_PAGES`.
+- **An icon class that draws nothing is no icon.** `check-ui` (icon) took
+  `<i class="icon-plus">` without its font for one.
+
 ## 1.22.0 (2026-11-29)
 
 ### New

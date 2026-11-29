@@ -1,7 +1,6 @@
 // The UI gate's measuring half: renders each HTML board in headless Chrome
 // at every width and theme, and measures what ui/visual-craft.md asks
-// (busy controls and loops: ui-motion.mjs; joined lines: ui-join.mjs;
-// alike buttons stacked loose and long menus: ui-controls.mjs).
+// (with ui-motion, ui-join, ui-controls, ui-family and others beside it).
 // check-ui runs it; read that script for the settings. No packages: it
 // talks to Chrome over --remote-debugging-pipe (any Node 18+).
 //
@@ -17,8 +16,7 @@
 // or dark color-scheme) renders in the first theme only: the other would
 // draw the same pixels (Scops, 2026-11-16: 348 renders where 87 would do).
 //
-// Exit 0: no findings. 1: findings (printed, grouped). 2: it couldn't
-// measure (no Chrome, a page that didn't load): never "clean".
+// Exit 0: no findings. 1: findings. 2: it couldn't measure: never "clean".
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -28,6 +26,7 @@ import { motionAudit } from "./ui-motion.mjs";
 import { typeAudit } from "./ui-type.mjs";
 import { joinAudit } from "./ui-join.mjs";
 import { controlAudit } from "./ui-controls.mjs";
+import { familyAudit } from "./ui-family.mjs";
 import { decodePng, pixelContrast } from "./ui-pixels.mjs";
 import { RULE, fixedWidth, THEMED } from "./ui-board.mjs";
 import { loadRules } from "./copy-audit.mjs";
@@ -52,7 +51,7 @@ const { send, openPage, load, cleanup } = startChrome(opts.chrome, die);
 function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
-  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "menu", "stripe", "load", "sheet",
+  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "menu", "stripe", "load", "sheet",
     "busy", "working", "motion", "squash", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
@@ -401,10 +400,11 @@ function audit(cfg) {
     if (Math.abs(off) > 3 && !allowNode(e, "centre")) add("centre", e, `centred "${words(e)}" sits ${px(Math.abs(off))} px ${off < 0 ? "left" : "right"} of its column's axis.`);
   }
 
-  // icon: every main button carries one from the family.
+  // icon: every main button carries one that draws something; whose it is: ui-family.mjs.
+  const iconDrawn = (e) => [...e.querySelectorAll("svg, img, [class*=icon]")].some((i) => { const r = i.getBoundingClientRect(); return r.width > 0.5 && r.height > 0.5; });
   for (const e of outer) {
     if (!/^(BUTTON)$/.test(e.tagName) && !e.matches("[role=button]")) continue;
-    if (!words(e) || e.querySelector("svg, img, [class*=icon]") || segment(e) || allowNode(e, "icon")) continue; // a tab is no main button
+    if (!words(e) || iconDrawn(e) || segment(e) || allowNode(e, "icon")) continue; // a tab is no main button
     add("icon", e, `the button "${words(e)}" has no icon.`);
   }
 
@@ -612,7 +612,7 @@ function audit(cfg) {
 }
 
 // --- Run every board at every width and theme.
-const runs = [], marks = new Map(), types = new Map(), motions = new Map(), rendersOf = new Map();
+const runs = [], marks = new Map(), types = new Map(), motions = new Map(), families = new Map(), rendersOf = new Map();
 const { vague, load: loadWords, retry: retryWords } = await loadRules(opts["copy-rules"]);
 try {
   const sessionId = await openPage(["Page", "Runtime", "Animation"]);
@@ -644,6 +644,8 @@ try {
       // The faces once per board: what Chrome really drew each text in, and the figures of times.
       if (!types.has(file)) types.set(file, await typeAudit(s));
       result.findings.push(...types.get(file));
+      // The icons once per board: from the family, never a font or a stock set.
+      result.findings.push(...(families.get(file) || families.set(file, await familyAudit(s)).get(file)));
       // Joined lines at every render: where a line breaks depends on the width.
       result.findings.push(...(await joinAudit(s)));
       // Alike buttons stacked loose, and long menus: also at every render.

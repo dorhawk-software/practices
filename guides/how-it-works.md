@@ -73,6 +73,10 @@ CI for the same reason, and the other way round.
 | `.practices/size-allowlist` | the project | you, when adopting the size limit ([adopt guide](adopt-in-a-rust-project.md)) |
 | `.practices/lint.d/*` | the project | your own extra lint steps |
 
+`bin/install` ends with what is off in this project: the agent's gates
+(claude-hook not in `.claude/settings.json`) or the git hooks. Until they
+are on, the rules are read and nothing checks them.
+
 Commit `.practices/` whole. The project then works offline, on a fresh
 clone, and in CI with no extra download, and an update PR shows exactly what
 changed in the scripts and the rules.

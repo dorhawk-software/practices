@@ -188,6 +188,17 @@ is the source of everything Rust here; its commit links are in each doc.
     a row partly covered
     by a drawing; one stroke cap and width per icon family; grain where
     the identity declares texture.
+  - [x] family: an icon font's glyph, a stock set's drawing by its name,
+    and a glyph outside the family a board declares; git-ignored boards
+    and pages measured too (Unreleased).
+  - [ ] family, the rest: a stock drawing pasted as bare paths, found by
+    its path data against the common sets' own.
+  - [ ] The longest value: `data-max="512"` fills an element with that many
+    characters before contain, clip and gap are measured
+    (ui/visual-craft.md, "The longest value the code accepts").
+  - [ ] Glance: elements marked `data-state="KEY=VALUE"` whose values
+    differ are drawn with two differences, one not colour
+    (ui/visual-craft.md, "Quieter is never less readable at a glance").
   - [ ] `actions/check-ui`: the gate in a project's CI, on macOS (boards
     that use the system's fonts render the same as on the designer's Mac).
   - [ ] `ui/frames/`: verified phone frames (iOS status bar and Dynamic
@@ -247,6 +258,13 @@ rows are this list's source; the most valuable first.
     environment of the step that runs clippy ("Secrets reach only the
     steps that need them").
 - **Common:**
+  - [x] `bin/install` ends with what is off and how to turn it on
+    (Unreleased).
+  - [ ] `bin/install --private`, for someone else's repository: the kit's
+    paths go to `.git/info/exclude`, claude-hook is wired all the same,
+    and a pre-push check refuses a branch that holds any of them.
+  - [ ] A push to a fork checked against the agreed fork owner, commit
+    email and `gh` account (common/outside-projects.md).
   - [ ] check-commit-msg: the Co-Authored-By trailer parses
     (`git interpret-trailers --parse`), subjects stay under 72 characters,
     no `feat:`/`fix:` prefixes.

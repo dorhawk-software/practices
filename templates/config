@@ -22,7 +22,8 @@
 # Files left out of the coverage share (regex on paths from the root).
 #COVERAGE_EXCLUDE='^crates/app/src/(scenarios/|journey_)'
 
-# The design boards check-ui renders (git pathspecs); empty: none.
+# The design boards check-ui renders (git pathspecs), git-ignored ones too;
+# empty: none. Leave a folder out with an exclude.
 #UI_BOARDS=':(glob)design/**/*.html'
 # Window widths in px, and the colour schemes, each board is checked at.
 #UI_WIDTHS='1100 1440'

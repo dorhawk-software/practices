@@ -55,7 +55,8 @@ SIZE_EXCLUDE=''
 NPM_CHECKS='lint'
 NPM_TEST='test'
 # The UI gate (check-ui): the HTML design boards it renders (git
-# pathspecs), the widths (px) and themes it renders each at, what counts
+# pathspecs; git-ignored ones too: leave a folder out with an exclude),
+# the widths (px) and themes it renders each at, what counts
 # as a separate target and as a state class, and Chrome's path (empty:
 # found in the usual places).
 UI_BOARDS=':(glob)design/**/*.html'
@@ -277,21 +278,30 @@ xcode_projects() {
         ':!**/node_modules/**' ${spec[@]+"${spec[@]}"} | sed 's|/project\.pbxproj$||'
 }
 
-# The proposal and review pages check-page reads: tracked or new,
+# The drawn files a gate renders: tracked, new, and git-ignored. A board is
+# shown to someone whether or not git keeps it. Until 2026-11-29 an ignored
+# design folder (the kit adopted privately, in someone else's repository)
+# was "nothing to measure", and passed.
+drawn_files() { # PATHSPEC...
+    git ls-files --cached --others --exclude-standard -- "$@"
+    git ls-files --others --ignored --exclude-standard -- "$@" ':(exclude,glob)**/node_modules/**'
+}
+
+# The proposal and review pages check-page reads: tracked, new or ignored,
 # matching UI_PAGES.
 ui_pages() {
     local spec
     [ -n "$UI_PAGES" ] || return 0
     read -r -a spec <<<"$UI_PAGES $EXCLUDE"
-    git ls-files --cached --others --exclude-standard -- "${spec[@]}"
+    drawn_files "${spec[@]}"
 }
 
-# The design boards check-ui renders: tracked or new, matching UI_BOARDS.
+# The design boards check-ui renders: tracked, new or ignored, matching UI_BOARDS.
 ui_boards() {
     local spec
     [ -n "$UI_BOARDS" ] || return 0
     read -r -a spec <<<"$UI_BOARDS $EXCLUDE"
-    git ls-files --cached --others --exclude-standard -- "${spec[@]}"
+    drawn_files "${spec[@]}"
 }
 
 # The files check-english reads: every tracked or new file, its path and,

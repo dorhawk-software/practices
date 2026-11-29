@@ -446,6 +446,19 @@ echo "# mine" >"$p/deny.toml"
 "$here/bin/install" --templates "$p" >/dev/null
 [ "$(cat "$p/deny.toml")" = "# mine" ] && ok || bad "install never overwrites a project's template copy"
 
+# --- bin/install says what is off (common/gates.md, "Adoption says what is off")
+p=$(project)
+out=$("$here/bin/install" "$p")
+case $out in *"Off here, so nothing checks these on its own:"*"the agent's gates"*"the git hooks"*"read, not enforced"*) ok ;; *) bad "install says neither the agent's gates nor the git hooks are on" "$out" ;; esac
+out=$("$here/bin/install" --templates "$p")
+case $out in *"the agent's gates:"*) bad "install says the agent's gates are off when settings run claude-hook" "$out" ;; *"  - the git hooks"*) ok ;; *) bad "install says the git hooks are off" "$out" ;; esac
+"$p/.practices/bin/install-hooks" >/dev/null
+out=$("$here/bin/install" "$p")
+case $out in *"Off here"*) bad "install says something is off when all is on" "$out" ;; *) ok ;; esac
+rm "$p/.claude/settings.json"
+out=$("$here/bin/install" "$p")
+case $out in *"  - the git hooks"*) bad "install says the git hooks are off when they are on" "$out" ;; *"the agent's gates:"*) ok ;; *) bad "install says the agent's gates are off once the settings are gone" "$out" ;; esac
+
 # --- bin/install gives agents the rules, the docs and the skills
 p=$(project)
 printf '# Mine\n\nOur rules.\n' >"$p/CLAUDE.md"
@@ -523,11 +536,11 @@ for f in "$here"/tests/ui/*.html; do
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
     status=$?
     case $name in
-    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | menu-ok | stripe-ok | load-ok)
+    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | menu-ok | stripe-ok | load-ok | family-ok)
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
-        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; esac
+        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; esac
         # A here-string, not a pipe: under pipefail, grep -q leaving at the first match broke
         # printf's pipe and failed a passing case (1.6.5's pre-commit run on contain).
         [ $status = 1 ] && grep -q "^\[$rule\]" <<<"$out" && ok ||
@@ -544,6 +557,17 @@ case $out in *'These have no class: name each component'*) ok ;; *) bad "check-u
 cp "$here/tests/ui/busy-dots.html" "$p/design/board.html"
 out=$("$p/.practices/bin/check-ui" 2>&1)
 case $out in *'ends in three dots: use … (U+2026)'*) ok ;; *) bad "check-ui's busy asks for … in place of three dots" "$out" ;; esac
+# A git-ignored board is measured like any other; what node_modules holds is nobody's board.
+printf 'design/\n' >"$p/.git/info/exclude"
+mkdir -p "$p/design/node_modules"
+cp "$here/tests/ui/contain.html" "$p/design/node_modules/board.html"
+cp "$here/tests/ui/contain.html" "$p/design/board.html"
+out=$("$p/.practices/bin/check-ui" 2>&1)
+[ $? = 1 ] && case $out in *'[contain]'*'check-ui: 1 board,'*) true ;; *) false ;; esac && ok ||
+    bad "check-ui measures a git-ignored board, node_modules left out" "$out"
+out=$(printf '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{}}' | "$p/.practices/bin/claude-hook" 2>&1)
+[ $? = 2 ] && case $out in *'[contain]'*) true ;; *) false ;; esac && ok || bad "claude-hook hands a git-ignored board's findings back" "$out"
+rm -rf "$p/design/node_modules" "$p/.git/info/exclude"
 # A board with no dark rules renders in one theme; one with them, in both (Scops: 348 renders where 87 would do).
 cp "$here/tests/ui/clean.html" "$p/design/board.html"
 out=$("$p/.practices/bin/check-ui" 2>&1)
@@ -613,6 +637,10 @@ rm "$p/design/changes/page.html"
 cp "$here/tests/page/one-letter-end.html" "$p/design/changes/page.html"
 out=$("$p/.practices/bin/check-page" 2>&1)
 case $out in *'"C / rozhodne." (cs) [375, 390 px]'*) ok ;; *) bad "check-page finds the pages by UI_PAGES and quotes the line's end, with the widths" "$out" ;; esac
+printf 'design/\n' >"$p/.git/info/exclude"
+out=$("$p/.practices/bin/check-page" 2>&1)
+[ $? = 1 ] && case $out in *'[one-letter-end]'*) true ;; *) false ;; esac && ok || bad "check-page reads a git-ignored page" "$out"
+rm "$p/.git/info/exclude"
 cp "$here/tests/page/lang.html" "$p/design/changes/page.html"
 printf 'PRIVATE_TERMS=none\nCOPY_LANG=cs\n' >"$p/.practices/config"
 out=$("$p/.practices/bin/check-page" 2>&1)
