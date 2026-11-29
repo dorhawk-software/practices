@@ -63,11 +63,18 @@ case $args in *' --tools Read,Grep,Glob '*) ;; *) echo "fake claude: tools other
 prompt=$(cat)
 if [ -n "${FAKE_CLAUDE_LOG:-}" ]; then printf '%s\n=== end ===\n' "$prompt" >>"$FAKE_CLAUDE_LOG"; fi
 [ "${FAKE_CLAUDE_STATUS:-0}" = 0 ] || { echo "fake claude: failing as told" >&2; exit "$FAKE_CLAUDE_STATUS"; }
-if [ -n "${FAKE_CLAUDE_ANSWER:-}" ]; then cat "$FAKE_CLAUDE_ANSWER"; else echo '{"type":"result","is_error":false,"structured_output":{"findings":[]}}'; fi
+case $args in *'"needed"'*) ;; *) echo "fake claude: the schema has no verdict per line" >&2; exit 64 ;; esac
+lines=$(printf '%s\n' "$prompt" | sed -n 's/^Lines: \([0-9, ]*\)$/\1/p' | tail -1)
+needed=
+for n in ${lines//,/ }; do
+    [ "$n" = "${FAKE_CLAUDE_SKIP:-}" ] || needed="$needed${needed:+,}{\"line\":$n,\"why\":\"a real branch\"}"
+done
+if [ -n "${FAKE_CLAUDE_ANSWER:-}" ]; then answer=$(cat "$FAKE_CLAUDE_ANSWER"); else answer='{"type":"result","is_error":false,"structured_output":{"findings":[]}}'; fi
+printf '%s\n' "${answer/\"findings\":/\"needed\":[$needed],\"findings\":}"
 FAKE
 chmod +x "$shim/claude"
 export PATH="$shim:$PATH"
-unset CI PRACTICES_PRIVATE_TERMS PRACTICES_BASE_REF GITHUB_ACTIONS PRACTICES_HOOK PRACTICES_CONTRACTS_CHILD FAKE_CLAUDE_ANSWER FAKE_CLAUDE_STATUS FAKE_CLAUDE_LOG
+unset CI PRACTICES_PRIVATE_TERMS PRACTICES_BASE_REF GITHUB_ACTIONS PRACTICES_HOOK PRACTICES_CONTRACTS_CHILD FAKE_CLAUDE_ANSWER FAKE_CLAUDE_STATUS FAKE_CLAUDE_LOG FAKE_CLAUDE_SKIP
 
 passed=0 failed=0
 started=$(date +%s)
@@ -516,11 +523,11 @@ for f in "$here"/tests/ui/*.html; do
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
     status=$?
     case $name in
-    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | menu-ok | stripe-ok)
+    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | menu-ok | stripe-ok | load-ok)
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
-        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; esac
+        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; esac
         # A here-string, not a pipe: under pipefail, grep -q leaving at the first match broke
         # printf's pipe and failed a passing case (1.6.5's pre-commit run on contain).
         [ $status = 1 ] && grep -q "^\[$rule\]" <<<"$out" && ok ||
@@ -1022,6 +1029,32 @@ SWIFT
 out=$("$p/.practices/bin/check-views" "$p/App/Swipe.swift" 2>&1)
 case $out in *'[back]'*) bad "check-views back counts a button in another file, when only one file is checked" "$out" ;; *) ok ;; esac
 rm "$p/App/Swipe.swift" "$p/App/Header.swift"
+# The app loads it by itself: a button's words, its catalog key's, and a load only a tap calls.
+cat >"$p/App/Load.swift" <<'SWIFT'
+struct Load: View {
+    var body: some View {
+        Button("Load the plan") { open() }
+        Button { open() } label: { Text("plan.load") }
+        Button("Open") { model.fetchPlan() }
+        Button("Open") { model.loadDay() }
+        Button("Load again") { open() }
+        Button("Loading dock") { open() }
+        // practices-allow load: the person picks the file
+        Button("Load a file…") { open() }
+        Text("Load").task { model.loadDay() }
+    }
+}
+SWIFT
+printf '{"sourceLanguage":"cs","strings":{"plan.load":{"localizations":{"cs":{"stringUnit":{"state":"translated","value":"Načíst plán"}}}}},"version":"1.0"}\n' >"$p/App/Localizable.xcstrings"
+out=$("$p/.practices/bin/check-views" 2>&1)
+for want in '[load] 3 findings. Rule: The app loads it by itself' 'Load.swift:3 the Button "Load the plan" asks the person to load' \
+    'Load.swift:4 the Button "Načíst plán" asks' 'Load.swift:5 a tap is the only caller of fetchPlan()'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
+done
+printf '{' >"$p/App/Localizable.xcstrings"
+"$p/.practices/bin/check-views" >/dev/null 2>&1
+[ $? = 2 ] && ok || bad "check-views fails on a String Catalog it can't read"
+rm "$p/App/Load.swift" "$p/App/Localizable.xcstrings"
 # The gate runs where the others do: after an edit, before a commit, in lint.
 "$p/.practices/bin/install-hooks" >/dev/null
 rm "$p/App/Board.swift" "$p/App/Focus.swift" "$p/App/Time.swift" "$p/App/Warning.swift"
@@ -1834,6 +1867,49 @@ GITHUB_ACTIONS=true PRACTICES_HOOK=1 FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$an
 sed -i.bak 's|^    public Result search|    // practices-allow contracts: the old server pages anyway\n    public Result search|' "$p/src/main/java/demo/Lookup.java" && rm -f "$p/src/main/java/demo/Lookup.java.bak"
 printf '{"type":"result","is_error":false,"structured_output":{"findings":[{"line":5,"function":"search","guard":"pages","contract":"one record","fix":"one page"}]}}\n' >"$work/contracts-marked.json"
 expect 0 "a function marked with its reason keeps its guard" env FAKE_CLAUDE_ANSWER="$work/contracts-marked.json" "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java
+# Each line that could hold a guard gets a verdict, shown with what the specification says of it; in a file
+# that HEAD has, only the functions that changed are judged; a known guard stays known by its line.
+p2=$(project)
+mkdir -p "$p2/src" "$p2/docs"
+printf '# Spec\nnight_start: bedAt, always there.\nNothing here.\n' >"$p2/docs/SPEC.md"
+printf 'fun old(a: Int?): Int {\n    return a ?: 0\n}\n\nfun start(e: Map<String, Int?>): Int {\n    val k = "night_start"\n    if (e[k] == null) return 0\n    return 1\n}\n' >"$p2/src/n.kt"
+git -C "$p2" add -A
+: >"$log"
+out=$(FAKE_CLAUDE_LOG=$log "$p2/.practices/bin/check-contracts" src/n.kt 2>&1) && ok || bad "every line judged needed is clean" "$out"
+prompt=$(cat "$log")
+case $prompt in *'docs/SPEC.md:2: night_start: bedAt, always there.'*) ok ;; *) bad "the prompt carries the specification's line that names the file's key" "$prompt" ;; esac
+case $prompt in *'SPEC.md:3'*) bad "the prompt leaves out the specification's other lines" "$prompt" ;; *) ok ;; esac
+case $prompt in *'Lines: 2, 7'*) ok ;; *) bad "the prompt lists each line that could hold a guard" "$(printf '%s\n' "$prompt" | grep '^Lines')" ;; esac
+printf '// asks again\n' >>"$p2/src/n.kt"
+: >"$log"
+out=$(FAKE_CLAUDE_SKIP=7 FAKE_CLAUDE_LOG=$log "$p2/.practices/bin/check-contracts" src/n.kt 2>&1)
+[ $? = 2 ] && case $out in *'gave no verdict on lines 7, asked twice'*) true ;; *) false ;; esac && ok || bad "a line left without a verdict fails the check" "$out"
+grep -q '^Lines: 7$' "$log" && ok || bad "the line left out is asked about again, alone" "$(grep '^Lines' "$log")"
+printf 'CONTRACTS_PART=1\n' >>"$p2/.practices/config"
+: >"$log"
+"$p2/.practices/bin/check-contracts" src/n.kt >/dev/null 2>&1
+FAKE_CLAUDE_LOG=$log "$p2/.practices/bin/check-contracts" src/n.kt >/dev/null 2>&1
+printf '// once more\n' >>"$p2/src/n.kt"
+FAKE_CLAUDE_LOG=$log "$p2/.practices/bin/check-contracts" src/n.kt >/dev/null 2>&1
+[ "$(grep -c '^Lines: ' "$log")" = 2 ] && ok || bad "CONTRACTS_PART lines go to a call" "$(grep '^Lines' "$log")"
+git -C "$p2" add -A && git -C "$p2" commit -qm "Nights" >/dev/null 2>&1
+sed -i.bak 's/return 1/return 2/' "$p2/src/n.kt" && rm -f "$p2/src/n.kt.bak"
+: >"$log"
+FAKE_CLAUDE_LOG=$log "$p2/.practices/bin/check-contracts" src/n.kt >/dev/null 2>&1
+[ "$(grep '^Lines: ' "$log")" = 'Lines: 7' ] && ok || bad "a function HEAD has already isn't judged again" "$(grep '^Lines' "$log")"
+printf '{"type":"result","is_error":false,"structured_output":{"findings":[{"line":7,"function":"start","guard":"a null","contract":"always there (docs/SPEC.md:2)","fix":"read it"}]}}\n' >"$work/contracts-known.json"
+sed -i.bak 's/return 2/return 3/' "$p2/src/n.kt" && rm -f "$p2/src/n.kt.bak"
+expect 1 "a guard the baseline doesn't hold fails" env FAKE_CLAUDE_ANSWER="$work/contracts-known.json" "$p2/.practices/bin/check-contracts" src/n.kt
+FAKE_CLAUDE_ANSWER=$work/contracts-known.json "$p2/.practices/bin/check-contracts" --write-baseline >/dev/null 2>&1
+grep -q "^src/n.kt$(printf '\t')start$(printf '\t')if (e\[k\] == null) return 0$" "$p2/.practices/contracts-baseline" && ok || bad "the baseline holds the guard by its line" "$(cat "$p2/.practices/contracts-baseline")"
+expect 0 "a known guard passes" env FAKE_CLAUDE_ANSWER="$work/contracts-known.json" "$p2/.practices/bin/check-contracts" src/n.kt
+sed -i.bak 's/return 3/return 4/' "$p2/src/n.kt" && rm -f "$p2/src/n.kt.bak"
+expect 0 "a known guard the model misses stays known: nothing to lower" "$p2/.practices/bin/check-contracts" src/n.kt
+"$p2/.practices/bin/check-contracts" --write-baseline >/dev/null 2>&1
+grep -q "if (e\[k\] == null) return 0$" "$p2/.practices/contracts-baseline" && ok || bad "--write-baseline keeps a known guard the model misses"
+sed -i.bak '/e\[k\] == null/d' "$p2/src/n.kt" && rm -f "$p2/src/n.kt.bak"
+out=$("$p2/.practices/bin/check-contracts" src/n.kt 2>&1)
+[ $? = 1 ] && case $out in *'is gone: remove its line from the baseline'*) true ;; *) false ;; esac && ok || bad "a baseline line whose guard is gone must go" "$out"
 # The first layer: each language's own rule against a condition its types settle.
 printf 'plugins { kotlin("jvm") }\n' >"$p/build.gradle.kts"
 printf 'fun x(): Int = 1\n' >"$p/src/x.kt"

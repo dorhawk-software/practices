@@ -19,6 +19,7 @@ export const RULE = {
   inset: ["Spacing is measured from what you see: what covers an edge takes room from the padding", "Add the covered part to the padding on that side (the overlap plus the padding the other sides keep), or move the cover off the text.", "A badge that hangs over a card's corner on purpose"],
   centre: ["Centred means on the axis", "Let the centred block take its column's full width, or centre it in the column.", "-"],
   state: ["A choice changes everything it owns, and like controls keep one look", "Draw the state with outline, colour or a fill; never with padding, a border or a weight that changes size.", "-"],
+  load: ["The app loads it by itself", "Load it when the screen opens, show the work (a placeholder that ends), and drop the button; a failure says so and offers a retry.", "The person picks what to load (a file), or the load costs them (roaming data, their own changes overwritten)", "common/it-just-works.md"],
   outcome: ["Every button names its outcome", "Say what happens: the action's verb and object (\"Remove\"), and for the way out, what stays (\"Keep the app\", \"Keep editing\").", "A surface the platform draws (a macOS alert), in the platform's words"],
   icon: ["A drawn icon set: every main button carries an icon", "Add the family's icon for the button's action.", "An escape button (Cancel), or two answers that must weigh the same"],
   "same-look": ["One anatomy per job: like controls keep one look", "Build both from one component, or give the different one its own class and reason.", "-"],

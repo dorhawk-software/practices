@@ -4,11 +4,15 @@ Two layers. First, what the compilers and linters can prove: each language's rul
 already settle is on, as an error. Then what only a reader sees: for each code file, the contracts of what it
 calls are gathered (the OpenAPI specification's schemas and operations it names, the doc comments and bodies of
 the functions it calls elsewhere in the repository), and the claude CLI is asked, with read-only tools to look
-further, which guards those contracts already rule out. The verdict is cached by the content's hash, so the same
-code gets the same verdict and costs nothing the second time.
+further, which guards those contracts already rule out. Every line that could hold a guard gets its own verdict,
+CONTRACTS_PART lines a call; one the answer leaves out is asked again, and then fails the check. Asked about named
+files, it judges the functions that differ from HEAD; asked about all, every function. The answers are cached by
+the prompt's hash, so the same code gets the same verdict and costs nothing the second time.
 
-  contracts-audit.py --files LIST --all LIST --baseline FILE --cache DIR [--whole] [--write-baseline] [--settings-only]
+  contracts-audit.py --files LIST --all LIST --specs LIST --baseline FILE --cache DIR
+                     [--whole] [--write-baseline] [--settings-only]
 """
+import collections
 import concurrent.futures
 import hashlib
 import json
@@ -24,17 +28,28 @@ import code_scan  # noqa: E402
 
 RULE = "Trust the contract: never guard against what the called code already rules out"
 DOC = "common/simple-code.md"
-VERSION = "contracts 2"          # part of every cache key: a changed prompt asks again
+VERSION = "contracts 3"          # part of every cache key: a changed prompt asks again
 CONTEXT_LIMIT = 60000
 CALL = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*)\s*\(')
+SPEC_LIMIT = 20000
+# A line that may hold a guard: a condition, a fallback, an optional's handling, an assertion, a filter.
+CANDIDATE = re.compile(
+    r"\b(default|else|if|elif|guard|while|when|switch|catch|except|require|requireNotNull|check|checkNotNull|precondition"
+    r"|assert|fatalError|error|unless|match)\b|\?\?|\?\.|\?:|!!|\|\||&&|\bor\b|\band\b|\s\?\s[^?.:]*:|\.get\(|\btry\?|unwrap_or"
+    r"|isEmpty|isNotEmpty|isBlank|[oO]rNull|distinct|toSet|coerce|takeIf|mapNotNull|compactMap|\.filter|\b[mM]ax\(|\b[mM]in\(|\bin\b|!in\b")
 SCHEMA = {
     "type": "object",
-    "properties": {"findings": {"type": "array", "items": {
-        "type": "object",
-        "properties": {"line": {"type": "integer"}, "function": {"type": "string"}, "guard": {"type": "string"},
-                       "contract": {"type": "string"}, "fix": {"type": "string"}},
-        "required": ["line", "function", "guard", "contract", "fix"]}}},
-    "required": ["findings"],
+    "properties": {
+        "findings": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"line": {"type": "integer"}, "function": {"type": "string"}, "guard": {"type": "string"},
+                           "contract": {"type": "string"}, "fix": {"type": "string"}},
+            "required": ["line", "function", "guard", "contract", "fix"]}},
+        "needed": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"line": {"type": "integer"}, "why": {"type": "string"}},
+            "required": ["line", "why"]}}},
+    "required": ["findings", "needed"],
 }
 PROMPT = """You check one file for one rule: code never guards against what the code it calls already rules out.
 
@@ -63,6 +78,24 @@ contract (the quote and its file), and the fix: the simpler code, in a sentence 
 
 === The contracts its calls lead to ===
 {context}
+
+=== The project's specification, where it names what this file names ===
+{spec}
+A specification is a contract: a field it lists for an event, a message or a record, not marked optional, is
+always there and has the form it gives. Read more of it with Grep and Read.
+
+=== What to judge ===
+Judge only lines {first} to {last}, and there only the functions on these lines: {ranges}.
+Each line below may hold a guard. Go through them one by one, in order, and give each a verdict; none may be
+skipped. Ask of each: what case is it written for? Then find what decides it: who calls this function and with
+what, every place this value is written, what the type allows. Values set together are null together. A value
+every caller passes, a list every producer sorts or de-duplicates, a key written in one place only, a library's
+documented return all rule a case out. Read the callers and the producers with Grep and Read before you answer;
+don't guess from this file alone.
+A line whose case is ruled out goes to "findings", as described above. Every other line goes to "needed", with the
+place that can really produce the case, or "a real branch", in a few words. A guard on a line that isn't listed is
+a finding too.
+Lines: {lines}
 """
 
 
@@ -214,8 +247,29 @@ def context_for(path, text, lang, schemas, operations, functions):
     return '\n\n'.join(out) or '(none found in the repository: read further with the tools if a call needs it)'
 
 
+def spec_context(text, specs):
+    """The lines of the project's specifications that name what the file names: the snake_case keys it reads and
+    writes, the types. The lines that name the most come first."""
+    names = set(re.findall(r'["\']([a-z][a-z0-9]*(?:_[a-z0-9]+)+)["\']', text))
+    names |= {w.lower() for w in re.findall(r'\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b', text)}
+    names |= set(re.findall(r'\b[A-Z][a-z]+(?:[A-Z][a-z0-9]+)+\b', text))
+    hits = []
+    for f in specs:
+        for i, ln in enumerate(read(f).split('\n')):
+            n = len(names & set(re.findall(r'\w+', ln)))
+            if n:
+                hits.append((n, f"{f}:{i + 1}: {ln[:1500]}"))
+    out, size = [], 0
+    for _, ln in sorted(hits, key=lambda h: -h[0]):
+        if size + len(ln) > SPEC_LIMIT:
+            break
+        out.append(ln)
+        size += len(ln)
+    return '\n'.join(out) or '(none names it)'
+
+
 def ask(prompt, model, timeout):
-    """The model's findings, or an error string. The child's own hooks are told who it is, so the practices hook
+    """The model's answer, or an error string. The child's own hooks are told who it is, so the practices hook
     inside it doesn't call this check again."""
     cmd = ['claude', '-p', '--output-format', 'json', '--json-schema', json.dumps(SCHEMA),
            '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read,Grep,Glob', '--no-session-persistence']
@@ -237,33 +291,178 @@ def ask(prompt, model, timeout):
         data = out.get('structured_output')
         if data is None:
             data = json.loads(out.get('result') or '{}')
-        return [f for f in data.get('findings', []) if isinstance(f, dict)], None
+        return {'findings': [f for f in data.get('findings', []) if isinstance(f, dict)],
+                'needed': [f for f in data.get('needed', []) if isinstance(f, dict)]}, None
     except (ValueError, AttributeError) as e:
         return None, f"the model's answer isn't the findings' JSON ({e}): {run.stdout[:200]}"
 
 
-def audit(path, schemas, operations, functions, cache, model, timeout):
+def asked_once(prompt, path, model, cache, timeout):
+    """The cached answer to the prompt, or the model's, cached."""
+    hit = os.path.join(cache, hashlib.sha256('\0'.join((VERSION, model, path, prompt)).encode()).hexdigest() + '.json')
+    if os.path.isfile(hit):
+        try:
+            return json.load(open(hit, encoding='utf-8')), None
+        except ValueError:
+            pass
+    answer, err = ask(prompt, model, timeout)
+    if not err:
+        os.makedirs(cache, exist_ok=True)
+        with open(hit, 'w', encoding='utf-8') as f:
+            json.dump(answer, f)
+    return answer, err
+
+
+def units(text, lang):
+    """The functions' line ranges, and the text of each."""
+    lines = text.split('\n')
+    squeeze = lambda a, b: '\n'.join(x.strip() for x in lines[a - 1:b] if x.strip())  # noqa: E731
+    return [(f.line, f.end, squeeze(f.line, f.end)) for f in code_scan.functions(text, lang)]
+
+
+def head_text(path):
+    run = subprocess.run(['git', 'show', f'HEAD:{path}'], capture_output=True, text=True)
+    return run.stdout if run.returncode == 0 else ''
+
+
+def changed_lines(path, text, lang):
+    """The lines to judge of a file that has a version in HEAD: its functions that aren't there, and the lines
+    outside any function that aren't."""
+    old = head_text(path)
+    old_units, old_lines = {u[2] for u in units(old, lang)}, {x.strip() for x in old.split('\n')}
+    inside, changed = set(), set()
+    for a, b, body in units(text, lang):
+        inside |= set(range(a, b + 1))
+        if body not in old_units:
+            changed |= set(range(a, b + 1))
+    for i, ln in enumerate(text.split('\n')):
+        if i + 1 not in inside and ln.strip() and ln.strip() not in old_lines:
+            changed.add(i + 1)
+    return changed
+
+
+def ranges_of(lines):
+    out = []
+    for n in sorted(lines):
+        if out and out[-1][1] == n - 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ', '.join(f"{a}-{b}" if b > a else str(a) for a, b in out)
+
+
+def parts_of(lines, text, lang, size):
+    """The judged lines in parts: (candidates, first line, last line) of each, together every judged line."""
+    code = code_scan.strip(text, lang).split('\n')
+    cand = [n for n in sorted(lines) if n <= len(code) and CANDIDATE.search(code[n - 1])]
+    if not cand:
+        return [([], min(lines), max(lines))]
+    chunks = [cand[i:i + size] for i in range(0, len(cand), size)]
+    starts = [min(lines)] + [c[0] for c in chunks[1:]]
+    ends = [c[0] - 1 for c in chunks[1:]] + [max(lines)]
+    return list(zip(chunks, starts, ends))
+
+
+def audit(path, env):
+    """The file's findings on the lines asked about, or an error."""
     lang = code_scan.LANG.get(os.path.splitext(path)[1])
     text = read(path)
     if not lang or not text.strip():
         return path, [], None
-    context = context_for(path, text, lang, schemas, operations, functions)
-    numbered = '\n'.join(f"{i + 1:5} {ln}" for i, ln in enumerate(text.split('\n')))
-    prompt = PROMPT.replace('{path}', path).replace('{numbered}', numbered).replace('{context}', context)
-    key = hashlib.sha256('\0'.join((VERSION, model, path, prompt)).encode()).hexdigest()
-    hit = os.path.join(cache, key + '.json')
-    if os.path.isfile(hit):
-        try:
-            return path, json.load(open(hit, encoding='utf-8')), None
-        except ValueError:
-            pass
-    found, err = ask(prompt, model, timeout)
-    if err:
-        return path, None, err
-    os.makedirs(cache, exist_ok=True)
-    with open(hit, 'w', encoding='utf-8') as f:
-        json.dump(found, f)
-    return path, found, None
+    all_lines = set(range(1, text.count('\n') + 2))
+    lines = all_lines if env['whole'] else changed_lines(path, text, lang)
+    if not any(text.split('\n')[n - 1].strip() for n in lines):
+        return path, [], None
+    base = (PROMPT.replace('{path}', path)
+            .replace('{numbered}', '\n'.join(f"{i + 1:5} {ln}" for i, ln in enumerate(text.split('\n'))))
+            .replace('{context}', context_for(path, text, lang, env['schemas'], env['operations'], env['functions']))
+            .replace('{spec}', spec_context(text, env['specs'])))
+    found = {}
+    for cand, first, last in parts_of(lines, text, lang, env['part']):
+        mine = {n for n in lines if first <= n <= last}
+        todo = cand
+        for attempt in (1, 2):
+            prompt = (base.replace('{first}', str(first)).replace('{last}', str(last)).replace('{ranges}', ranges_of(mine))
+                      .replace('{lines}', ', '.join(map(str, todo)) or '(none listed: look for a call made as a guard)'))
+            answer, err = asked_once(prompt, path, env['model'], env['cache'], env['timeout'])
+            if err:
+                return path, None, err
+            for f in answer['findings']:
+                if f.get('line') in mine:
+                    found.setdefault(f['line'], f)
+            todo = sorted(set(todo) - {f.get('line') for f in answer['findings'] + answer['needed']})
+            if not todo:
+                break
+        if todo:
+            return path, None, f"the model gave no verdict on lines {', '.join(map(str, todo))}, asked twice"
+    return path, [found[n] for n in sorted(found)], None
+
+
+def read_baseline(baseline):
+    """The known guards: (path, line's text) with how many, and the older form's counts per file."""
+    known, counts = collections.Counter(), {}
+    for line in read(baseline).split('\n') if baseline else []:
+        if not line.strip() or line.startswith('#'):
+            continue
+        cells = line.split('\t')
+        parts = line.split()
+        if len(cells) >= 3:
+            known[(cells[0], '\t'.join(cells[2:]).strip())] += 1
+        elif len(parts) >= 2 and parts[-1].isdigit():
+            counts[' '.join(parts[:-1])] = int(parts[-1])
+    return known, counts
+
+
+def function_at(text, lang, line):
+    inside = [f for f in code_scan.functions(text, lang) if f.line <= line <= f.end]
+    return max(inside, key=lambda f: f.line).name if inside else '(top level)'
+
+
+def gone(known):
+    """Known guards whose line is no longer in its file: their entries go, whatever the model says."""
+    out = []
+    for (path, line), n in sorted(known.items()):
+        have = [x.strip() for x in read(path).split('\n')].count(line)
+        if have < n:
+            out.append(f"{path}: the guard `{line[:90]}` is gone: remove its line from the baseline.")
+    return out
+
+
+def write_baseline(baseline, found, known):
+    """Every guard found, and every known one still in its file: a model's miss never drops one."""
+    rows = set()
+    for path, line in known:
+        text = read(path)
+        for i, x in enumerate(text.split('\n')):
+            if x.strip() == line:
+                rows.add((path, function_at(text, code_scan.LANG[os.path.splitext(path)[1]], i + 1), line))
+                break
+    for path, items in found.items():
+        text = read(path)
+        lines = text.split('\n')
+        for i in items:
+            rows.add((path, function_at(text, code_scan.LANG[os.path.splitext(path)[1]], i['line']), lines[i['line'] - 1].strip()))
+    with open(baseline, 'w', encoding='utf-8') as out:
+        out.write("# Guards the contracts already rule out (common/simple-code.md): \"path<tab>function<tab>the line\".\n"
+                  "# check-contracts fails on a guard that isn't here, and on a line here that its file no longer has.\n"
+                  "# Written by check-contracts --write-baseline; a line goes when its guard goes; empty, delete the file.\n")
+        for row in sorted(rows):
+            out.write('\t'.join(row) + '\n')
+    return len(rows)
+
+
+def new_guards(path, items, known):
+    """The findings the baseline doesn't hold, by their line's text."""
+    lines = read(path).split('\n')
+    left = collections.Counter({k: n for k, n in known.items() if k[0] == path})
+    out = []
+    for i in items:
+        key = (path, lines[i['line'] - 1].strip())
+        if left[key] > 0:
+            left[key] -= 1
+        else:
+            out.append(i)
+    return out
 
 
 MARK = re.compile(r'practices-allow contracts:\s*(.*?)\s*(\*/|-->|$)')
@@ -283,8 +482,50 @@ def unmarked(path, items):
     return [i for i in items if not any(a <= int(i.get('line') or 0) <= b for a, b in marked)]
 
 
+def say(path, i):
+    return (f"{path}:{i.get('line')} {i.get('function')}: guards {i.get('guard')}, which the contract "
+            f"rules out ({i.get('contract')}). Fix: {i.get('fix')}")
+
+
+def gather(files, tracked, specs, cache, whole):
+    """Every file's findings, and the files that couldn't be judged."""
+    if not files:
+        return {}, []
+    if not shutil.which('claude'):
+        return {}, ["the claude CLI isn't installed, so the contracts are unread: install Claude Code (the check fails closed)."]
+    schemas, operations = openapi_index(tracked)
+    code = [f for f in tracked if code_scan.LANG.get(os.path.splitext(f)[1])]
+    env = {'schemas': schemas, 'operations': operations, 'functions': function_index(code), 'specs': specs, 'cache': cache, 'whole': whole,
+           'model': os.environ.get('CONTRACTS_MODEL', ''), 'timeout': int(os.environ.get('CONTRACTS_TIMEOUT') or 300),
+           'part': max(1, int(os.environ.get('CONTRACTS_PART') or 25))}
+    found, errors = {}, []
+    with concurrent.futures.ThreadPoolExecutor(max(1, int(os.environ.get('CONTRACTS_JOBS') or 4))) as pool:
+        for path, items, err in pool.map(lambda p: audit(p, env), files):
+            if err:
+                errors.append(f"{path}: {err}")
+            elif items and unmarked(path, items):
+                found[path] = unmarked(path, items)
+    return found, errors
+
+
+def judged(found, files, known, counts, baseline, whole):
+    """The findings over the baseline, and what the baseline must drop."""
+    findings, ratchet = [], gone(known)
+    for path in sorted(set(found) | (set(counts) & set(files))):
+        items = new_guards(path, found.get(path, []), known)
+        have, may = len(items), counts.get(path)
+        if may is None:
+            findings += [say(path, i) for i in items]
+        elif have > may:
+            ratchet.append(f"{path}: {have} findings, more than the {may} {baseline} allows: fix the new ones (below).")
+            findings += [say(path, i) for i in items]
+        elif have < may and whole:
+            ratchet.append(f"{path}: down to {have}: lower its number in {baseline} to {have}" + (", or remove its line." if have == 0 else "."))
+    return findings, ratchet
+
+
 def main(argv):
-    opts = {'--files': '', '--all': '', '--baseline': '', '--cache': ''}
+    opts = {'--files': '', '--all': '', '--specs': '', '--baseline': '', '--cache': ''}
     flags = set()
     while argv:
         a = argv.pop(0)
@@ -297,58 +538,22 @@ def main(argv):
             return 2
     lst = lambda p: [x for x in read(p).split('\n') if x] if p else []  # noqa: E731
     files, tracked = lst(opts['--files']), lst(opts['--all'])
-    settings = settings_findings(tracked)
-    found, errors = {}, []
-    if '--settings-only' not in flags and files:
-        if not shutil.which('claude'):
-            errors.append("the claude CLI isn't installed, so the contracts are unread: install Claude Code (the check fails closed).")
-        else:
-            schemas, operations = openapi_index(tracked)
-            code = [f for f in tracked if code_scan.LANG.get(os.path.splitext(f)[1])]
-            functions = function_index(code)
-            model = os.environ.get('CONTRACTS_MODEL', '')
-            timeout = int(os.environ.get('CONTRACTS_TIMEOUT') or 300)
-            jobs = max(1, int(os.environ.get('CONTRACTS_JOBS') or 4))
-            with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-                for path, items, err in pool.map(lambda p: audit(p, schemas, operations, functions, opts['--cache'], model, timeout), files):
-                    if err:
-                        errors.append(f"{path}: {err}")
-                    elif items:
-                        items = unmarked(path, items)
-                    if items:
-                        found[path] = [f"{path}:{i.get('line')} {i.get('function')}: guards {i.get('guard')}, which the contract "
-                                       f"rules out ({i.get('contract')}). Fix: {i.get('fix')}" for i in items]
+    asking = [] if '--settings-only' in flags else files
+    whole = '--whole' in flags or '--write-baseline' in flags
+    found, errors = gather(asking, tracked, lst(opts['--specs']), opts['--cache'], whole)
     baseline = opts['--baseline']
+    known, counts = read_baseline(baseline)
+    if '--write-baseline' in flags and errors:
+        print("check-contracts: no baseline written, as some files couldn't be read:")
+        for e in errors:
+            print(f"  - {e}")
+        return 2
     if '--write-baseline' in flags:
-        if errors:
-            print("check-contracts: no baseline written, as some files couldn't be read:")
-            for e in errors:
-                print(f"  - {e}")
-            return 2
-        with open(baseline, 'w', encoding='utf-8') as out:
-            out.write("# Guards the contracts already rule out, per file (common/simple-code.md): \"path count\".\n"
-                      "# check-contracts fails when a count rises, and when it falls until it is lowered here.\n"
-                      "# Written by check-contracts --write-baseline; at zero, delete the file.\n")
-            for k in sorted(found):
-                out.write(f"{k} {len(found[k])}\n")
-        print(f"check-contracts: wrote {baseline}, {sum(map(len, found.values()))} findings in {len(found)} files.")
+        n = write_baseline(baseline, found, known)
+        print(f"check-contracts: wrote {baseline}, {n} known guards.")
         return 0
-    allowed = {}
-    if baseline and os.path.isfile(baseline):
-        for line in read(baseline).split('\n'):
-            parts = line.split()
-            if len(parts) >= 2 and not parts[0].startswith('#') and parts[-1].isdigit():
-                allowed[' '.join(parts[:-1])] = int(parts[-1])
-    findings, ratchet = list(settings), []
-    for path in sorted(set(found) | (set(allowed) & set(files))):
-        have, may = len(found.get(path, [])), allowed.get(path)
-        if may is None:
-            findings += found[path]
-        elif have > may:
-            ratchet.append(f"{path}: {have} findings, more than the {may} {baseline} allows: fix the new ones (below).")
-            findings += found[path]
-        elif have < may:
-            ratchet.append(f"{path}: down to {have}: lower its number in {baseline} to {have}" + (", or remove its line." if have == 0 else "."))
+    findings, ratchet = judged(found, asking, known, counts, baseline, whole)
+    findings = settings_findings(tracked) + findings
     if errors:
         print("check-contracts could not read the contracts of these, so it can't say they are clean (it fails closed):")
         for e in errors:

@@ -3,6 +3,28 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **The app loads it by itself** (`common/it-just-works.md`). No button
+  asks the person to load what the screen is for. `check-ui` (load) finds
+  one on a design board, `check-views` (load) in Swift, by its words (each
+  language's `loadButtons`) or as the only caller of a `load…()`. Both run
+  in claude-hook, Stop and pre-commit.
+
+### Better
+
+- **`check-contracts` finds what it missed**. Each line that could hold a
+  guard gets its own verdict, with the project's specification in view
+  (`CONTRACTS_SPECS`). Sonnet went from 20 of 47 guards Opus found to 44,
+  and 29 of 32 on files the prompt wasn't written against.
+- **`check-contracts` judges only the functions that changed** when the
+  hooks name files, so a small change in a big file asks little.
+- **The contracts baseline holds each guard by its line**. A model's miss
+  no longer lowers it. `--write-baseline` writes the new form; a baseline
+  with counts per file still works.
+
 ## 1.21.0 (2026-11-29)
 
 ### New

@@ -53,15 +53,30 @@ be sure beforehand - pointless and it complicates the code further)."
 - The first finds a language in the repository whose rule above is off,
   read from its build or lint configuration.
 - The second gathers, for each code file, the contracts its calls lead
-  to. Those are the OpenAPI schemas and operations it names, and the doc
+  to. Those are the OpenAPI schemas and operations it names, the doc
   comments and bodies of the functions it calls elsewhere in the
-  repository. It asks the claude CLI which guards they rule out. The
-  model may read further with Read, Grep and Glob, and must quote the
-  contract it relies on.
+  repository, and the lines of the project's specification
+  (`CONTRACTS_SPECS`) that name what the file names. It asks the claude
+  CLI which guards they rule out. The model may read further with Read,
+  Grep and Glob, and must quote the contract it relies on.
 
-The verdict is cached by content in the git directory, so the same file
-is asked once. The check fails closed: without the CLI, past its timeout,
-or on an answer that isn't the findings, it fails.
+Every line that could hold a guard gets its own verdict, `CONTRACTS_PART`
+(25) a call. A line the answer leaves out is asked again, and then fails
+the check. Asked "what do you find?", Sonnet found 20 of the 47 guards
+Opus found in six files (2026-11-29); asked line by line, with the
+specification, 44. On six files the prompt wasn't written against, it
+found 29 of 32.
+
+Asked about named files, as in the hooks, it judges the functions that
+differ from HEAD, and nothing else of a big file. The baseline holds each
+known guard by its line. One it doesn't hold fails, one whose line is
+gone must be removed, and a guard the model misses stays known. Until
+1.22.0 the baseline counted per file. A project that changed its model
+saw the count fall from 306 to 214 in a day, mostly unfixed.
+
+The answers are cached by content in the git directory, so the same
+question is asked once. The check fails closed: without the CLI, past its
+timeout, or on an answer that isn't the findings, it fails.
 
 It runs in pre-commit on the staged code, in claude-hook before the
 turn ends, and in lint. On GitHub Actions outside a git hook only the

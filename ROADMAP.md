@@ -299,9 +299,9 @@ rows are this list's source; the most valuable first.
     and Go (staticcheck's SA4 checks).
   - [ ] check-contracts on CI: the model layer needs a key in CI; until
     then it runs in pre-commit and claude-hook only.
-  - [ ] check-simple and check-contracts count findings per file: a new
-    finding beside a fixed one keeps the count, and slips past the
-    ratchet. Key them by function.
+  - [ ] check-simple counts findings per file: a new finding beside a
+    fixed one keeps the count, and slips past the ratchet. Key them by
+    function (check-contracts keys them by line since 1.22.0).
   - [ ] check-simple reads an early return only at the body's end: a
     loop whose body is one big `if`, and `if … else continue`, pass.
   - [ ] The kit's own scripts meet check-simple (`english-audit.py`'s
@@ -362,6 +362,7 @@ rows are this list's source; the most valuable first.
     same (two names for one look), and a pair split across two views.
   - [ ] check-views menu reads Kotlin and Compose (`DropdownMenu` over a
     range or a list) and a long `Menu` of literal choices.
+  - [ ] check-views load reads Kotlin, Compose and the web.
   - [ ] check-views back reads a sheet's drag down, VoiceOver's escape,
         Kotlin, Compose and the web.
   - [ ] check-views follows a string to its Text: a `tr("a · b")` or

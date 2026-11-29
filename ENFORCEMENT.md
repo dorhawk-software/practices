@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 16 gate, 95 partial, 130 todo, 51 review
+Today: 16 gate, 96 partial, 130 todo, 51 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -124,7 +124,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
-| Trust the contract | partial | check-contracts, in lint, claude-hook (Stop) and pre-commit: each language's redundant-condition rule on as an error (ESLint no-unnecessary-condition, Kotlin allWarningsAsErrors, Swift SWIFT_TREAT_WARNINGS_AS_ERRORS, Java Error Prone + NullAway + -Werror); then, per code file, the OpenAPI schemas and operations it names and the docs and bodies of the functions it calls go to the claude CLI (Read, Grep, Glob to look further), which names each guard a quoted contract rules out; cached by content, fails closed | On GitHub Actions outside a hook only the first layer runs (CI has no model). The model's verdict is a reader's judgement: a guard it leaves alone may still be redundant. Python and Go have no first layer (mypy's warn_unreachable, staticcheck's SA4 checks could be one). The ratchet counts per file, so a new finding can hide behind a fixed one. |
+| Trust the contract | partial | check-contracts, in lint, claude-hook (Stop) and pre-commit: each language's redundant-condition rule on as an error (ESLint no-unnecessary-condition, Kotlin allWarningsAsErrors, Swift SWIFT_TREAT_WARNINGS_AS_ERRORS, Java Error Prone + NullAway + -Werror); then, per code file, the OpenAPI schemas and operations it names and the docs and bodies of the functions it calls go to the claude CLI (Read, Grep, Glob to look further), with the specification lines that name what the file names; each line that could hold a guard gets its own verdict, one left out is asked again and then fails; in the hooks, the functions that differ from HEAD; the baseline holds each known guard by its line; cached by content, fails closed | On GitHub Actions outside a hook only the first layer runs (CI has no model). The model's verdict is a reader's judgement: a guard it leaves alone may still be redundant. Python and Go have no first layer (mypy's warn_unreachable, staticcheck's SA4 checks could be one). |
 | Take what you use | partial | check-simple: a parameter whose every use reads the same one member (a Java getter, a property elsewhere), in Java, Kotlin, Swift, JS/TS, Rust, Go and Python; the language's own values and overrides left out | Two members read from a big object pass; a protocol requirement Swift doesn't mark as override needs the marker. The reviewer judges the rest. |
 | Return early | partial | check-simple: a body whose last statement is an `if` holding most of it (5 lines or more), or that ends in `if … else return/throw` | An early-return shape in the middle of a body (a loop's wrapped body, `if … else continue`) isn't read yet. |
 | Functions stay under the ceilings | gate | check-simple, in lint, claude-hook after each edit and before the turn ends, and pre-commit: complexity (SIMPLE_CCN, 10), nesting (SIMPLE_NESTING, 3), lines of code (SIMPLE_LINES, 60), parameters (SIMPLE_PARAMS, 4) per function, in main code and tests; a ratchet (SIMPLE_BASELINE) | - |
@@ -153,6 +153,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | The product decides, not the user | review | - | Which choices a signal could make for the user is product design. |
+| The app loads it by itself | partial | check-ui load (boards) and check-views load (Swift, a Button's words or its String Catalog key's; a load…() or fetch…() only a Button calls), words from copy-rules/<lang>.mjs loadButtons, in claude-hook, Stop and pre-commit; check-views in lint too | Kotlin, Compose and the web's code aren't read; any other step the app could take by itself is review. |
 | Settings are preferences, not workarounds | review | - | Telling a preference from a workaround is product judgement. |
 | What it leaves behind says whose it is | todo | - | A journey test running the product with a temp HOME could assert every new path under Documents/Desktop/Downloads/~ sits under the product-named folder; project-written. |
 

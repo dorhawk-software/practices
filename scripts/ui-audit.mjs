@@ -52,7 +52,7 @@ const { send, openPage, load, cleanup } = startChrome(opts.chrome, die);
 function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
-  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "menu", "stripe", "sheet",
+  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "menu", "stripe", "load", "sheet",
     "busy", "working", "motion", "squash", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
@@ -613,7 +613,7 @@ function audit(cfg) {
 
 // --- Run every board at every width and theme.
 const runs = [], marks = new Map(), types = new Map(), motions = new Map(), rendersOf = new Map();
-const { vague } = await loadRules(opts["copy-rules"]);
+const { vague, load: loadWords, retry: retryWords } = await loadRules(opts["copy-rules"]);
 try {
   const sessionId = await openPage(["Page", "Runtime", "Animation"]);
   const s = (m, p) => send(m, p, sessionId);
@@ -647,7 +647,7 @@ try {
       // Joined lines at every render: where a line breaks depends on the width.
       result.findings.push(...(await joinAudit(s)));
       // Alike buttons stacked loose, and long menus: also at every render.
-      result.findings.push(...(await controlAudit(s)));
+      result.findings.push(...(await controlAudit(s, { load: loadWords, retry: retryWords })));
       if (result.measured.pending.length) await pixelContrast(s, result, width);
       // Busy controls and loops once per board, last: it may load the board again with motion allowed.
       if (!motions.has(file)) motions.set(file, await motionAudit(s, { targets: opts.targets }, () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file)));

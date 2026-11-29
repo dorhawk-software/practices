@@ -152,12 +152,15 @@ SIMPLE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :
 SIMPLE_BASELINE='.practices/simple-baseline'
 SIMPLE_OFF=''
 # The contracts gate (check-contracts, common/simple-code.md): the model it
-# asks (empty: the claude CLI's default), its time per file in seconds, how
-# many files it asks about at once, and a reason that turns it off. The
-# verdicts are cached by content in the git directory.
+# asks (empty: the claude CLI's default), its time per call in seconds, how
+# many files it asks about at once, how many lines a call judges, the
+# project's specifications (git pathspecs), and a reason that turns it off.
+# The verdicts are cached by content in the git directory.
 CONTRACTS_MODEL=''
 CONTRACTS_TIMEOUT=300
 CONTRACTS_JOBS=4
+CONTRACTS_PART=25
+CONTRACTS_SPECS=':(icase,glob)**/spec*.md :(exclude,glob).practices/** :(exclude,glob)**/node_modules/**'
 CONTRACTS_BASELINE='.practices/contracts-baseline'
 CONTRACTS_OFF=''
 
@@ -309,6 +312,13 @@ simple_files() {
     git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
         '*.java' '*.kt' '*.kts' '*.swift' '*.rs' '*.go' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' '*.py' \
         ${spec[@]+"${spec[@]}"}
+}
+
+# The specifications check-contracts shows the model (CONTRACTS_SPECS).
+contract_specs() {
+    local spec
+    read -r -a spec <<<"$CONTRACTS_SPECS $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- ${spec[@]+"${spec[@]}"}
 }
 
 # The website files check-site reads: each page with JSON-LD, each

@@ -125,6 +125,8 @@
 #CONTRACTS_MODEL='sonnet'
 #CONTRACTS_TIMEOUT=300
 #CONTRACTS_JOBS=4
+#CONTRACTS_PART=25
+#CONTRACTS_SPECS=':(icase,glob)**/spec*.md'
 #CONTRACTS_BASELINE='.practices/contracts-baseline'
 #CONTRACTS_OFF=''
 
