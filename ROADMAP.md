@@ -312,6 +312,9 @@ rows are this list's source; the most valuable first.
     pairs where a type belongs, in Kotlin, Java, Swift, JavaScript,
     TypeScript and Rust (Unreleased).
   - [x] What a check writes: `scratch` and `check-scratch` (Unreleased).
+  - [x] What a check costs: `bench` and `check-cost` (Unreleased).
+  - [x] A ceiling while a check runs: `check-contracts` says how many calls
+    a run would make, and asks nothing over it (Unreleased).
   - [ ] check-types reads Go and Python, and a TypeScript project's
     compiler options (`strict`).
   - [x] A product's website: `check-site` reads the prices and system

@@ -93,6 +93,8 @@ COPY_RULES='.practices/copy-rules'
 # common/gates.md). Empty: off. The environment may set it, as the
 # practices repository's own commit-msg hook does.
 CHECK_FILES=${CHECK_FILES-}
+# What bench measured of each, a line per check (check-cost).
+COSTS=${COSTS:-.practices/costs}
 # The permission-button gate (check-permission-words): the code files it
 # reads besides the copy files (VOICE_FILES), tests left out, and more
 # verbs and permission nouns as regex alternations (a language it doesn't
@@ -174,6 +176,7 @@ CONTRACTS_MODEL='sonnet'
 CONTRACTS_TIMEOUT=900
 CONTRACTS_JOBS=4
 CONTRACTS_PART=25
+CONTRACTS_CALLS=${CONTRACTS_CALLS:-20}
 CONTRACTS_SPECS=':(icase,glob)**/spec*.md :(exclude,glob).practices/** :(exclude,glob)**/node_modules/**'
 CONTRACTS_BASELINE='.practices/contracts-baseline'
 CONTRACTS_OFF=''

@@ -130,6 +130,45 @@ own case, is review. Until 2026-11-18 this rule was "A test of a check
 is proven by breaking the check": every check kept a mutant in
 `tests/mutate`, and CI reran them all on every push.
 
+## A check is benchmarked before it ships
+
+**What.** A check that is new or changed is measured on a real project
+before it's committed: its time, and for one that asks a model, every
+call, turn and token. `bench` measures and writes the row; nobody types
+a number. The check stays within its ceilings. A model is asked only in a
+way that can be metered.
+
+**Why.** On 2026-11-30 `check-contracts` made 988 model calls in one
+project in two hours, and 382 in another that day. Where it was measured,
+a call loaded the tools of every MCP server on the machine: one file took
+644,632 tokens, and 130,016 without them. Until that day the kit named no
+model either, so each machine asked its own default. The check had tests,
+planted faults and a proof. Nobody had measured what it cost. The owner:
+"this extremely greedy shit must be cared of during development of the
+new check, reliably".
+
+**Apply.**
+1. `.practices/bin/bench CHECK [ARG...]`, or `--on PROJECT` from another
+   repository. It runs the check twice in a fresh clone, so nothing is
+   kept, behind a meter that stops it after 20 model calls.
+2. A check that asks a model is given the few files to ask about. A whole
+   project would ask about each.
+3. Commit the costs file (`COSTS`, `.practices/costs`) with the check.
+4. The ceilings: 40,000 tokens of context a turn, 300,000 in one call, 20
+   calls, and none the second time. A check that asks no model
+   and is slower by half and 2 s needs `bench --why`, with the reason.
+5. A call names its model, loads no MCP servers (`--strict-mcp-config`),
+   prints JSON, and has a time limit.
+6. Ask where it's needed: before a commit, never at each turn's end.
+
+**Check.** `check-cost`, in pre-commit, lint and here in `tests/check`: a
+check in `CHECK_FILES` that changed, or whose own files changed, without
+a benchmark of what it is now; a ceiling passed; a row bench didn't
+write; a model call that can't be metered. It reads the claude CLI's
+usage only, so another vendor's call is refused by its flags. Whether
+the project measured is a fair one is review, and so is how often a
+machine runs the check.
+
 ## Every finding says how to fix it
 
 **What.** A check's message says what it found, the fix, where the system

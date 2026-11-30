@@ -3,6 +3,29 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **A check is benchmarked before it ships** (`common/gates.md`). `bench`
+  measures a check's time and, behind a meter, each model call, turn and
+  token. `check-cost` refuses a changed check with no benchmark, a ceiling
+  passed, and a model call that names no model, loads MCP servers, prints
+  no JSON or has no time limit. It runs in pre-commit and lint. A
+  project's own checks are the ones in `CHECK_FILES`.
+
+- **check-contracts asks 20 times at most in one run** (`CONTRACTS_CALLS`).
+  Over it, nothing is asked, and it says how many calls and about how many
+  tokens the run would take. A commit of many changed files may be refused
+  after this update: commit fewer at once, or allow the number it names.
+  `lint` never asks the model, by hand either. Kept verdicts stay valid.
+
+### Fixed
+
+- **1.24.1's numbers.** It said each turn carried 201,344 tokens. That was
+  a call of one turn. Measured on one file with `bench`, a call took
+  644,632 tokens with the MCP servers, and 130,016 without.
+
 ## 1.24.1 (2026-11-30)
 
 ### Fixed

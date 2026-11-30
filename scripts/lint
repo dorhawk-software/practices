@@ -76,7 +76,8 @@ step "UI tests" "$PRACTICES_BIN/check-ui-tests"
 step "names in English" "$PRACTICES_BIN/check-english"
 step "simple code" "$PRACTICES_BIN/check-simple"
 step "types" "$PRACTICES_BIN/check-types"
-step "contracts" "$PRACTICES_BIN/check-contracts"
+step "contracts" "$PRACTICES_BIN/check-contracts" --rules
+step "what checks cost" "$PRACTICES_BIN/check-cost"
 step "disk writes" "$PRACTICES_BIN/check-scratch"
 step "the website's facts" "$PRACTICES_BIN/check-site"
 if [ -z "${CI:-}" ]; then

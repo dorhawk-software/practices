@@ -173,6 +173,10 @@ own extra checks in `.practices/lint.d/`.
 | `types-audit.py` | check-types' reading half (python3, no packages) |
 | `check-scratch` | scripts that leave temp folders, put big output on the internal disk, or start a Chrome that downloads |
 | `scratch-audit.py` | check-scratch's reading half (python3, no packages) |
+| `bench` | what a check costs: its time, and each model call, turn and token; writes the costs file |
+| `check-cost` | checks changed without a benchmark or over a ceiling, and model calls that can't be metered |
+| `cost-audit.py` | check-cost's reading half (python3, no packages) |
+| `cost_scan.py` | which files a check runs and which of their lines ask a model; shared by bench and check-cost |
 | `scratch` | a new folder for a run's big output, on the machine's scratch disk; sweeps the ended runs |
 | `chrome-quiet.mjs` | the flags of a headless Chrome that downloads nothing |
 | `check-contracts` | no guard against what the called code rules out: each language's redundant-condition rule on as an error, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed |

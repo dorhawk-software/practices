@@ -40,6 +40,10 @@ run tests/links
 run tests/readme
 run tests/versions
 run tests/enforcement
+# The kit's own checks, changed since the newest release: each has its
+# benchmark (common/gates.md, "A check is benchmarked before it ships").
+base=$(git tag -l 'v1.*.*' --sort=-v:refname | head -n 1)
+run env COSTS=tests/costs CHECK_FILES=':(glob)scripts/check-*' PRACTICES_BASE_REF="${base:-HEAD}" scripts/check-cost
 if [ "${1:-}" != static ]; then
     run tests/run
 fi

@@ -129,6 +129,10 @@
 #TYPES_BASELINE='.practices/types-baseline'
 #TYPES_OFF=''
 
+# check-cost: the project's own checks (CHECK_FILES) are benchmarked before
+# they ship (common/gates.md). Where bench writes what each costs:
+#COSTS=.practices/costs
+
 # check-scratch: scripts remove what they write (common/scratch.md).
 #SCRATCH_OFF=''
 
@@ -139,6 +143,7 @@
 #CONTRACTS_TIMEOUT=900
 #CONTRACTS_JOBS=4
 #CONTRACTS_PART=25
+#CONTRACTS_CALLS=20
 #CONTRACTS_SPECS=':(icase,glob)**/spec*.md'
 #CONTRACTS_BASELINE='.practices/contracts-baseline'
 #CONTRACTS_OFF=''

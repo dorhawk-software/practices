@@ -117,6 +117,11 @@ if [ -n "$scripts" ] && [ -n "$staged_as_named" ]; then
         printf '%s\n' "$written" | tr '\n' '\0' | xargs -0 "$bin/check-scratch" || exit 1
     fi
 fi
+# The checks being committed were benchmarked, and ask a model only metered (check-cost).
+cost=$("$bin/check-cost" --staged 2>&1) || {
+    printf '%s\n' "$cost" >&2
+    exit 1
+}
 # The code being committed is simple, and trusts its contracts
 # (check-simple, check-contracts).
 # shellcheck source=/dev/null

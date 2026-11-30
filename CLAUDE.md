@@ -36,6 +36,11 @@ README.md is the map; read it first.
     mutation verifies it works, the mutation is no longer present and
     the script with its test (a quick one) is taken as true". Until
     2026-11-18 every check kept a mutant in tests/mutate, rerun in CI.
+  - A new or changed check is benchmarked before it's committed:
+    `COSTS=tests/costs scripts/bench --on PROJECT scripts/check-NAME`, and
+    the costs file goes in the same commit. tests/check fails without it
+    (the owner, 2026-11-30: "this extremely greedy shit must be cared of
+    during development of the new check, reliably"; common/gates.md).
 - **Public repository.** No client or company names from private work,
   no real hosts or non-documentation addresses, no email addresses or
   account names, no people's names (roles only). Examples use ACME,

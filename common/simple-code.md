@@ -88,9 +88,12 @@ It asks Sonnet (`CONTRACTS_MODEL`), which the owner chose on 2026-11-28.
 Until 1.24.0 the kit named no model, so each machine asked its CLI's own
 default. A call may take 900 s: with four at once, a part took over
 300. The call gets no MCP servers: `--tools` limits only the CLI's own
-tools. Until 1.24.1 each turn of a call carried the machine's MCP tools:
-201,344 tokens of context on one machine, 16,019 without them
-(2026-11-30). A deliberate exception is
+tools. Until 1.24.1 each call loaded the machine's MCP tools: one file
+took 644,632 tokens on one machine, and 130,016 without them
+(2026-11-30). A run asks 20 times at most (`CONTRACTS_CALLS`); over it,
+nothing is asked, and it says how many. `lint` runs its first layer only.
+Thinner calls and less effort were tried on seven known guards. They found
+5 and 6 of the 7, for about the same cost; the call as it is found 7. A deliberate exception is
 `practices-allow contracts: <the reason>` on the function's line or one of
 the three above. Whether a guard the model left alone was needed is
 still the reviewer's call.

@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 17 gate, 106 partial, 134 todo, 55 review
+Today: 17 gate, 107 partial, 134 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -155,6 +155,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Prove the gate can fail | partial | tests/run and tests/example (this repo's pre-commit and CI) prove each kit checker fails on its fault | In projects nothing runs a canary: lint should run check-private against a planted term and each lint.d check against planted bad input, failing if any passes. |
 | Every finding says how to fix it | partial | Kit scripts print the fix in their messages; tests/run checks exit codes | No test asserts any message's text (fix/why parts), and nothing checks project lint rules' messages. |
 | A rule a machine can check runs where the agent can't skip it | partial | check-hooks (pre-commit) fails when .claude/settings.json stops running claude-hook after edits or on Stop; tests/enforcement fails when a rule here goes unclassified | The todo rows in this file: each is a check still to build. |
+| A check is benchmarked before it ships | partial | check-cost, in pre-commit, lint and this repository's tests/check: a check in CHECK_FILES changed without its benchmark (bench writes it), a ceiling passed, a model call that can't be metered | Whether the project measured is a fair one, and how often a machine runs the check, are review. Without CHECK_FILES only the model calls are read. |
 | A new check is broken once, then trusted | partial | check-proven, run by check-commit-msg (the commit-msg hook): a commit that adds or changes a file in CHECK_FILES carries a Proven: line of three words or more; this repository's own commit-msg hook sets CHECK_FILES to the kit's scripts and hooks | Whether the break was really tried and failed on the check's own case is review. CI's pushed-commit check doesn't know a commit's files, so a commit made with --no-verify isn't asked. A lint for a stored mutation suite (a mutants list, a SHARD) was left out: once the kit's list was gone it would match only unrelated words. |
 | A rule is an error, or it's off with a reason | partial | rust/templates/Cargo-lints.toml makes all clippy lints and warnings deny | lint never verifies Cargo.toml has [workspace.lints] with warnings=deny and every crate `[lints] workspace = true` (install only prints it), so clippy warnings pass; no check for warn levels in eslint configs or reasons on #[allow]/eslint-disable. |
 | The gate visits every file | partial | check-ui and check-page read git-ignored boards and pages too; check-size and check-private walk git ls-files; clippy --all-targets and cargo fmt --all | No check that tsc/eslint's file list matches git ls-files for JS/TS; .rs files outside any module tree aren't seen by fmt/clippy; shell scripts in projects aren't linted at all. |
