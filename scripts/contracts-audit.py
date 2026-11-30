@@ -272,7 +272,10 @@ def ask(prompt, model, timeout):
     """The model's answer, or an error string. The child's own hooks are told who it is, so the practices hook
     inside it doesn't call this check again."""
     cmd = ['claude', '-p', '--output-format', 'json', '--json-schema', json.dumps(SCHEMA),
-           '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read,Grep,Glob', '--no-session-persistence']
+           '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read,Grep,Glob', '--no-session-persistence',
+           # --tools limits the built-in tools only: without this, each call carries every MCP server's (201,344
+           # tokens of context on one machine, 16,019 with it; 2026-11-30).
+           '--strict-mcp-config']
     if model:
         cmd += ['--model', model]
     env = dict(os.environ, PRACTICES_CONTRACTS_CHILD='1')

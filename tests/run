@@ -2357,6 +2357,7 @@ git -C "$p" add src/total.kt
 args=$work/contracts.args
 FAKE_CLAUDE_ARGS=$args FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer git -C "$p" commit -qm "Total" >/dev/null 2>&1 && bad "pre-commit refuses code with a guard its contract rules out" || ok
 [ -s "$log" ] && grep -q -- '--model sonnet' "$args" && ok || bad "a project that names no model asks Sonnet" "$(cat "$args" 2>&1)"
+grep -q -- '--strict-mcp-config' "$args" && ok || bad "the model is asked without the machine's MCP servers" "$(cat "$args" 2>&1)"
 # New content, so a new verdict (the one above is cached for the old).
 printf 'fun total(xs: List<Price>): Price = xs.sum()\n' >"$p/src/total.kt"
 git -C "$p" add src/total.kt

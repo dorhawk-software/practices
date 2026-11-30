@@ -87,7 +87,10 @@ limit was gone.
 It asks Sonnet (`CONTRACTS_MODEL`), which the owner chose on 2026-11-28.
 Until 1.24.0 the kit named no model, so each machine asked its CLI's own
 default. A call may take 900 s: with four at once, a part took over
-300. A deliberate exception is
+300. The call gets no MCP servers: `--tools` limits only the CLI's own
+tools. Until 1.24.1 each turn of a call carried the machine's MCP tools:
+201,344 tokens of context on one machine, 16,019 without them
+(2026-11-30). A deliberate exception is
 `practices-allow contracts: <the reason>` on the function's line or one of
 the three above. Whether a guard the model left alone was needed is
 still the reviewer's call.

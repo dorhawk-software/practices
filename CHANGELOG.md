@@ -3,6 +3,14 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Fixed
+
+- **check-contracts asks without the machine's MCP servers.** Each turn of
+  a call carried every MCP tool: 201,344 tokens of context on one machine,
+  16,019 without them. Kept verdicts stay valid.
+
 ## 1.24.0 (2026-11-30)
 
 ### New
