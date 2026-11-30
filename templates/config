@@ -120,11 +120,23 @@
 #SIMPLE_BASELINE='.practices/simple-baseline'
 #SIMPLE_OFF=''
 
+# check-types: a type says what it holds (common/typed-code.md). The files
+# that read an outside format ("path reason" lines), more names that carry
+# a closed set, and the ratchet (check-types --write-baseline).
+#TYPES_BOUNDARY='.practices/types-boundary'
+#TYPES_CLOSED="address tier"
+#TYPES_WORDING="genitive dative"
+#TYPES_BASELINE='.practices/types-baseline'
+#TYPES_OFF=''
+
+# check-scratch: scripts remove what they write (common/scratch.md).
+#SCRATCH_OFF=''
+
 # check-contracts: never guard against what the called code rules out. The
-# model the claude CLI asks (empty: its default), its time per file, how
-# many files at once, the ratchet (check-contracts --write-baseline).
+# model the claude CLI asks (Sonnet; empty: the CLI's own default), its time
+# per call, how many files at once, the ratchet (check-contracts --write-baseline).
 #CONTRACTS_MODEL='sonnet'
-#CONTRACTS_TIMEOUT=300
+#CONTRACTS_TIMEOUT=900
 #CONTRACTS_JOBS=4
 #CONTRACTS_PART=25
 #CONTRACTS_SPECS=':(icase,glob)**/spec*.md'

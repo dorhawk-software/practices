@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 17 gate, 97 partial, 134 todo, 55 review
+Today: 17 gate, 106 partial, 134 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -124,11 +124,29 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
-| Trust the contract | partial | check-contracts, in lint, claude-hook (Stop) and pre-commit: each language's redundant-condition rule on as an error (ESLint no-unnecessary-condition, Kotlin allWarningsAsErrors, Swift SWIFT_TREAT_WARNINGS_AS_ERRORS, Java Error Prone + NullAway + -Werror); then, per code file, the OpenAPI schemas and operations it names and the docs and bodies of the functions it calls go to the claude CLI (Read, Grep, Glob to look further), with the specification lines that name what the file names; each line that could hold a guard gets its own verdict, one left out is asked again and then fails; in the hooks, the functions that differ from HEAD; the baseline holds each known guard by its line; cached by content, fails closed | On GitHub Actions outside a hook only the first layer runs (CI has no model). The model's verdict is a reader's judgement: a guard it leaves alone may still be redundant. Python and Go have no first layer (mypy's warn_unreachable, staticcheck's SA4 checks could be one). |
+| Trust the contract | partial | check-contracts, in pre-commit and lint by hand (claude-hook: its first layer only): each language's redundant-condition rule on as an error (ESLint no-unnecessary-condition, Kotlin allWarningsAsErrors, Swift SWIFT_TREAT_WARNINGS_AS_ERRORS, Java Error Prone + NullAway + -Werror); then, per code file, the OpenAPI schemas and operations it names and the docs and bodies of the functions it calls go to the claude CLI (Read, Grep, Glob to look further), with the specification lines that name what the file names; each line that could hold a guard gets its own verdict, one left out is asked again and then fails; on named files, the functions that differ from HEAD; the baseline holds each known guard by its line; cached by content, fails closed | On GitHub Actions outside pre-commit, and in claude-hook, only the first layer runs: a project without the git hooks is asked by hand only. The model's verdict is a reader's judgement: a guard it leaves alone may still be redundant. Python and Go have no first layer (mypy's warn_unreachable, staticcheck's SA4 checks could be one). |
 | Take what you use | partial | check-simple: a parameter whose every use reads the same one member (a Java getter, a property elsewhere), in Java, Kotlin, Swift, JS/TS, Rust, Go and Python; the language's own values and overrides left out | Two members read from a big object pass; a protocol requirement Swift doesn't mark as override needs the marker. The reviewer judges the rest. |
 | Return early | partial | check-simple: a body whose last statement is an `if` holding most of it (5 lines or more), or that ends in `if … else return/throw` | An early-return shape in the middle of a body (a loop's wrapped body, `if … else continue`) isn't read yet. |
 | Functions stay under the ceilings | gate | check-simple, in lint, claude-hook after each edit and before the turn ends, and pre-commit: complexity (SIMPLE_CCN, 10), nesting (SIMPLE_NESTING, 3), lines of code (SIMPLE_LINES, 60), parameters (SIMPLE_PARAMS, 4) per function, in main code and tests; a ratchet (SIMPLE_BASELINE) | - |
 | Simple, not spaghetti | review | - | Whether a unit has one job, and whether a split decoupled it, takes a reader. |
+
+### [common/typed-code.md](common/typed-code.md)
+
+| Rule | Status | Enforced by | Still to check |
+| --- | --- | --- | --- |
+| A structure is a type, never a map | partial | check-types (map, any, key, unchecked), in lint, claude-hook after each edit and before the turn ends, and pre-commit: Kotlin, Java, Swift, TypeScript, Rust; JavaScript's keys, and a JavaScript file nobody type-checks | A class whose fields are all optional, and a map behind an inferred type, take a reader. |
+| A closed set is an enum | partial | check-types (closed, literal, table, const, order): the declared names, comparisons, tables, constants and map order | A name outside the list and TYPES_CLOSED is missed. TypeScript reads comparisons only of a name declared `string`. |
+| A value has its own type | partial | check-types (id, date, unit, alias, swap, number, text): the declared name against its primitive type, and two parameters in a row of one primitive | A number whose name ends in s reads as a count. A type that only renames its value takes a reader. |
+| A record is not a list or a pair | partial | check-types (pair, list, index, parse) | A list read at position 0 only, and a position held in a variable. |
+| The boundary is one file, named | partial | check-types: a boundary file's raw values only (never a map, a table, a closed set, a pair); each line has its file, its reason and a raw value that needs it; no exclude hides a file, a marker that covers nothing and a baseline that grew fail | Whether a raw value belongs at the boundary takes a reader. A hand-written file in a folder named build or target is not read. |
+
+### [common/scratch.md](common/scratch.md)
+
+| Rule | Status | Enforced by | Still to check |
+| --- | --- | --- | --- |
+| What is big goes to the scratch place | partial | check-scratch, in lint, claude-hook after each edit and pre-commit: a test result bundle or a browser profile put in the temp folder on one line | A path held in a variable, and output that isn't known to be big, take a reader. |
+| A run removes what it wrote | partial | check-scratch: a script that makes a temp folder and removes none; `scratch` sweeps the ended runs of its name | Whether the removal covers every way out takes a reader. |
+| A headless Chrome downloads nothing | partial | check-scratch: Chrome started headless in a file without the flags | Chrome started by a library (Playwright, Puppeteer) isn't read. |
 
 ### [common/gates.md](common/gates.md)
 
@@ -140,6 +158,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A new check is broken once, then trusted | partial | check-proven, run by check-commit-msg (the commit-msg hook): a commit that adds or changes a file in CHECK_FILES carries a Proven: line of three words or more; this repository's own commit-msg hook sets CHECK_FILES to the kit's scripts and hooks | Whether the break was really tried and failed on the check's own case is review. CI's pushed-commit check doesn't know a commit's files, so a commit made with --no-verify isn't asked. A lint for a stored mutation suite (a mutants list, a SHARD) was left out: once the kit's list was gone it would match only unrelated words. |
 | A rule is an error, or it's off with a reason | partial | rust/templates/Cargo-lints.toml makes all clippy lints and warnings deny | lint never verifies Cargo.toml has [workspace.lints] with warnings=deny and every crate `[lints] workspace = true` (install only prints it), so clippy warnings pass; no check for warn levels in eslint configs or reasons on #[allow]/eslint-disable. |
 | The gate visits every file | partial | check-ui and check-page read git-ignored boards and pages too; check-size and check-private walk git ls-files; clippy --all-targets and cargo fmt --all | No check that tsc/eslint's file list matches git ls-files for JS/TS; .rs files outside any module tree aren't seen by fmt/clippy; shell scripts in projects aren't linted at all. |
+| An exemption is a line, never a file | partial | check-types: boundary kinds, stale lines and markers, counts in its last line, no growing baseline; tests/run plants each kind behind the boundary; check-simple, check-english and check-site say how many files an exclude left out, and where | check-simple, check-english and check-site leave whole paths out and count them; check-size (SIZE_EXCLUDE) and the other checks' file lists don't count theirs. |
 | Adoption says what is off | gate | bin/install ends with each part that is off (claude-hook in .claude/settings.json, the git hooks) and how to turn it on; tests/run installs in each state | - |
 | A subset iterates; only the full run gates | review | - | Whether a claim, a merge or a push to the shared branch rested on a partial run is in the conversation; the project's own hooks run the full set. |
 | Cache by content, never by time | review | - | What a cached result is made of is each gate's own; the proofs (a design-only change caught without the simulator, a code change reshot, kept files byte-identical) are read in the commit. |

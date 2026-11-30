@@ -61,6 +61,7 @@ case $args in *' --json-schema '*) ;; *) echo "fake claude: no --json-schema" >&
 case $args in *' --tools Read,Grep,Glob '*) ;; *) echo "fake claude: tools other than Read, Grep, Glob" >&2; exit 64 ;; esac
 [ "${PRACTICES_CONTRACTS_CHILD:-}" = 1 ] || { echo "fake claude: the child isn't marked" >&2; exit 64; }
 prompt=$(cat)
+[ -z "${FAKE_CLAUDE_ARGS:-}" ] || printf '%s\n' "$args" >>"$FAKE_CLAUDE_ARGS"
 if [ -n "${FAKE_CLAUDE_LOG:-}" ]; then printf '%s\n=== end ===\n' "$prompt" >>"$FAKE_CLAUDE_LOG"; fi
 [ "${FAKE_CLAUDE_STATUS:-0}" = 0 ] || { echo "fake claude: failing as told" >&2; exit "$FAKE_CLAUDE_STATUS"; }
 case $args in *'"needed"'*) ;; *) echo "fake claude: the schema has no verdict per line" >&2; exit 64 ;; esac
@@ -74,7 +75,7 @@ printf '%s\n' "${answer/\"findings\":/\"needed\":[$needed],\"findings\":}"
 FAKE
 chmod +x "$shim/claude"
 export PATH="$shim:$PATH"
-unset CI PRACTICES_PRIVATE_TERMS PRACTICES_BASE_REF GITHUB_ACTIONS PRACTICES_HOOK PRACTICES_CONTRACTS_CHILD FAKE_CLAUDE_ANSWER FAKE_CLAUDE_STATUS FAKE_CLAUDE_LOG FAKE_CLAUDE_SKIP
+unset CI PRACTICES_PRIVATE_TERMS PRACTICES_BASE_REF GITHUB_ACTIONS PRACTICES_HOOK PRACTICES_COMMIT FAKE_CLAUDE_ARGS PRACTICES_CONTRACTS_CHILD FAKE_CLAUDE_ANSWER FAKE_CLAUDE_STATUS FAKE_CLAUDE_LOG FAKE_CLAUDE_SKIP
 
 passed=0 failed=0
 started=$(date +%s)
@@ -1664,6 +1665,17 @@ st=$?
     bad "check-simple finds a parameter taken whole for one getter, and only that (an override keeps its parameters)" "$out"
 cat >"$p/src/Lookup.java" <<'JAVA'
 public class Lookup {
+    public Result search(ChargeAttempt attempt) {
+        return ledger.search(attempt.getTransactionId());
+    }
+}
+JAVA
+printf 'public record ChargeAttempt(String transactionId) {}\n' >"$p/src/ChargeAttempt.java"
+out=$("$p/.practices/bin/check-simple" src/Lookup.java 2>&1) && ok ||
+    bad "check-simple lets a type of one value be taken whole, its type read from another file" "$out"
+rm "$p/src/ChargeAttempt.java"
+cat >"$p/src/Lookup.java" <<'JAVA'
+public class Lookup {
     public Result search(TransactionId id) {
         return ledger.search(new Filter().ids(List.of(id.toString())));
     }
@@ -1805,7 +1817,7 @@ simple_ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"co
 p=$(project)
 "$p/.practices/bin/install-hooks" >/dev/null
 mkdir -p "$p/src"
-printf 'fun total(xs: List<Int>): Int {\n    return xs.sum()\n}\n' >"$p/src/total.kt"
+printf 'fun total(xs: List<Price>): Price {\n    return xs.sum()\n}\n' >"$p/src/total.kt"
 git -C "$p" add src/total.kt && git -C "$p" commit -qm "Total" >/dev/null 2>&1 && ok || bad "pre-commit lets simple code through"
 printf 'fun id(attempt: Attempt): String {\n    return attempt.transactionId\n}\n' >"$p/src/id.kt"
 out=$(simple_ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1)
@@ -1818,6 +1830,373 @@ st=$?
 [ $st != 0 ] && case $out in *"simple code failed"*) true ;; *) false ;; esac && ok || bad "lint fails while a function isn't simple" "$out"
 git -C "$p" add src/id.kt
 git -C "$p" commit -qm "Id" >/dev/null 2>&1 && bad "pre-commit refuses code check-simple fails" || ok
+
+# --- check-types: a type says what it holds (common/typed-code.md); each kind
+# on its planted fault, in each language it reads, and a clean twin beside it
+p=$(project)
+export TYPES_SHOWN=500
+mkdir -p "$p/src"
+cat >"$p/src/ChildDay.kt" <<'KT'
+object ChildDay {
+    private val BANDS = mapOf(
+        "6–8" to band(listOf(NapCfg(135, 75)), 150, 210),
+        "8–10" to band(listOf(NapCfg(165, 60)), 210, 165),
+    )
+    const val ONE = "one"
+    const val TWO = "two"
+    const val THREE = "three"
+    private fun band(naps: List<NapCfg>, awake: Int, most: Int) = DayParams(naps, awake, most)
+    fun params(child: Map<String, String>, band: String): DayParams = own(child.getValue("wake"), BANDS.getValue(band))
+    fun nearest(): Band = BANDS.keys.toList()[0]
+    fun limits(field: String): IntRange = if (field.startsWith("nap_len")) 20..180 else 30..480
+    fun pronoun(gender: String): Word = if (gender == "f") Word.JI else Word.HO
+    fun of(childId: String, born: LocalDate): DayParams = empty()
+    fun on(onIso: String): DayParams = empty()
+    fun pause(minutes: Int): DayParams = empty()
+    fun rise(wake: Int): DayParams = empty()
+    fun about(thing: String): DayParams = empty()
+    fun spans(): Pair<Start, End> = empty()
+    fun waits(written: Written): List<Int> = empty()
+    fun loose(value: Any): DayParams = empty()
+    fun said(waits: Waits): Text = text("${args["inside"]} ${waits[2]}")
+    fun parts(row: Row) { val (a, b) = row.text.split(',') }
+    // Map<String, String> and "x" to 1 in a comment count for nothing
+}
+typealias Minutes = Int
+object Use {
+    fun kind(e: Event): Word = e.args[ChildDay.ONE]
+    fun ours(e: Event): Flag = Flag(e.word == ChildDay.TWO)
+    fun made(e: Event): Event = make(mapOf(ChildDay.ONE to e.word))
+    val FIELDS = listOf("name", "born", "naps")
+    val days: Map<Int, Beads> = empty()
+}
+KT
+out=$("$p/.practices/bin/check-types" 2>&1)
+st=$?
+[ $st = 1 ] && ok || bad "check-types fails on the planted Kotlin (exit $st)" "$out"
+# shellcheck disable=SC2016 # planted code and the findings' own words, not commands
+for want in ':3 [table]' ':4 [table]' ':6 [const]' ':9 [swap]' ':10 [map]' ':10 [closed] `band: String`' ':10 [key]' ':11 [order]' ':12 [literal]' \
+    ':13 [closed] `gender: String`' ':13 [literal]' ':14 [id] `childId: String`' ':15 [date] `onIso: String`' ':16 [unit] `minutes: Int`' \
+    ':17 [number] `wake: Int`' ':18 [text] `thing: String`' ':19 [pair]' ':20 [list]' ':21 [any]' ':22 [key]' ':22 [index]' ':23 [parse]' ':23 [index]' ':26 [alias]' ':28 [key]' ':29 [literal]' ':30 [table]' ':31 [const]' ':32 [map]'; do
+    case $out in *"src/ChildDay.kt$want"*) ok ;; *) bad "check-types finds Kotlin's $want" "$out" ;; esac
+done
+case $out in *'ChildDay.kt:24'*) bad "check-types reads no comment" "$out" ;; *) ok ;; esac
+rm "$p/src/ChildDay.kt"
+cat >"$p/src/Pay.java" <<'JAVA'
+public class Pay {
+    static final String A = "a";
+    static final String B = "b";
+    static final String C = "c";
+    private Map<String, Object> fields;
+    public Receipt charge(String currency, Amount amount) { return null; }
+    public Receipt move(String fromId, Amount amount) { return null; }
+    public Receipt wait(long timeout) { return null; }
+    public Receipt pair(Pair<Amount, Fee> p) { return null; }
+    public Receipt swap(int a, int b) { return null; }
+    public boolean open(Receipt r) { return "open".equals(r.word()); }
+    public Receipt read(Body body) { return of(body.get("status")); }
+    public List<String> many(Receipt r) { return null; }
+}
+JAVA
+cat >"$p/src/Row.swift" <<'SWIFT'
+typealias Minutes = Int
+struct Row {
+    static let a = "a"
+    static let b = "b"
+    static let c = "c"
+    var args: [String: String]
+    var gender: String
+    var childId: String
+    var wake: Int
+    var loose: Any
+    var waits: [Int]
+    var window: (beads: Beads, more: More)?
+    func tap(_ first: Int, _ second: Int) -> Event { make(first) }
+    func labelled(first: Beads, second: Beads) -> Event { make(first) }
+    func naps(_ key: Key) -> Naps { key.word == "six" ? .three : .two }
+    func born() -> Date { read(args["born"]!) }
+    func shown() -> Text { Text("\(args["inside"]!)") }
+    let table = ["m": one, "f": two]
+}
+SWIFT
+cat >"$p/src/api.ts" <<'TS'
+const ONE = 'one';
+const TWO = 'two';
+const THREE = 'three';
+type Id = string;
+interface Order { fields: Record<string, unknown>; childId: string; status: string; pair: [Start, End]; loose: any }
+function move(from: number, to: number): void {}
+export function word(tone: string): Word { return tone === 'warm' ? warm : cold; }
+function at(row: Row): Cell { return row.get('born'); }
+function later(delay: number): void {}
+TS
+printf '{ "compilerOptions": { "strict": true } }\n' >"$p/tsconfig.json"
+cat >"$p/src/old.js" <<'JS'
+/** @param {string} gender */
+export function word(gender) { return gender === 'f' ? a : gender === 'm' ? b : c; }
+JS
+cat >"$p/src/core.rs" <<'RS'
+const A: &str = "a";
+const B: &str = "b";
+const C: &str = "c";
+type Minutes = u32;
+pub struct Child { args: HashMap<String, String>, child_id: String, wake: u32, timeout: u64, kind: String }
+pub fn span(a: Start) -> (Start, End) { todo() }
+pub fn swap(first: u32, second: u32) -> Event { todo() }
+pub fn naps(key: Key) -> Naps { match key.word() { "six" => three(), _ => two() } }
+pub fn born(args: Args) -> Date { read(args.get("born")) }
+pub fn loose(v: serde_json::Value) -> Event { todo() }
+pub fn waits(v: Vec<u32>) -> Event { todo() }
+RS
+out=$("$p/.practices/bin/check-types" 2>&1)
+for want in 'Pay.java:2 [const]' 'Pay.java:5 [map]' 'Pay.java:5 [any]' 'Pay.java:6 [closed]' 'Pay.java:7 [id]' 'Pay.java:8 [unit]' 'Pay.java:9 [pair]' 'Pay.java:10 [swap]' \
+    'Pay.java:11 [literal]' 'Pay.java:12 [key]' 'Pay.java:13 [list]' \
+    'Row.swift:1 [alias]' 'Row.swift:3 [const]' 'Row.swift:6 [map]' 'Row.swift:7 [closed]' 'Row.swift:8 [id]' 'Row.swift:9 [number]' 'Row.swift:10 [any]' 'Row.swift:11 [list]' \
+    'Row.swift:12 [pair]' 'Row.swift:13 [swap]' 'Row.swift:15 [literal]' 'Row.swift:16 [key]' 'Row.swift:17 [key]' 'Row.swift:18 [table]' \
+    'api.ts:1 [const]' 'api.ts:4 [alias]' 'api.ts:5 [map]' 'api.ts:5 [id]' 'api.ts:5 [closed]' 'api.ts:5 [pair]' 'api.ts:5 [any]' 'api.ts:6 [swap]' 'api.ts:7 [literal]' \
+    'api.ts:8 [key]' 'api.ts:9 [unit]' 'old.js:1 [unchecked]' 'old.js:1 [closed]' 'old.js:2 [literal]' \
+    'core.rs:1 [const]' 'core.rs:4 [alias]' 'core.rs:5 [map]' 'core.rs:5 [id]' 'core.rs:5 [number]' 'core.rs:5 [unit]' 'core.rs:5 [closed]' 'core.rs:6 [pair]' 'core.rs:7 [swap]' \
+    'core.rs:8 [literal]' 'core.rs:9 [key]' 'core.rs:10 [any]' 'core.rs:11 [list]'; do
+    case $out in *"src/$want"*) ok ;; *) bad "check-types finds $want" "$out" ;; esac
+done
+case $out in *'Row.swift:14'*) bad "check-types leaves Swift's labelled arguments alone" "$out" ;; *) ok ;; esac
+rm "$p"/src/* "$p/tsconfig.json"
+# Their typed twins pass.
+cat >"$p/src/ChildDay.kt" <<'KT'
+enum class AgeBand(val months: IntRange, val day: DayParams) { M6_8(6..7, SIX), M8_10(8..9, EIGHT) }
+data class Span(val start: ClockTime, val end: ClockTime)
+fun dayOf(child: ChildProfile, own: OwnLengths, on: LocalDate): DayParams = child.band(on).day.with(own)
+fun pronoun(gender: Gender): Word = when (gender) { Gender.F -> Word.JI; Gender.M, Gender.N -> Word.HO }
+fun title(text: String, count: Int): Text = text(text, count)
+fun empty(text: String): Boolean = text == ""
+fun ways(): List<Way> = Way.entries.toList()
+data class EventId(val value: String)
+data class Span(val minutes: Int)
+data class Forms(val genitive: String, val bornOn: LocalDate)
+KT
+cat >"$p/src/Row.swift" <<'SWIFT'
+struct Row {
+    var gender: Gender
+    var child: ChildID
+    var title: String
+    var count: Int
+    func pick(_ app: App) { app.buttons["Back"].tap() }
+}
+SWIFT
+printf 'export type Tone = "warm" | "cold";\nexport function word(tone: Tone): Word {\n  return tone === "warm" ? warm : cold;\n}\n' >"$p/src/api.ts"
+printf 'struct ChildID: Hashable { let raw: String }\n' >"$p/src/Id.swift"
+printf 'pub struct Child { born: Date, gender: Gender, id: ChildId }\npub fn day(child: &Child, on: Date) -> Day { todo() }\n' >"$p/src/core.rs"
+printf 'public record Charge(Currency currency, Amount amount, ChargeId id) {}\n' >"$p/src/Charge.java"
+printf 'PRIVATE_TERMS=none\nTYPES_WORDING="genitive"\n' >"$p/.practices/config"
+expect 0 "check-types passes their typed twins" "$p/.practices/bin/check-types"
+# An exemption is a line, never a file: listed at the boundary, a file still answers for its structure.
+x=$(project)
+mkdir -p "$x/src"
+cat >"$x/src/Codec.kt" <<'KT'
+typealias Minutes = Int
+val readers: Map<String, Reader> = mapOf("activity_remove" to remove, "activity_watch" to watch)
+val names = setOf("child_set", "child_remove", "child_move")
+fun set(type: String): Event = event()
+fun pair(a: Start): Pair<Start, End> = both(a)
+fun loose(a: Start): Any = a
+fun list(a: Start): List<Int> = all(a)
+fun swap(first: Int, second: Int): Event = event()
+fun said(key: Key): Naps = if (key.word == "six") three() else two()
+KT
+(cd "$x" && git add -A)
+printf 'src/Codec.kt the stored event format\n' >"$x/.practices/types-boundary"
+out=$("$x/.practices/bin/check-types" 2>&1)
+for want in 'Codec.kt:1 [alias]' 'Codec.kt:2 [map]' 'Codec.kt:2 [table]' 'Codec.kt:3 [const]' 'Codec.kt:4 [closed]' 'Codec.kt:5 [pair]' 'Codec.kt:6 [any]' 'Codec.kt:7 [list]' 'Codec.kt:8 [swap]' 'Codec.kt:9 [literal]'; do
+    case $out in *"$want"*) ok ;; *) bad "at the boundary too: $want" "$out" ;; esac
+done
+printf 'fun day(at: Day): Night = night(at)\n' >"$x/src/Codec.kt"
+out=$("$x/.practices/bin/check-types" 2>&1)
+[ $? = 1 ] && case $out in *'src/Codec.kt holds no raw value'*) true ;; *) false ;; esac && ok || bad "a boundary line nothing needs fails" "$out"
+rm "$x/.practices/types-boundary"
+printf 'val a: Map<String, Word> = all() // practices-allow types: the platform API takes a dictionary\nval b: Map<String, Word> = all()\n' >"$x/src/Codec.kt"
+out=$("$x/.practices/bin/check-types" 2>&1)
+[ $? = 1 ] && case $out in *'Codec.kt:2 [map]'*) true ;; *) false ;; esac && ok || bad "a marker beside its line doesn't cover the next" "$out"
+printf '// practices-allow types: the platform API takes a dictionary\nfun day(at: Day): Night = night(at)\n' >"$x/src/Codec.kt"
+out=$("$x/.practices/bin/check-types" 2>&1)
+[ $? = 1 ] && case $out in *'Codec.kt:1 marks an exception nothing needs'*) true ;; *) false ;; esac && ok || bad "a marker that hides nothing fails" "$out"
+printf 'val a: Map<String, Word> = all()\n' >"$x/src/Codec.kt"
+printf "PRIVATE_TERMS=none\nEXCLUDE=':!src'\nSIMPLE_EXCLUDE=\"\$SIMPLE_EXCLUDE :!src\"\n" >"$x/.practices/config"
+expect 1 "an exclude in the config doesn't hide code from check-types" "$x/.practices/bin/check-types"
+printf 'src/Codec.kt linguist-vendored\n' >"$x/.gitattributes"
+expect 0 "vendored code, said in .gitattributes, is left out" "$x/.practices/bin/check-types"
+rm "$x/.gitattributes"
+printf 'PRIVATE_TERMS=none\n' >"$x/.practices/config"
+"$x/.practices/bin/check-types" --write-baseline >/dev/null
+out=$("$x/.practices/bin/check-types" 2>&1) && case $out in *'1 held by the baseline'*) true ;; *) false ;; esac && ok || bad "the last line says what was left out" "$out"
+(cd "$x" && git add -A && git -c user.name=t -c user.email=t@example.org commit -qm 'the ratchet' --no-verify)
+printf 'val a: Map<String, Word> = all()\nval b: Map<String, Word> = all()\n' >"$x/src/Codec.kt"
+"$x/.practices/bin/check-types" --write-baseline >/dev/null
+out=$("$x/.practices/bin/check-types" 2>&1)
+[ $? = 1 ] && case $out in *'holds more than the last commit'*) true ;; *) false ;; esac && ok || bad "a baseline that grows fails" "$out"
+printf 'newer\n' >>"$x/.practices/VERSION"
+expect 0 "a kit update may add to the baseline once" "$x/.practices/bin/check-types"
+(cd "$x" && git checkout -q -- .practices/VERSION && mkdir moved && git mv src/Codec.kt moved/Codec.kt)
+printf 'val a: Map<String, Word> = all()\n' >"$x/moved/Codec.kt"
+"$x/.practices/bin/check-types" --write-baseline >/dev/null
+expect 0 "a moved file's lines move with it" "$x/.practices/bin/check-types"
+# The boundary, the marker and the ratchet.
+printf 'data class Line(val id: String, val at: Long)\n' >"$p/src/EventFormat.kt"
+expect 1 "raw values outside the boundary are found" "$p/.practices/bin/check-types"
+printf 'src/EventFormat.kt the stored event format\n' >"$p/.practices/types-boundary"
+expect 0 "a file at the boundary, with its reason, may hold its format's values raw" "$p/.practices/bin/check-types"
+printf 'object Codec {\n    val readers: Map<String, Reader> = mapOf("activity_remove" to { a -> remove(a) })\n}\n' >"$p/src/EventFormat.kt"
+expect 1 "a table keyed by strings is found at the boundary too" "$p/.practices/bin/check-types"
+printf 'data class Line(val id: String, val at: Long)\n' >"$p/src/EventFormat.kt"
+printf 'src/EventFormat.kt log\n' >"$p/.practices/types-boundary"
+expect 1 "a boundary line without its reason fails" "$p/.practices/bin/check-types"
+printf 'src/EventFormat.kt the stored event format\nsrc/Gone.kt the stored event format\n' >"$p/.practices/types-boundary"
+expect 1 "a boundary line whose file is gone fails" "$p/.practices/bin/check-types"
+rm "$p/.practices/types-boundary"
+printf '// practices-allow types: the platform API takes a dictionary\nfun read(raw: Map<String, Word>): Child = child(raw)\n' >"$p/src/EventFormat.kt"
+expect 0 "a marked exception passes" "$p/.practices/bin/check-types"
+printf '// practices-allow types: ok\nfun read(raw: Map<String, Word>): Child = child(raw)\n' >"$p/src/EventFormat.kt"
+expect 1 "a marker without its reason fails" "$p/.practices/bin/check-types"
+printf 'fun read(raw: Map<String, Word>): Child = child(raw)\n' >"$p/src/EventFormat.kt"
+"$p/.practices/bin/check-types" --write-baseline >/dev/null
+expect 0 "check-types passes what the baseline holds" "$p/.practices/bin/check-types"
+printf 'fun other(raw: Map<String, Word>): Child = child(raw)\n' >"$p/src/EventFormat.kt"
+out=$("$p/.practices/bin/check-types" 2>&1)
+[ $? = 1 ] && case $out in *'EventFormat.kt:1 [map]'*'is fixed: remove its line'*) true ;; *) false ;; esac && ok || bad "a new finding can't hide behind a fixed one" "$out"
+"$p/.practices/bin/check-types" --prune >/dev/null
+grep -q read "$p/.practices/types-baseline" && bad "--prune removes the fixed line" || ok
+expect 1 "--prune never adds a line" "$p/.practices/bin/check-types"
+printf 'PRIVATE_TERMS=none\nTYPES_OFF=later\n' >"$p/.practices/config"
+expect 1 "TYPES_OFF without its reason fails" "$p/.practices/bin/check-types"
+printf 'PRIVATE_TERMS=none\nTYPES_OFF="the legacy port ends in March"\n' >"$p/.practices/config"
+expect 0 "TYPES_OFF with a reason turns it off" "$p/.practices/bin/check-types"
+# A protocol only classes conform to holds nothing untyped.
+printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+printf 'fun read(word: Word): Child = child(word)\n' >"$p/src/EventFormat.kt"
+mv "$p/src" "$p.kept"; mkdir "$p/src"
+printf 'protocol Center: AnyObject {\n    func center() -> Center\n}\n' >"$p/src/Center.swift"
+expect 0 "a class-only protocol passes" "$p/.practices/bin/check-types"
+printf 'protocol Center {\n    func center() -> AnyObject\n}\n' >"$p/src/Center.swift"
+expect 1 "an AnyObject value fails" "$p/.practices/bin/check-types"
+rm -r "$p/src"; mv "$p.kept" "$p/src"
+# A hook's message stays short, and says how many more there are.
+printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+printf 'fun a(raw: Map<String, Word>): Child = child(raw)\nfun b(raw: Map<String, Word>): Child = child(raw)\n' >"$p/src/EventFormat.kt"
+out=$(TYPES_SHOWN=1 "$p/.practices/bin/check-types" 2>&1)
+case $out in *'and 2 more:'*) ok ;; *) bad "check-types says how many more there are" "$out" ;; esac
+unset TYPES_SHOWN
+# The gate runs where the others do.
+types_ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":""},"stop_hook_active":false}' "$1" "$2"; }
+p=$(project)
+"$p/.practices/bin/install-hooks" >/dev/null
+mkdir -p "$p/src"
+printf 'fun read(raw: Map<String, Word>): Child = child(raw)\n' >"$p/src/read.kt"
+out=$(types_ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1)
+[ $? = 2 ] && case $out in *'[types]'*'src/read.kt:1 [map]'*) true ;; *) false ;; esac && ok || bad "claude-hook hands check-types' finding back after an edit" "$out"
+printf "PRIVATE_TERMS=none\nEXCLUDE=':!src'\n" >"$p/.practices/config"
+out=$(types_ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1)
+[ $? = 2 ] && case $out in *'[types]'*) true ;; *) false ;; esac && ok || bad "an exclude doesn't hide code from claude-hook's check-types" "$out"
+git -C "$p" add src/read.kt
+out=$(git -C "$p" commit -qm "Read" 2>&1) && bad "an exclude doesn't hide code from pre-commit's check-types" || case $out in *'[types]'*) ok ;; *) bad "an exclude doesn't hide code from pre-commit's check-types" "$out" ;; esac
+git -C "$p" reset -q
+printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+out=$("$p/.practices/bin/lint" 2>&1)
+case $out in *"types failed"*) ok ;; *) bad "lint fails while a structure is a map" "$out" ;; esac
+git -C "$p" add src/read.kt
+out=$(git -C "$p" commit -qm "Read" 2>&1) && bad "pre-commit refuses code check-types fails" || case $out in *'[types]'*) ok ;; *) bad "pre-commit refuses it for its types" "$out" ;; esac
+
+# --- What an exclude leaves out is counted (common/gates.md, "An exemption is a line, never a file")
+p=$(project)
+mkdir -p "$p/src" "$p/legacy"
+printf 'fun day(at: Day): Night = night(at)\n' >"$p/src/day.kt"
+for c in simple english site; do
+    out=$("$p/.practices/bin/check-$c" 2>&1) && case $out in *'Left out'*) false ;; *) true ;; esac && ok || bad "check-$c counts nothing when no exclude leaves a file out" "$out"
+done
+cp "$p/src/day.kt" "$p/legacy/day.kt"
+cp "$p/src/day.kt" "$p/legacy/night.kt"
+printf 'User-agent: *\nAllow: /\n' >"$p/legacy/robots.txt"
+printf "PRIVATE_TERMS=none\nSIMPLE_EXCLUDE=\"\$SIMPLE_EXCLUDE :!legacy\"\nENGLISH_EXCLUDE=\"\$ENGLISH_EXCLUDE :!legacy\"\nSITE_EXCLUDE=\"\$SITE_EXCLUDE :!legacy\"\n" >"$p/.practices/config"
+for want in 'simple 2 files by SIMPLE_EXCLUDE or EXCLUDE (legacy 2)' 'english 3 files by ENGLISH_EXCLUDE or EXCLUDE (legacy 3)' 'site 1 file by SITE_EXCLUDE or EXCLUDE (legacy 1)'; do
+    out=$("$p/.practices/bin/check-${want%% *}" 2>&1)
+    case $out in *"Left out: ${want#* }."*) ok ;; *) bad "check-${want%% *} says what its exclude leaves out: ${want#* }" "$out" ;; esac
+done
+printf "PRIVATE_TERMS=none\nEXCLUDE=':!legacy'\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-simple" src/day.kt 2>&1)
+case $out in *'Left out: 2 files by SIMPLE_EXCLUDE or EXCLUDE (legacy 2).'*) ok ;; *) bad "EXCLUDE is counted too, also when one file is checked" "$out" ;; esac
+git -C "$p" add -A
+printf 'fun a(x: A) {\n%s}\n' "$(for i in {1..70}; do echo "    go$i()"; done)" >"$p/src/day.kt"
+"$p/.practices/bin/check-simple" >/dev/null 2>&1 && bad "counting what is left out keeps a failing check's exit" || ok
+
+# --- scratch and check-scratch: what a check writes (common/scratch.md)
+p=$(project)
+bin=$p/.practices/bin
+export PRACTICES_SCRATCH=$work/scratch
+one=$("$bin/scratch" shots)
+[ -d "$one" ] && case $one in "$work"/scratch/shots/run.*) true ;; *) false ;; esac && ok || bad "scratch makes a run's folder in PRACTICES_SCRATCH" "$one"
+"$bin/scratch" --done "$one" && [ ! -d "$one" ] && ok || bad "scratch --done removes a run's folder"
+mkdir -p "$work/scratch/mine"
+expect 1 "scratch --done leaves a folder it didn't make" "$bin/scratch" --done "$work/scratch/mine"
+[ -d "$work/scratch/mine" ] && ok || bad "a folder scratch didn't make is kept"
+# Ended runs: the 2 newest stay, and a running one is never swept.
+live=$(SCRATCH_PID=$$ "$bin/scratch" shots)
+for i in 1 2 3 4; do
+    dead=$(SCRATCH_PID=99999999 "$bin/scratch" shots)
+    touch -t "20260101000$i" "$dead"
+done
+now=$(date +%Y%m%d%H%M)
+"$bin/scratch" shots >/dev/null
+[ -d "$live" ] && ok || bad "scratch leaves a running check's folder"
+[ "$(find "$work/scratch/shots" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')" = 4 ] && ok || bad "scratch keeps the 2 newest ended runs ($now)" "$(ls "$work/scratch/shots")"
+old=$(SCRATCH_PID=99999999 "$bin/scratch" day)
+touch -t 202601010000 "$old/.scratch"
+"$bin/scratch" day >/dev/null
+[ ! -d "$old" ] && ok || bad "scratch removes an ended run over a day old"
+expect 1 "scratch takes one plain word" "$bin/scratch" ../up
+unset PRACTICES_SCRATCH
+# The machine's own setting, and an unplugged disk passed over.
+mkdir -p "$work/cfg/practices"
+printf '%s\n' "$work/there" >"$work/cfg/practices/scratch"
+[ "$(XDG_CONFIG_HOME=$work/cfg "$bin/scratch" --base)" = "$work/there" ] && ok || bad "scratch reads the machine's setting"
+printf '/Volumes/NoSuchDisk/scratch\n' >"$work/cfg/practices/scratch"
+out=$(XDG_CONFIG_HOME=$work/cfg TMPDIR=$work/t "$bin/scratch" --base 2>&1)
+[ "$out" = "$work/t/practices-$(id -u)" ] && [ ! -d /Volumes/NoSuchDisk ] && ok || bad "an unplugged disk is passed over" "$out"
+# check-scratch on its planted faults, and their clean twins.
+mkdir -p "$p/checks"
+# shellcheck disable=SC2016 # planted code and the findings' own words, not commands
+printf '#!/bin/sh\nout=$(mktemp -d)\nrender "$out"\n' >"$p/checks/left.sh"
+# shellcheck disable=SC2016 # planted code and the findings' own words, not commands
+printf '#!/bin/sh\nxcodebuild test -resultBundlePath "${TMPDIR:-/tmp}/t.xcresult"\n' >"$p/checks/big.sh"
+printf 'spawn(chrome, ["--headless=new", "about:blank"]);\n' >"$p/checks/chrome.mjs"
+printf 'import tempfile\nout = tempfile.mkdtemp()\n' >"$p/checks/left.py"
+printf 'import { QUIET } from "x";\n\n\n\n\n\nspawn(chrome, ["--headless=new"]);\n' >"$p/checks/unused.mjs"
+out=$("$bin/check-scratch" 2>&1)
+st=$?
+[ $st = 1 ] && ok || bad "check-scratch fails on planted scripts (exit $st)" "$out"
+for want in 'checks/left.sh:2' 'checks/big.sh:2' 'checks/chrome.mjs:1' 'checks/left.py:2' 'checks/unused.mjs:7'; do
+    case $out in *"$want"*) ok ;; *) bad "check-scratch finds $want" "$out" ;; esac
+done
+# shellcheck disable=SC2016 # planted code and the findings' own words, not commands
+printf '#!/bin/sh\nout=$(mktemp -d)\ntrap '"'"'rm -rf "$out"'"'"' EXIT\n' >"$p/checks/left.sh"
+# shellcheck disable=SC2016 # planted code and the findings' own words, not commands
+printf '#!/bin/sh\nout=$(.practices/bin/scratch tests)\nxcodebuild test -resultBundlePath "$out/t.xcresult"\n' >"$p/checks/big.sh"
+printf 'import { QUIET } from "../.practices/bin/chrome-quiet.mjs";\nspawn(chrome, ["--headless=new", ...QUIET, "about:blank"]);\n' >"$p/checks/chrome.mjs"
+printf 'import tempfile\nwith tempfile.TemporaryDirectory() as out:\n    pass\n' >"$p/checks/left.py"
+rm "$p/checks/unused.mjs"
+expect 0 "check-scratch passes their clean twins" "$bin/check-scratch"
+# shellcheck disable=SC2016 # planted code and the findings' own words, not commands
+printf '#!/bin/sh\n# practices-allow scratch: ok\nout=$(mktemp -d)\n' >"$p/checks/left.sh"
+expect 1 "a check-scratch marker without its reason fails" "$bin/check-scratch"
+# shellcheck disable=SC2016 # planted code and the findings' own words, not commands
+printf '#!/bin/sh\n# practices-allow scratch: the caller removes this folder\nout=$(mktemp -d)\n' >"$p/checks/left.sh"
+expect 0 "a marked exception passes check-scratch" "$bin/check-scratch"
+# shellcheck disable=SC2016 # planted code and the findings' own words, not commands
+printf '#!/bin/sh\nout=$(mktemp -d)\n' >"$p/checks/left.sh"
+"$bin/install-hooks" >/dev/null
+out=$("$bin/lint" 2>&1)
+case $out in *"disk writes failed"*) ok ;; *) bad "lint fails on a script that leaves its folder" "$out" ;; esac
+out=$(printf '{"hook_event_name":"PostToolUse","tool_name":"Write","tool_input":{"command":""},"stop_hook_active":false}' | "$bin/claude-hook" 2>&1)
+[ $? = 2 ] && case $out in *'[scratch]'*) true ;; *) false ;; esac && ok || bad "claude-hook hands check-scratch' finding back" "$out"
+git -C "$p" add checks
+out=$(git -C "$p" commit -qm "Checks" 2>&1) && bad "pre-commit refuses a script that leaves its folder" || case $out in *'[scratch]'*) ok ;; *) bad "pre-commit refuses it for what it leaves" "$out" ;; esac
 
 # --- check-contracts: never guard against what the called code rules out
 # (common/simple-code.md, "Trust the contract"); the model is the fake above
@@ -1890,8 +2269,8 @@ out=$(PATH="$work/noclaude:/usr/bin:/bin" "$p/.practices/bin/check-contracts" sr
 out=$(GITHUB_ACTIONS=true FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java 2>&1)
 st=$?
 [ $st = 0 ] && [ ! -s "$log" ] && case $out in *'on CI, only the languages'*) true ;; *) false ;; esac && ok || bad "on CI outside a hook only the first layer runs" "$out"
-GITHUB_ACTIONS=true PRACTICES_HOOK=1 FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java >/dev/null 2>&1
-[ -s "$log" ] && ok || bad "inside a hook the model is asked even when GITHUB_ACTIONS says CI"
+GITHUB_ACTIONS=true PRACTICES_HOOK=1 PRACTICES_COMMIT=1 FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java >/dev/null 2>&1
+[ -s "$log" ] && ok || bad "in pre-commit the model is asked even when GITHUB_ACTIONS says CI"
 sed -i.bak 's|^    public Result search|    // practices-allow contracts: the old server pages anyway\n    public Result search|' "$p/src/main/java/demo/Lookup.java" && rm -f "$p/src/main/java/demo/Lookup.java.bak"
 printf '{"type":"result","is_error":false,"structured_output":{"findings":[{"line":5,"function":"search","guard":"pages","contract":"one record","fix":"one page"}]}}\n' >"$work/contracts-marked.json"
 expect 0 "a function marked with its reason keeps its guard" env FAKE_CLAUDE_ANSWER="$work/contracts-marked.json" "$p/.practices/bin/check-contracts" src/main/java/demo/Lookup.java
@@ -1957,28 +2336,37 @@ printf "export default [{ rules: { '@typescript-eslint/no-unnecessary-condition'
 printf 'SWIFT_VERSION = 5.0;\nSWIFT_TREAT_WARNINGS_AS_ERRORS = YES;\n' >"$p/App.xcodeproj/project.pbxproj"
 git -C "$p" add -A
 expect 0 "check-contracts passes once each language's rule is on" "$p/.practices/bin/check-contracts" src/x.kt
-# In the hooks: before the turn ends (never after each edit), and before a commit; the model's own session is left alone.
+# In the hooks: before a commit, and only there; the model's own session is left alone.
 contracts_ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
 p=$(project)
 "$p/.practices/bin/install-hooks" >/dev/null
 mkdir -p "$p/src"
-printf 'fun total(xs: List<Int>): Int {\n    return xs.sum()\n}\n' >"$p/src/total.kt"
+printf 'fun total(xs: List<Price>): Price {\n    return xs.sum()\n}\n' >"$p/src/total.kt"
 : >"$log"
 FAKE_CLAUDE_LOG=$log contracts_ev PostToolUse Write | FAKE_CLAUDE_LOG=$log "$p/.practices/bin/claude-hook" >/dev/null 2>&1
 [ ! -s "$log" ] && ok || bad "claude-hook doesn't ask the model after an edit"
 printf '{"type":"result","is_error":false,"structured_output":{"findings":[{"line":2,"function":"total","guard":"sums","contract":"x","fix":"y"}]}}\n' >"$answer"
 out=$(contracts_ev Stop '' '' false | FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/claude-hook" 2>&1)
 st=$?
-[ $st = 2 ] && [ -s "$log" ] && case $out in *'[contracts]'*'src/total.kt:2 total'*) true ;; *) false ;; esac && ok ||
-    bad "claude-hook asks the model before the turn ends and hands its finding back (exit $st)" "$out"
+[ $st = 0 ] && [ ! -s "$log" ] && ok || bad "claude-hook doesn't ask the model before the turn ends (exit $st)" "$out"
+PRACTICES_HOOK=1 FAKE_CLAUDE_LOG=$log "$p/.practices/bin/lint" >/dev/null 2>&1
+[ ! -s "$log" ] && ok || bad "the lint claude-hook runs after a build doesn't ask the model"
 contracts_ev Stop '' '' false | PRACTICES_CONTRACTS_CHILD=1 FAKE_CLAUDE_ANSWER=$answer "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok ||
     bad "inside the model's own session the hook steps aside"
 git -C "$p" add src/total.kt
-FAKE_CLAUDE_ANSWER=$answer git -C "$p" commit -qm "Total" >/dev/null 2>&1 && bad "pre-commit refuses code with a guard its contract rules out" || ok
+args=$work/contracts.args
+FAKE_CLAUDE_ARGS=$args FAKE_CLAUDE_LOG=$log FAKE_CLAUDE_ANSWER=$answer git -C "$p" commit -qm "Total" >/dev/null 2>&1 && bad "pre-commit refuses code with a guard its contract rules out" || ok
+[ -s "$log" ] && grep -q -- '--model sonnet' "$args" && ok || bad "a project that names no model asks Sonnet" "$(cat "$args" 2>&1)"
 # New content, so a new verdict (the one above is cached for the old).
-printf 'fun total(xs: List<Int>): Int = xs.sum()\n' >"$p/src/total.kt"
+printf 'fun total(xs: List<Price>): Price = xs.sum()\n' >"$p/src/total.kt"
 git -C "$p" add src/total.kt
 out=$(git -C "$p" commit -qm "Total" 2>&1) && ok || bad "pre-commit lets code through when the model finds nothing" "$out"
+printf "PRIVATE_TERMS=none\nCONTRACTS_MODEL='opus'\n" >"$p/.practices/config"
+: >"$args"
+FAKE_CLAUDE_ARGS=$args "$p/.practices/bin/check-contracts" src/total.kt >/dev/null 2>&1
+printf 'fun total(xs: List<Price>): Price = xs.total()\n' >"$p/src/total.kt"
+FAKE_CLAUDE_ARGS=$args "$p/.practices/bin/check-contracts" src/total.kt >/dev/null 2>&1
+grep -q -- '--model opus' "$args" && ok || bad "a project's own model is asked, also by hand" "$(cat "$args")"
 
 # --- check-asked: a turn's last message may not ask the person in prose
 p=$(project)

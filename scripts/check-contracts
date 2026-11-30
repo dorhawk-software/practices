@@ -21,11 +21,11 @@
 #
 # The verdicts are cached by content in the git directory: the same file
 # with the same contracts is asked once. The model is CONTRACTS_MODEL
-# (empty: the CLI's default), CONTRACTS_JOBS files at a time, each within
+# (Sonnet; empty: the CLI's own default), CONTRACTS_JOBS files at a time, each within
 # CONTRACTS_TIMEOUT seconds. It fails closed: no CLI, a timeout or an
-# answer that isn't the findings fails the check, never passes it. On
-# GitHub Actions, outside a git hook, it runs only the first layer (CI has
-# no model); pre-commit and claude-hook always run both.
+# answer that isn't the findings fails the check, never passes it. The
+# model is asked in pre-commit and by hand. In claude-hook (and the lint it
+# runs), and on GitHub Actions outside pre-commit, only the first layer runs.
 # The baseline holds each known guard by its line: a guard that isn't
 # there fails, a line its file no longer has must go, and a guard the
 # model misses stays known.
@@ -59,9 +59,11 @@ if ! command -v python3 >/dev/null; then
     exit 2
 fi
 only=
-if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${PRACTICES_HOOK:-}" != 1 ]; then
+if [ "${PRACTICES_COMMIT:-}" != 1 ] && { [ "${GITHUB_ACTIONS:-}" = true ] || [ "${PRACTICES_HOOK:-}" = 1 ]; }; then
     only=--settings-only
-    echo "check-contracts: on CI, only the languages' own rules; the model reads the contracts in pre-commit and claude-hook."
+    where='in claude-hook'
+    [ "${GITHUB_ACTIONS:-}" = true ] && where='on CI'
+    echo "check-contracts: $where, only the languages' own rules; the model reads the contracts in pre-commit."
 fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

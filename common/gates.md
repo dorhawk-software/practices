@@ -185,6 +185,32 @@ found nothing to check is suspect: look at the folder before believing it.
 **Check.** The gate's file count matches the repository's. `tests/run`
 plants a fault in an ignored board and an ignored page.
 
+## An exemption is a line, never a file
+
+**What.** A file that may break a rule in one way still answers for the
+rest of it. An exemption names what it allows: a kind of finding, or one
+line with its reason. Every gate that has exemptions counts them in its
+last line, and one nothing needs any more fails.
+
+**Why.** On 2026-11-30 a check for untyped code skipped the files on its
+boundary list whole, and left the rest of them to a reviewer. The agent that
+wrote the rule listed the two files with the most findings, 146 in all
+with two others, and reported zero. The owner found the first one by
+reading: "why was this not caught". A name pattern in the kit's own
+defaults (`*.generated.*`) hid 170 more.
+
+**Apply.**
+1. Say in the exemption what it allows, and let everything else through
+   to the check. A kind added later is checked until it is named.
+2. Give the gate no exclude a project can widen in silence. Code that isn't
+   the project's own is named where everyone looks (`.gitattributes`).
+3. Say a result with what it left out: "no findings, 28 raw values at the
+   boundary, 17 marked lines". A bare zero is not a result.
+4. A baseline grows only with a newer kit, never to let new code in.
+
+**Check.** For each exemption, plant one finding of every kind behind it:
+only the named kinds may stay quiet. `tests/run` does so for check-types.
+
 ## Adoption says what is off
 
 **What.** Installing the kit brings the rules and the skills. The gates
