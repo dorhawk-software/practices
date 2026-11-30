@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>corner-ok</title>
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#fff;color:#222;margin:24px}
+.block{width:320px;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;gap:2px;margin-bottom:16px}
+.row{background:#dfeeee;padding:12px 14px}
+.fold{background:#eeeeea;padding:12px 14px}
+.first{border-radius:8px 8px 0 0}
+.last{border-radius:0 0 8px 8px}
+.card{width:320px;background:#eeeeea;padding:12px 14px;border-radius:8px;margin-bottom:8px}
+.tip{width:320px;background:#222;color:#fff;padding:8px 14px;border-radius:8px;box-sizing:border-box}
+.field{width:320px;background:#eeeeea;padding:10px 14px;box-sizing:border-box;margin-bottom:2px}
+</style></head>
+<body>
+<div class="block"><div class="row">The block rounds and clips</div><div class="fold">Its pieces are square</div></div>
+<div style="width:320px;display:flex;flex-direction:column;gap:2px;margin-bottom:16px"><div class="row first">Each piece rounds its outer corners</div><div class="fold last">And is square where they meet</div></div>
+<div class="card">Two cards, 8 px apart, are two things</div><div class="card">Each keeps its corners</div>
+<div style="display:flex;gap:2px;margin-bottom:16px"><div class="card" style="width:40px;margin:0">Mo</div><div class="card" style="width:40px;margin:0">Tu</div></div>
+<div class="field">A field</div><div class="tip" data-allow="corner: a tooltip against its field, two separate things">Its tooltip</div>
+</body></html>

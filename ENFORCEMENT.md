@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 17 gate, 96 partial, 134 todo, 55 review
+Today: 17 gate, 97 partial, 134 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -349,6 +349,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Nothing runs past its surface | gate | check-ui contain and clip, at every width and theme (claude-hook, Stop, pre-commit) | - |
 | A joined line breaks between its parts | partial | check-views: in Swift (MOTION_FILES), a Text whose own string joins parts with " · " or " \| " beside an ordinary space and has no .lineLimit(1) or horizontal .fixedSize (a sum of Texts read to its end); practices-allow join with a reason (lint, claude-hook, Stop, pre-commit). check-ui join: on a board, a separator on a different line from the nearest character before or after it; data-allow join (claude-hook, Stop, pre-commit) | A string built elsewhere and shown with Text(name), a separator only a translation adds, Kotlin and Compose: review. |
 | Alike buttons stacked become one block | partial | check-views stack: in Swift, two Buttons with the same .buttonStyle, the second straight after the first (closing braces and #if blocks between), outside an HStack, Form, List or toolbar; check-ui stack: on a board, two buttons with a surface of the same look in one column, under 24 px apart with nothing drawn between, not in a run of three; practices-allow / data-allow stack (lint, claude-hook, Stop, pre-commit) | Buttons of two styles that still look alike, a pair split across views, a run of three alike, Kotlin and Compose: review. |
+| A block's pieces round only its outer corners | partial | check-ui corner: on a board, at every width, two painted boxes with the same span under 4 px apart, one square on the shared edge and the other rounded there by 3 px or more; data-allow corner (claude-hook, Stop, pre-commit) | Code isn't read (SwiftUI, GPUI, Compose): review and the screenshot comparison. |
 | A box has no stripe down one side | partial | check-views stripe: in Swift, an .overlay or .background aligned to one edge that draws a shape 2 to 6 pt thick along it; check-ui stripe: on a board, a box with its own ground and a border of 2 px or more on one side only, or an inset shadow that draws one; practices-allow / data-allow stripe (lint, claude-hook, Stop, pre-commit) | A stripe drawn as a sibling view in an HStack or as a gradient, Kotlin and Compose: review. |
 | A way back is a button you can see | partial | check-views back: in Swift (MOTION_FILES), a gesture reading startLocation.x < that calls a function no Button in the project calls, in lint, claude-hook, Stop and pre-commit | A sheet's drag down, VoiceOver's escape alone, Kotlin, Compose and the web aren't read; whether the button is easy to see is review. |
 | A button label stays on one line | gate | check-ui wrap: the text of a button, tab, radio, switch or menu item never runs onto a second line, unless it sits in a flex column inside the target (claude-hook, Stop, pre-commit) | - |

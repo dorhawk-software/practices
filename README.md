@@ -203,7 +203,9 @@ own extra checks in `.practices/lint.d/`.
 | `ui-type.mjs` | check-ui's type checks: each text drawn in the face it asks for, never a fallback (Chrome's own report of the fonts it used), and times and counts in tabular figures |
 | `ui-controls.mjs` | check-ui's control checks, at every width: two alike buttons one under the other with nothing between, a menu of more than 12 choices, and a box with a stripe down one side |
 | `ui-family.mjs` | check-ui's icon family check: an icon font's glyph, a drawing that names its stock set, and, on a board that declares its family (`data-family`), a glyph from anywhere else |
+| `ui-each.mjs` | check-ui's checks that run in the page at every width, called together: the join, corner and control checks |
 | `ui-join.mjs` | check-ui's join check, at every width: a separator joining parts on one line (" · ", " \| ") never ends or starts a line |
+| `ui-corner.mjs` | check-ui's corner check, at every width: a piece of a block is square where it meets the next piece, so the block has no notch in its side |
 | `ui-motion.mjs` | check-ui's motion check: busy controls, with reduced motion and again with motion allowed, loops that don't stop for reduced motion, and words scaled out of their shape |
 | `check-hooks` | `.claude/settings.json` still runs `claude-hook` before Bash, after edits and when a turn ends |
 | `disk-guard` | cargo's build disk keeps a free-space floor |

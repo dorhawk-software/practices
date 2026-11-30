@@ -496,6 +496,41 @@ between, not part of a run of three. Marked `practices-allow stack:` or
 `data-allow="stack: …"` with a reason. Whether three alike rows are a
 list or a muddle is review.
 
+## A block's pieces round only its outer corners
+
+**What.** Two surfaces that touch along a whole edge are pieces of one
+block. Each piece is square where it meets the next. Only the block's
+outer corners are round. A rounded corner on a shared edge leaves a notch
+in the block's side.
+
+**Why.** On 30 Nov 2026 a desktop app's "New tunnel" board showed the
+chosen protocol's row with a fold under it, 2 px apart. The row was
+square. The fold kept its own 8 px radius on all four corners. The owner:
+"the Choose the protocol itself has a rounded edge which does not connect
+to the OpenVPN above, this is a design problem, i dont know how this
+slipped the automated checks and audit". The fold was one component drawn
+two ways: alone, and as a block's last row. `check-ui` measured contrast,
+gaps and sizes, and nothing looked at where two surfaces meet.
+
+**Apply.**
+1. Let the block round and clip: `border-radius` and `overflow: hidden`
+   on the parent, `border-radius: 0` on every piece.
+2. Or let each piece round only its free corners: the first at the top,
+   the last at the bottom.
+3. A component used both alone and inside a block takes its radius from
+   where it sits, never a fixed one.
+4. Two separate things sit 8 px apart or more, each with its own corners.
+5. In GPUI, where a parent's clip is square, the first and last piece
+   round the block's corners themselves (rust/gpui.md, "Rounded corners
+   don't clip").
+
+**Check.** `check-ui` (corner) measures boards at every width: two
+painted boxes with the same span, under 4 px apart, one square on the
+edge they share and the other rounded there by 3 px or more. Two tiles
+both rounded where they meet (a grid of day cells) aren't read. Marked `data-allow="corner: …"` with a
+reason, for two separate things that only happen to touch. Code (SwiftUI,
+GPUI, Compose) isn't read: review, and the screenshot comparison.
+
 ## A box has no stripe down one side
 
 **What.** A box never wears a thick stripe down one edge, the accent of a

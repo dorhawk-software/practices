@@ -3,6 +3,17 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Fixed
+
+- **A block's pieces round only its outer corners** (`ui/visual-craft.md`).
+  `check-ui` (corner) finds a surface rounded where it meets a square one
+  with the same span, under 4 px away: a notch in the block's side. A
+  board drew a fold with its own radius under a square row, and every
+  check passed. A board with such a notch fails after this update: square
+  the shared edge, or mark it `data-allow="corner: …"` with a reason.
+
 ## 1.23.0 (2026-11-29)
 
 ### New
