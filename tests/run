@@ -525,6 +525,38 @@ out=$("$shots" "$work/shots/same/fresh" "$work/shots/same/live" 2>&1)
 [ $? = 2 ] && grep -q 'shoot every screen both ways' <<<"$out" && ok ||
     bad "check-shots fails when a screen was shot only one way" "$out"
 
+# --- check-bands: a row is as tall as what it holds (ui/visual-craft.md)
+p=$(project)
+node "$here/tests/shots/make.mjs" "$work/shots"
+bands="$p/.practices/bin/check-bands"
+expect 0 "check-bands passes close rows, a fade, a card's sides and the margins around them" "$bands" "$work/shots/bands/compact"
+out=$("$bands" "$work/shots/bands/stretched" 2>&1)
+[ $? = 1 ] && case $out in *'[bands] 1 finding.'*'A row is as tall as what it holds'*'Rows: 60 pt empty from 80.'*) true ;; *) false ;; esac && ok ||
+    bad "check-bands finds a stretched row and says where" "$out"
+out=$("$bands" "$work/shots/bands/padded/Sheet.png" 2>&1)
+[ $? = 1 ] && case $out in *'Sheet: 100 pt empty from 120.'*) true ;; *) false ;; esac && ok ||
+    bad "check-bands finds the gap above a padded sheet's button" "$out"
+expect 0 "check-bands takes a higher limit" "$bands" --max 120 "$work/shots/bands/padded"
+out=$("$bands" --scale 2 "$work/shots/bands/padded" 2>&1)
+[ $? = 1 ] && case $out in *'50 pt empty from 60'*) true ;; *) false ;; esac && ok || bad "check-bands measures in points, by its scale" "$out"
+printf '# screens meant to be emptier\nSheet | a story page, one line of words\nElsewhere | shot by another run\n' >"$work/bands-allow"
+expect 0 "check-bands passes a listed screen, and keeps one this run didn't shoot" "$bands" --allow "$work/bands-allow" "$work/shots/bands/padded"
+printf 'Rows | a story page, one line of words\n' >"$work/bands-allow"
+out=$("$bands" --allow "$work/bands-allow" "$work/shots/bands/compact" 2>&1)
+[ $? = 1 ] && case $out in *'Rows: listed in'*'delete its line'*) true ;; *) false ;; esac && ok ||
+    bad "check-bands asks for a listed screen's line to go once it is compact" "$out"
+printf 'Sheet | because\n' >"$work/bands-allow"
+out=$("$bands" --allow "$work/bands-allow" "$work/shots/bands/padded" 2>&1)
+[ $? = 2 ] && case $out in *'needs its reason'*) true ;; *) false ;; esac && ok || bad "check-bands refuses an exception without its reason" "$out"
+mkdir -p "$work/shots/bands/none"
+out=$("$bands" "$work/shots/bands/none" 2>&1)
+[ $? = 2 ] && case $out in *'nothing was measured'*) true ;; *) false ;; esac && ok || bad "check-bands fails with no pictures" "$out"
+printf 'not a picture' >"$work/shots/bands/none/Broken.png"
+out=$("$bands" "$work/shots/bands/none" 2>&1)
+[ $? = 2 ] && case $out in *"can't be read"*) true ;; *) false ;; esac && ok || bad "check-bands fails on a picture it can't read" "$out"
+out=$("$bands" --max 2>&1)
+[ $? = 2 ] && case $out in *'--max takes a number above 0'*) true ;; *) false ;; esac && ok || bad "check-bands refuses --max without a number" "$out"
+
 # --- check-ui: each check catches its planted fault, and only clean boards pass
 # (common/gates.md, "Prove the gate can fail"). Needs Node and Chrome: on a
 # machine without them these fail, as the gate itself does.
@@ -1112,6 +1144,46 @@ printf '{' >"$p/App/Localizable.xcstrings"
 "$p/.practices/bin/check-views" >/dev/null 2>&1
 [ $? = 2 ] && ok || bad "check-views fails on a String Catalog it can't read"
 rm "$p/App/Load.swift" "$p/App/Localizable.xcstrings"
+# A row is as tall as what it holds: a Screen Time token's label whose height nothing fixes.
+cat >"$p/App/Names.swift" <<'SWIFT'
+struct LooseName: View {
+    var body: some View {
+        switch item {
+        case .app(let token): Label(token).labelStyle(.titleOnly)
+        case .web(let webToken): Label(webToken)
+        }
+    }
+}
+struct FixedName: View {
+    var body: some View {
+        Group {
+            switch item {
+            case .app(let token): Label(token).labelStyle(.titleOnly)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+struct WideName: View {
+    var body: some View {
+        Label(app.token).fixedSize(horizontal: true, vertical: false)
+    }
+}
+struct Icon: View {
+    var body: some View {
+        Label(token).labelStyle(.iconOnly).frame(width: 30, height: 30)
+        Label("Share", systemImage: "square.and.arrow.up")
+        // practices-allow stretch: the name fills its card
+        Label(token)
+    }
+}
+SWIFT
+out=$("$p/.practices/bin/check-views" App/Names.swift 2>&1)
+for want in '[stretch] 3 findings. Rule: A row is as tall as what it holds' 'Names.swift:4 Label(token) draws' \
+    'Names.swift:5 Label(webToken) draws' 'Names.swift:21 Label(app.token) draws'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
+done
+rm "$p/App/Names.swift"
 # The gate runs where the others do: after an edit, before a commit, in lint.
 "$p/.practices/bin/install-hooks" >/dev/null
 rm "$p/App/Board.swift" "$p/App/Focus.swift" "$p/App/Time.swift" "$p/App/Warning.swift"
@@ -1304,6 +1376,10 @@ printf 'import XCTest\n\nfinal class OfflineTests: XCTestCase {\n    func testTo
 uitest '"-AppleLanguages", "(en)", "-AppleLocale", "en_US"' 'try app.performAccessibilityAudit()'
 # shellcheck disable=SC2016 # the script's own variable
 printf '#!/bin/sh\nxcrun simctl ui "$SIM" content_size extra-extra-large\nxcodebuild test -scheme Acme -destination "platform=iOS Simulator,name=iPhone SE (3rd generation)"\n' >"$p/scripts/ui-tests.sh"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+[ $? = 1 ] && case $out in *'[ui-tests] 1 finding'*'nothing measures the pictures'*'check-bands DIR'*) true ;; *) false ;; esac && ok ||
+    bad "check-ui-tests finds an audited app whose pictures nothing measures" "$out"
+printf '.practices/bin/check-bands build/shots\n' >"$p/scripts/shots.sh"
 expect 0 "check-ui-tests passes tests in a pinned language, audited, offline, on an iPhone SE at a large size" "$p/.practices/bin/check-ui-tests"
 mv "$p/UITests/OfflineTests.swift" "$work/OfflineTests.swift"
 out=$("$p/.practices/bin/check-ui-tests" 2>&1)

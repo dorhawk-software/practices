@@ -3,6 +3,18 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **A row is as tall as what it holds** (`ui/visual-craft.md`). Spare
+  height goes into no row, card or gap, and a demo's stand-in stretches
+  the way the real view does. `check-bands` measures the pictures an
+  app's UI tests keep for empty bands, and `check-views` (stretch) finds
+  a Screen Time app name whose height nothing fixes. An app whose UI
+  tests run the accessibility audit fails `check-ui-tests` after this
+  update, until a script runs `check-bands`.
+
 ## 1.24.3 (2026-12-01)
 
 ### New

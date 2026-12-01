@@ -436,6 +436,13 @@ rows are this list's source; the most valuable first.
     Chrome and app shots, each kept under a key of what it is made of,
     `--only` for iterating, each phase timed (common/gates.md,
     ui/design-before-build.md). Until then it lives in that project.
+  - [x] A row is as tall as what it holds: `check-bands` on the pictures,
+    `check-views` (stretch) on Screen Time names (Unreleased).
+  - [ ] check-bands runs on design boards too, on check-ui's own
+    screenshots (Compact, not breathy).
+  - [ ] check-ui-tests reads states chosen by a value after a switch
+    (`-AcmeMoment stepped`): on 30 Nov 2026 four of one app's five values
+    were never audited, and the gate saw only the switch.
   - [ ] check-shots takes a dither tolerance (`--dither 2`), so it can
     serve as a screenshot gate's switch guard (ui/design-before-build.md,
     "A screenshot gate launches the app once").

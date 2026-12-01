@@ -1,6 +1,9 @@
 # Written by bench, a line per check; never by hand.
 # check	hash	date	files	first_s	again_s	calls	calls_again	turns	turn_tokens	tokens	why	seal
+scripts/check-bands	8ddf5d37537f1354	2026-12-01	854	0.1	0.1	0	0	0	0	0	-	75d1fb59
 scripts/check-contracts	fc1dfd8f5e1c5282	2026-12-01	329	23.8	0.2	1	0	9	5945	56002	-	7b8284ae
 scripts/check-cost	fe1bd47e6a54c2f3	2026-11-30	1039	0.1	0.1	0	0	0	0	0	-	6d9c452e
 scripts/check-page	122a67dea45b3a17	2026-12-01	1039	0.9	0.7	0	0	0	0	0	-	30c540da
 scripts/check-ui	c7a316d59302ce0f	2026-12-01	1039	37.2	37.1	0	0	0	0	0	-	5c5677b4
+scripts/check-ui-tests	35cabd707732dd24	2026-12-01	854	0.8	0.8	0	0	0	0	0	-	ed83ef5d
+scripts/check-views	9001329116527326	2026-12-01	854	0.4	0.4	0	0	0	0	0	-	ca596aa9

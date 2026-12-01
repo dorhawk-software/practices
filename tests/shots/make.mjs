@@ -6,6 +6,10 @@
 //   edge/        a page whose glow runs under the status bar, and its placeholder cut off above row 12
 //                (below row 40 they differ anyway: the content isn't drawn yet)
 //   edge-fixed/  the same placeholder with the glow reaching the top
+// And check-bands' screens, 120×320 at one pixel per point, on a ground that fades and a card with straight sides:
+//   bands/compact    three rows 20 pt apart, under margins of 60 above and 140 below
+//   bands/stretched  two rows 60 pt apart inside the card
+//   bands/padded     a button 100 pt under the last row
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,3 +39,11 @@ write("edge/fresh", "today.png", png(120, 90, glow));
 write("edge/live", "today.png", png(120, 90, (x, y) => (y < 12 ? [20, 20, 20] : content(x, y))));
 write("edge-fixed/fresh", "today.png", png(120, 90, glow));
 write("edge-fixed/live", "today.png", png(120, 90, content));
+const lines = (...tops) => (x, y) => {
+  if (x === 4 || x === 115) return [90, 94, 100]; // the card's sides: the same on every row
+  if (x > 12 && x < 100 && tops.some((t) => y >= t && y < t + 20) && (x * 7 + y * 3) % 5 < 2) return [240, 240, 240];
+  return [12 + Math.floor(y / 40), 14, 17]; // a glow's slow fade
+};
+write("bands/compact", "Rows.png", png(120, 320, lines(60, 100, 140)));
+write("bands/stretched", "Rows.png", png(120, 320, lines(60, 140)));
+write("bands/padded", "Sheet.png", png(120, 320, lines(60, 100, 220)));
