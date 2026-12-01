@@ -18,7 +18,7 @@
 #   when an Xcode project, entitlements, Swift or a test script changed:
 #   check-xcode and check-ui-tests;
 #   when any file changed or was added: check-english on its names and path;
-#   when code changed (SIMPLE_EXCLUDE left out): check-simple and check-types;
+#   when code changed (SIMPLE_EXCLUDE left out): check-simple and check-types, and check-unused before the turn ends;
 #   when a script changed: check-scratch;
 #   when a page with JSON-LD, a robots.txt or an llms.txt changed: check-site;
 # - after `xcodebuild archive` or `-exportArchive`: check-ios-artefact on
@@ -199,7 +199,10 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
         g=$?
         gate contracts simple_files check-contracts
         c=$?
-        [ $g = 0 ] && [ $c = 0 ]
+        # Only here: while the agent edits, a function is often written before its caller.
+        gate unused unused_files check-unused
+        u=$?
+        [ $g = 0 ] && [ $c = 0 ] && [ $u = 0 ]
     } 2>&1)
     gated=$?
     # The questionnaire gate: the turn's last message may not ask the person in

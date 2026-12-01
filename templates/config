@@ -133,6 +133,11 @@
 #TYPES_BASELINE='.practices/types-baseline'
 #TYPES_OFF=''
 
+# check-unused: what Kotlin and Swift declare and nobody calls
+# (common/simple-code.md), and its ratchet (check-unused --write-baseline).
+#UNUSED_BASELINE='.practices/unused-baseline'
+#UNUSED_OFF=''
+
 # check-cost: the project's own checks (CHECK_FILES) are benchmarked before
 # they ship (common/gates.md). Where bench writes what each costs:
 #COSTS=.practices/costs

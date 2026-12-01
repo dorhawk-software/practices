@@ -7,7 +7,7 @@
 # (check-motion); its views keep the craft rules check-views reads; an Xcode project's targets and UI
 # tests hold (check-xcode, check-ui-tests); its names, paths and keys
 # are English (check-english); its code is simple, its types say what
-# they hold, and it trusts its contracts (check-simple, check-types,
+# they hold, nothing in it is dead, and it trusts its contracts (check-simple, check-types, check-unused,
 # check-contracts); its scripts remove what they write (check-scratch); its website serves its facts as text
 # (check-site); the Claude Code hooks stay wired (check-hooks); when Rust files are
 # committed, the lint gate and the coverage floors; when JavaScript or
@@ -140,6 +140,9 @@ if [ -n "$typed" ] && [ -n "$staged_as_named" ]; then
     typed=$(printf '%s\n' "$staged_as_named" | grep -Fx -f <(printf '%s\n' "$typed") || true)
     if [ -n "$typed" ]; then
         printf '%s\n' "$typed" | tr '\n' '\0' | xargs -0 "$bin/check-types" || exit 1
+    fi
+    if printf '%s\n' "$typed" | grep -qE '\.(kts?|swift)$'; then
+        "$bin/check-unused" || exit 1
     fi
 fi
 # The agent's gates stay wired: claude-hook runs after edits and before an

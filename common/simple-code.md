@@ -6,10 +6,10 @@ one job and takes only what it needs. Both apply to main code and to
 tests alike. The owner, 2026-11-28: "KISS still does not mean a
 spaghetti code, that is where SOLID comes into play."
 
-Two checks hold it: `check-simple` measures each function, and
+Three checks hold it: `check-simple` measures each function,
 `check-contracts` reads each file against the contracts of what it
-calls. Both run in pre-commit and in claude-hook, so an agent can't skip
-them.
+calls, and `check-unused` finds what nobody calls. They run in pre-commit
+and in claude-hook, so an agent can't skip them.
 
 ## Trust the contract
 
@@ -180,6 +180,44 @@ ceilings are settings (`SIMPLE_CCN`, `SIMPLE_NESTING`, `SIMPLE_LINES`,
 `SIMPLE_PARAMS`). It runs in lint, in claude-hook after each edit and
 before the turn ends, and in pre-commit on the staged code. Generated
 code is left out with `SIMPLE_EXCLUDE`.
+
+## What nobody calls is deleted
+
+**What.** A function, property or type that no main code uses is deleted,
+with its tests. What only its tests call is dead too. Git keeps it.
+
+**Why.** The owner, 2026-12-01, on Scops: "i noticed some dead code, which
+is not being called, at least according to intellij". Both names asked
+about were in use: Swift called them, and IntelliJ doesn't see Swift's
+calls to a Kotlin Multiplatform core. So its grey names were ignored, and
+three really dead ones lay among them. One had lost its caller that
+morning, in a commit every gate passed. Rust has the compiler and cargo
+machete for this ([rust/lints.md](../rust/lints.md)); Kotlin called from
+Swift had nothing.
+
+**Apply.**
+1. A change that removes the last call removes the declaration, in the
+   same commit.
+2. An IDE's grey name in a shared core is checked against the other
+   language's code before anything is said about it.
+3. What a framework, the system or another project calls, and no file
+   here says so, is marked on its line or one of the three above, with
+   three words or more:
+   `// practices-allow unused: the reference's port, called by the golden tests`.
+4. Generated code is marked `linguist-generated` in `.gitattributes`.
+5. A project with dead code records it once (`check-unused
+   --write-baseline`) and deletes it as it goes.
+6. A library, whose callers are elsewhere, sets `UNUSED_OFF` with that
+   reason.
+
+**Check.** `check-unused` reads every Kotlin and Swift file together, with
+the manifests, plists and build files that may name a declaration. It
+leaves out what something else calls: overrides, operators, annotated
+Kotlin, `@main` and `@objc`, Swift's own protocols and delegates. It runs
+in lint, in claude-hook before the turn ends (not after each edit: a
+function is often written before its caller) and in pre-commit. It reads
+names, so two declarations of one name hide each other; the reviewer
+still looks at what a change stops calling.
 
 ## Simple, not spaghetti
 

@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 108 partial, 134 todo, 55 review
+Today: 18 gate, 109 partial, 134 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -128,6 +128,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Take what you use | partial | check-simple: a parameter whose every use reads the same one member (a Java getter, a property elsewhere), in Java, Kotlin, Swift, JS/TS, Rust, Go and Python; the language's own values and overrides left out | Two members read from a big object pass; a protocol requirement Swift doesn't mark as override needs the marker. The reviewer judges the rest. |
 | Return early | partial | check-simple: a body whose last statement is an `if` holding most of it (5 lines or more), or that ends in `if … else return/throw` | An early-return shape in the middle of a body (a loop's wrapped body, `if … else continue`) isn't read yet. |
 | Functions stay under the ceilings | gate | check-simple, in lint, claude-hook after each edit and before the turn ends, and pre-commit: complexity (SIMPLE_CCN, 10), nesting (SIMPLE_NESTING, 3), lines of code (SIMPLE_LINES, 60), parameters (SIMPLE_PARAMS, 4) per function, in main code and tests; a ratchet (SIMPLE_BASELINE) | - |
+| What nobody calls is deleted | partial | check-unused, in lint, claude-hook before the turn ends, and pre-commit: each function, property and type that Kotlin and Swift declare and no main code names, the two read together; a ratchet (UNUSED_BASELINE) | It reads names: two declarations of one name hide each other, and so does a function that calls only itself. Enum entries, one-line constructor parameters and Java aren't read. |
 | Simple, not spaghetti | review | - | Whether a unit has one job, and whether a split decoupled it, takes a reader. |
 
 ### [common/typed-code.md](common/typed-code.md)

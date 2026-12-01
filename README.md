@@ -171,6 +171,8 @@ own extra checks in `.practices/lint.d/`.
 | `code_scan.py` | the functions in source code and what check-simple measures (Python through ast, the brace languages with comments and strings blanked); shared by the three audits |
 | `check-types` | strings, numbers, maps, lists and pairs where a type of the program's own belongs; Kotlin, Java, Swift, JavaScript, TypeScript, Rust |
 | `types-audit.py` | check-types' reading half (python3, no packages) |
+| `check-unused` | what Kotlin and Swift declare and no main code names, the two read together (Swift calls the Kotlin core, and no IDE sees it) |
+| `unused-audit.py` | check-unused's reading half (python3, no packages) |
 | `check-scratch` | scripts that leave temp folders, put big output on the internal disk, or start a Chrome that downloads |
 | `scratch-audit.py` | check-scratch's reading half (python3, no packages) |
 | `bench` | what a check costs: its time, and each model call, turn and token; writes the costs file |

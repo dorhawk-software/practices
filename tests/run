@@ -126,7 +126,8 @@ project() { # a fresh git project with the kit in it
     git -C "$p" config user.email t@example.com
     git -C "$p" config user.name t
     "$here/bin/install" "$p" >/dev/null
-    printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+    # The sections' snippets have no callers; check-unused's own takes the line out.
+    printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
     echo "$p"
 }
 lines() { local i; for ((i = 0; i < $1; i++)); do echo "// $i"; done; }
@@ -920,7 +921,7 @@ case $out in *Chart.swift* | *pickedDay*) bad "check-motion leaves alone what se
 echo "MOTION_SELECTION='picked\w*'" >>"$p/.practices/config"
 out=$("$p/.practices/bin/check-motion" "$p/App/Trend.swift" 2>&1)
 case $out in *'Trend.swift:15 withAnimation sets the selection "pickedDay"'*) ok ;; *) bad "MOTION_SELECTION adds the app's own names" "$out" ;; esac
-printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
 # The gate runs where the others do: after an edit, before a commit, in lint.
 "$p/.practices/bin/install-hooks" >/dev/null
 rm "$p/App/Trend.swift"
@@ -1221,7 +1222,7 @@ cp "$work/pbx" "$pbx"
 echo "DEVICE_FAMILY='1,2'" >>"$p/.practices/config"
 out=$("$p/.practices/bin/check-xcode" 2>&1)
 case $out in *'target Acme (Debug, Release) builds for 1 (iPhone), and the app is for 1,2 (iPhone, iPad)'*) ok ;; *) bad "check-xcode holds the targets to DEVICE_FAMILY" "$out" ;; esac
-printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
 sed '/C0000000000000000PROJ/,/name = / s/TARGETED_DEVICE_FAMILY = 1;//' "$work/pbx" >"$pbx"
 out=$("$p/.practices/bin/check-xcode" 2>&1)
 [ $? = 1 ] && case $out in *"doesn't say which devices the app is for"*) true ;; *) false ;; esac && ok ||
@@ -1237,7 +1238,7 @@ cp "$work/ents" "$p/Widget/Widget.entitlements"
 echo "ENTITLED_FRAMEWORKS='WidgetKit=com.example.widgets'" >>"$p/.practices/config"
 out=$("$p/.practices/bin/check-xcode" 2>&1)
 case $out in *'uses WidgetKit (Widget/Widget.swift)'*'lacks com.example.widgets'*) ok ;; *) bad "ENTITLED_FRAMEWORKS adds a framework and its entitlement" "$out" ;; esac
-printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
 # The gate runs after an edit, before a commit, in lint.
 "$p/.practices/bin/install-hooks" >/dev/null
 git -C "$p" add -A && git -C "$p" commit -qm "Acme" >/dev/null 2>&1 && ok || bad "pre-commit lets a clean Xcode project through"
@@ -2207,6 +2208,95 @@ out=$("$p/.practices/bin/lint" 2>&1)
 case $out in *"types failed"*) ok ;; *) bad "lint fails while a structure is a map" "$out" ;; esac
 git -C "$p" add src/read.kt
 out=$(git -C "$p" commit -qm "Read" 2>&1) && bad "pre-commit refuses code check-types fails" || case $out in *'[types]'*) ok ;; *) bad "pre-commit refuses it for its types" "$out" ;; esac
+
+# --- check-unused: what nobody calls is deleted (common/simple-code.md); Kotlin
+# and Swift read together, each left-out kind beside its planted twin
+unused_twins() { # unused_twins DIR: code where every name is used, or called by something else
+    printf 'PRIVATE_TERMS=none\n' >"$1/.practices/config"
+    mkdir -p "$1/core/src/commonMain" "$1/core/src/commonTest" "$1/ios/App" "$1/ios/AppTests"
+    cat >"$1/core/src/commonMain/Night.kt" <<'KT'
+class Night(val events: Events) {
+    fun awake(): Span = spans().last()
+    private fun spans(): Spans = events.spans
+    override fun toString(): String = "night"
+    operator fun plus(other: Night): Night = join(other)
+    @EventListener
+    fun onStart(event: Start) = note("${event.at} $named")
+    // practices-allow unused: the reference's port, called by the golden tests
+    fun closingKind(): Kind = kind(events)
+    val named = "Night"
+}
+KT
+    cat >"$1/core/src/commonTest/NightTest.kt" <<'KT'
+class NightTest {
+    fun kinds() = check(night.closingKind())
+}
+KT
+    cat >"$1/ios/App/App.swift" <<'SWIFT'
+@main
+struct TheApp: App {
+    @StateObject private var model = Model()
+    var body: some Scene { Page(span: model.night.awake()) }
+}
+SWIFT
+    cat >"$1/ios/App/Page.swift" <<'SWIFT'
+final class Model: NSObject, CLLocationManagerDelegate {
+    let night = Night()
+    func locationManager(_ manager: CLLocationManager, didUpdate places: [Place]) {}
+    @objc func pressed() {}
+}
+struct Page: View {
+    var span: Span
+    var body: some View { Text("\(span)") }
+}
+SWIFT
+    sed -i.bak 's/\\\\(/\\(/' "$1/ios/App/Page.swift" && rm "$1/ios/App/Page.swift.bak"
+}
+p=$(project)
+unused_twins "$p"
+expect 0 "check-unused passes what Swift calls in Kotlin, and what something else calls" "$p/.practices/bin/check-unused"
+printf 'class Old {\n    fun gone(): Span = first\n    // gone(), lastCall() in a comment call nothing\n    fun onlyTested(): Span = first\n}\nval first = Old()\n' >"$p/core/src/commonMain/Old.kt"
+printf 'class OldTest { fun old() = Old().onlyTested() }\n' >"$p/core/src/commonTest/OldTest.kt"
+printf 'struct Balanced: View {\n    var body: some View { Page(span: first) }\n}\nextension Page {\n    func lastCall() {}\n}\n' >"$p/ios/App/Balanced.swift"
+out=$("$p/.practices/bin/check-unused" 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *'[unused] 4 findings'*) true ;; *) false ;; esac && ok || bad "check-unused finds the four planted names, and only those (exit $st)" "$out"
+for want in 'Old.kt:2 gone: nothing uses it' 'Old.kt:4 onlyTested: only tests use it' 'Balanced.swift:1 Balanced: nothing uses it' 'Balanced.swift:5 lastCall: nothing uses it'; do
+    case $out in *"$want"*) ok ;; *) bad "check-unused finds $want" "$out" ;; esac
+done
+# Given one file it reads them all: the call deleted there left the dead code elsewhere.
+out=$("$p/.practices/bin/check-unused" ios/App/App.swift 2>&1)
+case $out in *'[unused] 4 findings'*) ok ;; *) bad "check-unused reads every file whatever it's given" "$out" ;; esac
+"$p/.practices/bin/check-unused" --write-baseline >/dev/null
+expect 0 "check-unused passes what the baseline holds" "$p/.practices/bin/check-unused"
+printf 'let kept = Balanced()\nlet twice = kept\n' >"$p/ios/App/Kept.swift"
+out=$("$p/.practices/bin/check-unused" 2>&1)
+case $out in *'ios/App/Balanced.swift Balanced: used again, or gone'*) ok ;; *) bad "a baseline line whose name is used again must go" "$out" ;; esac
+rm "$p/ios/App/Kept.swift" "$p/.practices/unused-baseline" "$p/ios/App/Balanced.swift" "$p/core/src/commonTest/OldTest.kt"
+printf '// practices-allow unused: later\nfun gone(): Span = first()\nfun first(): Span = span\n' >"$p/core/src/commonMain/Old.kt"
+out=$("$p/.practices/bin/check-unused" 2>&1)
+case $out in *'Old.kt:1 the marker for gone has no reason'*) ok ;; *) bad "a marker without its reason fails" "$out" ;; esac
+printf '<array><string>gone</string></array>\n' >"$p/ios/Info.plist"
+expect 0 "a name a plist holds is used" "$p/.practices/bin/check-unused"
+rm "$p/ios/Info.plist"
+printf 'PRIVATE_TERMS=none\nUNUSED_OFF=later\n' >"$p/.practices/config"
+expect 1 "UNUSED_OFF without its reason fails" "$p/.practices/bin/check-unused"
+printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a library, called by its apps"\n' >"$p/.practices/config"
+expect 0 "UNUSED_OFF with a reason turns it off" "$p/.practices/bin/check-unused"
+unused_ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":""},"stop_hook_active":false}' "$1" "$2"; }
+# It runs before the turn ends, in lint and in pre-commit; not after an edit, when the caller may still come.
+p=$(project)
+"$p/.practices/bin/install-hooks" >/dev/null
+unused_twins "$p"
+git -C "$p" add . && git -C "$p" commit -qm "Night" >/dev/null 2>&1 && ok || bad "pre-commit lets code in use through"
+printf 'fun gone(): Span = span\n' >"$p/core/src/commonMain/Gone.kt"
+out=$(unused_ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1) && ok || bad "claude-hook says nothing of dead code after an edit" "$out"
+out=$(unused_ev Stop '' | "$p/.practices/bin/claude-hook" 2>&1)
+[ $? = 2 ] && case $out in *'[unused]'*'Gone.kt:1 gone'*) true ;; *) false ;; esac && ok || bad "claude-hook hands dead code back before the turn ends" "$out"
+out=$("$p/.practices/bin/lint" 2>&1)
+case $out in *"dead code failed"*) ok ;; *) bad "lint fails while there is dead code" "$out" ;; esac
+git -C "$p" add .
+out=$(git -C "$p" commit -qm "Gone" 2>&1) && bad "pre-commit refuses dead code" || case $out in *'[unused]'*) ok ;; *) bad "pre-commit refuses it as dead code" "$out" ;; esac
 
 # --- What an exclude leaves out is counted (common/gates.md, "An exemption is a line, never a file")
 p=$(project)

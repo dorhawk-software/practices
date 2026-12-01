@@ -24,7 +24,7 @@
 # size (check-ui-tests); names, paths and keys in English
 # (check-english); functions under their ceilings, with early returns,
 # taking what they read (check-simple); types that say what they hold
-# (check-types); scripts that remove what they write (check-scratch); no guard a contract rules out
+# (check-types); nothing left that nobody calls (check-unused); scripts that remove what they write (check-scratch); no guard a contract rules out
 # (check-contracts); a website whose facts are in the text it serves
 # (check-site); the git hooks
 # installed (not in CI); then every executable file in
@@ -76,6 +76,7 @@ step "UI tests" "$PRACTICES_BIN/check-ui-tests"
 step "names in English" "$PRACTICES_BIN/check-english"
 step "simple code" "$PRACTICES_BIN/check-simple"
 step "types" "$PRACTICES_BIN/check-types"
+step "dead code" "$PRACTICES_BIN/check-unused"
 step "contracts" "$PRACTICES_BIN/check-contracts" --rules
 step "what checks cost" "$PRACTICES_BIN/check-cost"
 step "disk writes" "$PRACTICES_BIN/check-scratch"

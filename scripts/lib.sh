@@ -171,6 +171,11 @@ TYPES_OFF=''
 # are the shell, JavaScript and Python files git tracks; a reason that turns
 # it off.
 SCRATCH_OFF=''
+# The dead-code gate (check-unused, common/simple-code.md): the ratchet of
+# names nobody calls yet, and a reason, three words or more, to turn it off.
+UNUSED_BASELINE='.practices/unused-baseline'
+UNUSED_OFF=''
+
 # The contracts gate (check-contracts, common/simple-code.md): the model it
 # asks (empty: the claude CLI's own default), its time per call in seconds, how
 # many files it asks about at once, how many lines a call judges, the
@@ -355,6 +360,9 @@ types_files() {
         awk -F': linguist-' '{ split($2, v, ": "); if (!($1 in own)) order[++n] = $1; own[$1] += (v[2] == "set" || v[2] == "true") }
             END { for (i = 1; i <= n; i++) if (!own[order[i]]) print order[i] }'
 }
+
+# The code check-unused reads: types_files' Kotlin and Swift.
+unused_files() { types_files | grep -E '\.(kts?|swift)$' || true; }
 
 # The scripts check-scratch reads: the shell, JavaScript and Python files git
 # knows, by their ending or their first line, without the kit's own.

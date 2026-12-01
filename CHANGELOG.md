@@ -3,6 +3,17 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **What nobody calls is deleted** (`common/simple-code.md`).
+  `check-unused` finds each function, property and type that Kotlin and
+  Swift declare and no main code names, reading the two together: no IDE
+  sees Swift's calls to a Kotlin core. A name only the tests use is found
+  too. After this update a project with Kotlin or Swift runs
+  `check-unused --write-baseline` once, or fixes what it lists.
+
 ## 1.24.5 (2026-12-01)
 
 ### Fixed
