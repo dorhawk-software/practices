@@ -2459,6 +2459,15 @@ cmp -s "$p/.practices/costs" "$work/costs.good" && ok || bad "a refused benchmar
 sed 's/30502/502/' "$work/costs.good" >"$p/.practices/costs"
 wants "a number typed into the costs file fails" "is not a row as bench wrote it"
 cp "$work/costs.good" "$p/.practices/costs"
+# A data file the check reads isn't its code (a project's boards.json, 2026-12-01).
+# shellcheck disable=SC2016 # the check's own words, not an expansion here
+printf '#!/usr/bin/env bash\nwc -c "$(dirname "$0")/table.json"\n' >"$p/checks/reads"
+printf '[1]\n' >"$p/checks/table.json"
+chmod +x "$p/checks/reads"
+bench checks/reads >/dev/null
+out=$(cost) && ok || bad "a check that reads a data file passes after its benchmark" "$out"
+printf '[1, 2]\n' >"$p/checks/table.json"
+out=$(cost) && ok || bad "a changed data file asks for no new benchmark" "$out"
 # Slower than before, with the reason or without.
 git -C "$p" add -A && git -C "$p" commit -qm "Fast" --no-verify
 printf '#!/usr/bin/env bash\necho read\n' >"$p/checks/plain"

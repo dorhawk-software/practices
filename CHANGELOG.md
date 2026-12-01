@@ -3,6 +3,14 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Fixed
+
+- **A check that reads a data file passes after its benchmark.** `bench`
+  counted the file as the check's code and `check-cost` didn't, so the row
+  was out of date from the start.
+
 ## 1.25.0 (2026-12-01)
 
 ### New
