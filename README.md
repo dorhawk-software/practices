@@ -209,6 +209,8 @@ own extra checks in `.practices/lint.d/`.
 | `page-audit.mjs` | check-page's measuring half (Node, no packages; drives Chrome with ui-chrome.mjs) |
 | `ui-audit.mjs` | check-ui's measuring half (Node, no packages; drives Chrome over a pipe) |
 | `ui-chrome.mjs` | check-ui's Chrome: started headless, spoken to over a pipe, its first page opened or retried, each board loaded under the media features asked for |
+| `ui-serve.mjs` | check-ui's and check-page's server for `UI_ROOT`: on this machine only, and nothing outside that folder |
+| `ui-report.mjs` | check-ui's report: its findings grouped by rule, one line per fault with every render it showed in |
 | `ui-board.mjs` | check-ui's tables: each rule's doc and fix, a board's own width, whether it has dark rules |
 | `ui-pixels.mjs` | check-ui's pixels: Chrome's screenshots decoded, contrast measured on gradients and drawings |
 | `ui-mark.mjs` | check-ui's mark check: each `svg[data-mark]` drawn alone and large, measured from its pixels at the smallest size the board shows |

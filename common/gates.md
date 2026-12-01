@@ -224,6 +224,24 @@ found nothing to check is suspect: look at the folder before believing it.
 **Check.** The gate's file count matches the repository's. `tests/run`
 plants a fault in an ignored board and an ignored page.
 
+## A page is measured with its style
+
+A page whose stylesheet, script or font doesn't load isn't the page. It
+fails, and nothing else is said about it.
+
+**Why**: a website's product page linked `/app/app.css`. Opened as a file
+it had no style: 33 gap findings, all false, hiding the real ones
+([issue 1](https://github.com/dorhawk-software/practices/issues/1),
+2026-11-18).
+
+**How to apply**: link relatively, or set `UI_ROOT` to the folder the site
+is served from. A file the design tool supplies itself goes in
+`UI_SUPPLIED`, by name, after checking that the boards are complete
+without it: 217 boards of one project link such a script, and each draws
+whole without it.
+
+**How to check**: `check-ui` and `check-page`, the rule `missing`.
+
 ## An exemption is a line, never a file
 
 **What.** A file that may break a rule in one way still answers for the

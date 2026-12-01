@@ -541,7 +541,7 @@ for f in "$here"/tests/ui/*.html; do
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
-        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; esac
+        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; missing-*) rule=missing ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; esac
         # A here-string, not a pipe: under pipefail, grep -q leaving at the first match broke
         # printf's pipe and failed a passing case (1.6.5's pre-commit run on contain).
         [ $status = 1 ] && grep -q "^\[$rule\]" <<<"$out" && ok ||
@@ -549,6 +549,34 @@ for f in "$here"/tests/ui/*.html; do
     esac
     rm "$p/design/$name.html"
 done
+# A page that links its style from the site's root (issue 1): without UI_ROOT it isn't measured, with it, it is.
+mkdir -p "$p/site/app"
+sed 's|</head>|<link rel="stylesheet" href="/app/app.css"></head>|' "$here/tests/ui/clean.html" >"$p/site/app/index.html"
+printf 'body { --from: the-root; }\nh1 { position: relative; }\n' >"$p/site/app/app.css"
+printf "PRIVATE_TERMS=none\nUI_BOARDS='site/app/index.html'\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-ui" 2>&1)
+[ $? = 1 ] && case $out in *'[missing] 1 finding'*'UI_ROOT'*'/app/app.css'*'1 board, 1 render '*) true ;; *) false ;; esac && [ "$(grep -c '^\[' <<<"$out")" = 1 ] && ok ||
+    bad "check-ui says a page's style is missing, and nothing about a page it didn't see" "$out"
+printf "PRIVATE_TERMS=none\nUI_BOARDS='site/app/index.html'\nUI_ROOT=site\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-ui" 2>&1) && ok || bad "check-ui measures a page that links from UI_ROOT" "$out"
+printf 'button { position: absolute; top: 40px; left: 40px; }\n' >"$p/site/app/app.css"
+"$p/.practices/bin/check-ui" >/dev/null 2>&1 && bad "check-ui applies the style it served" || ok
+sed 's|</head>|<script src="/app/out.js"></script></head>|' "$here/tests/ui/clean.html" >"$p/site/app/index.html"
+echo '// outside' >"$p/outside.js"
+ln -s ../../outside.js "$p/site/app/out.js"
+out=$("$p/.practices/bin/check-ui" 2>&1)
+[ $? = 1 ] && case $out in *'[missing]'*) true ;; *) false ;; esac && ok || bad "check-ui serves nothing outside UI_ROOT" "$out"
+printf "PRIVATE_TERMS=none\nUI_BOARDS='site/app/index.html'\nUI_ROOT=nowhere\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-ui" 2>&1)
+[ $? = 2 ] && case $out in *'UI_ROOT is "nowhere"'*) true ;; *) false ;; esac && ok || bad "check-ui refuses a UI_ROOT that is no folder" "$out"
+sed 's|</head>|<script src="support.js"></script></head>|' "$here/tests/ui/clean.html" >"$p/site/app/index.html"
+printf "PRIVATE_TERMS=none\nUI_BOARDS='site/app/index.html'\nUI_SUPPLIED='support.js'\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-ui" 2>&1) && case $out in *'Left out: support.js on 1 board '*) true ;; *) false ;; esac && ok || bad "check-ui passes a file the design tool supplies, and counts its boards" "$out"
+sed 's|</head>|<script src="support.js"></script><script src="other.js"></script></head>|' "$here/tests/ui/clean.html" >"$p/site/app/index.html"
+out=$("$p/.practices/bin/check-ui" 2>&1)
+[ $? = 1 ] && case $out in *'other.js'*) true ;; *) false ;; esac && ! grep -q 'script .*support.js' <<<"$out" && ok || bad "UI_SUPPLIED covers the named file only" "$out"
+rm -rf "$p/site"
+printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
 cp "$here/tests/ui/contain.html" "$p/design/board.html"
 out=$("$p/.practices/bin/check-ui" 2>&1)
 case $out in *'"Choose a Folder…" runs'*'past the right of div.card'*) ok ;; *) bad "check-ui finds the boards by UI_BOARDS and names the element and the edge" "$out" ;; esac

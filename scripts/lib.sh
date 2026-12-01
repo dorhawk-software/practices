@@ -61,6 +61,10 @@ NPM_TEST='test'
 # found in the usual places).
 UI_BOARDS=':(glob)design/**/*.html'
 UI_WIDTHS='1100 1440'
+# The folder a site is served from, when its pages link from the root ("/app/app.css"); empty: boards open as files.
+UI_ROOT=''
+# Files the design tool supplies when it shows a board, by name ("support.js"): not missing when they don't load here.
+UI_SUPPLIED=''
 UI_THEMES='light dark'
 UI_TARGETS='button, a[href], [role=button], input, select, textarea, summary'
 UI_STATES='focus hover active pressed'

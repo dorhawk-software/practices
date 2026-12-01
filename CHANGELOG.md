@@ -3,6 +3,26 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **`UI_ROOT`**: the folder a site is served from. A page that links from
+  the root (`/app/app.css`) is measured as it is served, by a server on
+  this machine only.
+- **`UI_SUPPLIED`**: the files a design tool supplies to its boards, by
+  name. They aren't missing, and the run says on how many boards they
+  were left out.
+
+### Fixed
+
+- `check-ui` and `check-page` fail a page whose stylesheet, script or font
+  doesn't load, and report nothing else about it. They measured it
+  unstyled, and the findings looked real
+  ([issue 1](https://github.com/dorhawk-software/practices/issues/1)).
+  A board that links a file only its design tool has now needs
+  `UI_SUPPLIED`.
+
 ## 1.24.2 (2026-11-30)
 
 ### New

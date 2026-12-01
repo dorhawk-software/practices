@@ -69,10 +69,12 @@ export function startChrome(path, die) {
 
   // Load url in the page (sessionId) under the media features given ({ "prefers-color-scheme": "dark" }),
   // every animation held still so each run measures the same frame, and wait for its fonts. name: for errors.
+  // Returns the stylesheets, scripts and fonts that didn't load: a page without them isn't the page.
   async function load(sessionId, url, media, name) {
     const s = (m, p) => send(m, p, sessionId);
     await s("Emulation.setEmulatedMedia", { features: Object.entries(media).map(([n, value]) => ({ name: n, value })) });
     await s("Animation.setPlaybackRate", { playbackRate: 0 });
+    await s("Network.enable");
     events.length = 0;
     await s("Page.navigate", { url });
     const t0 = Date.now();
@@ -81,7 +83,33 @@ export function startChrome(path, die) {
       await sleep(25);
     }
     await s("Runtime.evaluate", { expression: "document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))", awaitPromise: true });
+    return unloaded(events.filter((e) => e.sessionId === sessionId));
   }
 
   return { send, events, sleep, openPage, load, cleanup };
 }
+
+const NEEDED = new Set(["Stylesheet", "Script", "Font"]);
+
+// What a page asked for and didn't get, once each: { url, type, why }.
+function unloaded(events) {
+  const urls = new Map(), out = new Map();
+  for (const { method, params } of events) {
+    if (method === "Network.requestWillBeSent") urls.set(params.requestId, params.request.url);
+    if (!NEEDED.has(params.type)) continue;
+    const url = urls.get(params.requestId);
+    if (method === "Network.loadingFailed" && !params.canceled) out.set(url, { url, type: params.type, why: params.errorText });
+    if (method === "Network.responseReceived" && params.response.status >= 400) out.set(url, { url, type: params.type, why: `status ${params.response.status}` });
+  }
+  return [...out.values()];
+}
+
+// Without the files the design tool supplies when it shows a board (UI_SUPPLIED: their names), and whether one was left out.
+export function unsupplied(missing, names) {
+  const supplied = new Set(names.split(/\s+/).filter(Boolean));
+  const kept = missing.filter((m) => !supplied.has(decodeURI(m.url.split(/[?#]/)[0]).split("/").pop()));
+  return { missing: kept, left: kept.length < missing.length };
+}
+
+// One line for a thing that didn't load.
+export const missingText = ({ url, type, why }) => `the ${type.toLowerCase()} ${decodeURI(url)} didn't load (${why}).`;

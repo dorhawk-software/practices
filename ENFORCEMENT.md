@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 17 gate, 107 partial, 134 todo, 55 review
+Today: 18 gate, 107 partial, 134 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -159,6 +159,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A new check is broken once, then trusted | partial | check-proven, run by check-commit-msg (the commit-msg hook): a commit that adds or changes a file in CHECK_FILES carries a Proven: line of three words or more; this repository's own commit-msg hook sets CHECK_FILES to the kit's scripts and hooks | Whether the break was really tried and failed on the check's own case is review. CI's pushed-commit check doesn't know a commit's files, so a commit made with --no-verify isn't asked. A lint for a stored mutation suite (a mutants list, a SHARD) was left out: once the kit's list was gone it would match only unrelated words. |
 | A rule is an error, or it's off with a reason | partial | rust/templates/Cargo-lints.toml makes all clippy lints and warnings deny | lint never verifies Cargo.toml has [workspace.lints] with warnings=deny and every crate `[lints] workspace = true` (install only prints it), so clippy warnings pass; no check for warn levels in eslint configs or reasons on #[allow]/eslint-disable. |
 | The gate visits every file | partial | check-ui and check-page read git-ignored boards and pages too; check-size and check-private walk git ls-files; clippy --all-targets and cargo fmt --all | No check that tsc/eslint's file list matches git ls-files for JS/TS; .rs files outside any module tree aren't seen by fmt/clippy; shell scripts in projects aren't linted at all. |
+| A page is measured with its style | gate | check-ui (pre-commit, claude-hook, lint) and check-page (lint), the rule `missing`: a stylesheet, script or font that didn't load fails the page, and nothing else is reported on it | - |
 | An exemption is a line, never a file | partial | check-types: boundary kinds, stale lines and markers, counts in its last line, no growing baseline; tests/run plants each kind behind the boundary; check-simple, check-english and check-site say how many files an exclude left out, and where | check-simple, check-english and check-site leave whole paths out and count them; check-size (SIZE_EXCLUDE) and the other checks' file lists don't count theirs. |
 | Adoption says what is off | gate | bin/install ends with each part that is off (claude-hook in .claude/settings.json, the git hooks) and how to turn it on; tests/run installs in each state | - |
 | A subset iterates; only the full run gates | review | - | Whether a claim, a merge or a push to the shared branch rested on a partial run is in the conversation; the project's own hooks run the full set. |
