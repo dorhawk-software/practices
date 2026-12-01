@@ -2524,6 +2524,27 @@ sed -i.bak 's/return 3/return 4/' "$p2/src/n.kt" && rm -f "$p2/src/n.kt.bak"
 expect 0 "a known guard the model misses stays known: nothing to lower" "$p2/.practices/bin/check-contracts" src/n.kt
 "$p2/.practices/bin/check-contracts" --write-baseline >/dev/null 2>&1
 grep -q "if (e\[k\] == null) return 0$" "$p2/.practices/contracts-baseline" && ok || bad "--write-baseline keeps a known guard the model misses"
+# Two alike guards in one function: a row each, as the check counts each.
+p3=$(project)
+mkdir -p "$p3/src"
+printf 'fun two(e: Map<String, Int?>): Int {\n    var n = 0\n    if (e["a"] == null) return 0\n    n += 1\n    if (e["a"] == null) return 0\n    return n\n}\n' >"$p3/src/two.kt"
+git -C "$p3" add -A
+guard() { printf '{"line":%s,"function":"two","guard":"a null","contract":"always there","fix":"read it"}' "$1"; }
+printf '{"type":"result","is_error":false,"structured_output":{"findings":[%s,%s]}}\n' "$(guard 3)" "$(guard 5)" >"$work/contracts-two.json"
+printf '{"type":"result","is_error":false,"structured_output":{"findings":[%s]}}\n' "$(guard 3)" >"$work/contracts-one.json"
+rows() { grep -c 'return 0$' "$p3/.practices/contracts-baseline"; }
+FAKE_CLAUDE_ANSWER=$work/contracts-two.json "$p3/.practices/bin/check-contracts" --write-baseline >"$work/two.out" 2>&1
+[ "$(rows)" = 2 ] && grep -q '2 known guards' "$work/two.out" && ok || bad "--write-baseline holds each of two alike guards" "$(cat "$work/two.out" "$p3/.practices/contracts-baseline")"
+expect 0 "two alike guards, both written, pass" env FAKE_CLAUDE_ANSWER="$work/contracts-two.json" "$p3/.practices/bin/check-contracts" src/two.kt
+printf '// asks again\n' >>"$p3/src/two.kt"
+FAKE_CLAUDE_ANSWER=$work/contracts-one.json "$p3/.practices/bin/check-contracts" --write-baseline >/dev/null 2>&1
+[ "$(rows)" = 2 ] && ok || bad "--write-baseline keeps both when the model names one of them" "$(rows) rows"
+sed -i.bak 3d "$p3/src/two.kt" && rm -f "$p3/src/two.kt.bak"
+"$p3/.practices/bin/check-contracts" --write-baseline >/dev/null 2>&1
+[ "$(rows)" = 1 ] && ok || bad "--write-baseline drops the row of an alike guard that is gone" "$(rows) rows"
+printf 'fun open(e: Map<String, Int?>): Int {\n    if (e["a"] == null) return 0\n    return 1\n}\n' >>"$p3/src/two.kt"
+"$p3/.practices/bin/check-contracts" --write-baseline >/dev/null 2>&1
+[ "$(rows)" = 1 ] && ok || bad "--write-baseline adds no row for an alike line nobody named" "$(rows) rows"
 sed -i.bak '/e\[k\] == null/d' "$p2/src/n.kt" && rm -f "$p2/src/n.kt.bak"
 out=$("$p2/.practices/bin/check-contracts" src/n.kt 2>&1)
 [ $? = 1 ] && case $out in *'is gone: remove its line from the baseline'*) true ;; *) false ;; esac && ok || bad "a baseline line whose guard is gone must go" "$out"
