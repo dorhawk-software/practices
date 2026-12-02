@@ -305,26 +305,50 @@ were the same either way: none. `check-shots` compares a live switch
 with a fresh start the same way, without the tolerance
 ([mobile/devices.md](../mobile/devices.md#a-live-switch-draws-what-a-fresh-start-draws)).
 
-## A value the scale doesn't have is a question for the owner
+## Every spacing and radius is a step of the one scale
 
-**What.** An agreed board may use a spacing, size or radius the project's
-scale lacks. Then ask the owner: add the step to the scale, or move the
-board to the nearest step. Never put the value where the lint doesn't
-look.
+**What.** Every spacing, padding and radius comes from the project's
+scale. The scale is declared in one place: the front matter of
+`DESIGN.md`, its `spacing:` and `rounded:` maps. The code's tokens carry
+the same steps by name. A value the scale lacks is a question for the
+owner: add the step, or move to the nearest one. Never put the value
+where the check doesn't look.
 
-**Why.** Obálka's empty-inbox board spaced its envelope 56 and 34 from
-its neighbours; the scale has neither. The first build put both in a
-theme file, which the spacing lint skips. Another agreed board drew the
-same layout at 48 and 32: one layout, four numbers. Hidden values are
-how a scale stops being one.
+**Why.** On 2 Dec 2026 a designer the owner knows reviewed Shrike's App
+Store screenshots. Its `DESIGN.md` agreed radii of 4, 6 and 18 pt and
+five spacings. The Swift drew about 30 radii and 35 paddings. His point:
+a design system rests on a few scales that complement each other.
+Without them, nobody, an agent included, can judge one padding against
+another. The rule existed, said "the lint", and nothing read Swift.
+Earlier, Obálka's empty-inbox board spaced its envelope 56 and 34; the
+first build hid both in a theme file the spacing lint skipped. Hidden
+values are how a scale stops being one.
 
-**Apply.** List each off-scale value with its board and its nearest
-steps, and ask once. Record the answer where it lives: a new step in the
-theme and the design system, or the board moved on the canvas. The same
-layout on several boards gets one set of values.
+**Apply.**
+1. Declare the steps once, in `DESIGN.md`'s front matter:
+   `spacing: { row-inner: "10pt", board-inset: "14pt" }` (one per line).
+2. Give each step a name in code (`Spacing.boardInset`,
+   `var(--space-board-inset)`), and use the name.
+3. A board or a build needs a value the scale lacks: list it with its
+   nearest steps, and ask the owner once.
+4. Record the answer where it lives: a new step in `DESIGN.md` and the
+   tokens, or the board moved to the step.
+5. An object's own geometry (an icon drawn at 24 pt) isn't spacing: mark
+   it with its reason.
 
-**Check.** Every number in a lint-exempt folder is a named step, or an
-object's own geometry with its board named beside it.
+**Check.** `check-scale` reads Swift and CSS (`SCALE_FILES`) against the
+scale in `DESIGN.md` (`SCALE_FILE`). It flags a number written as a
+padding, a stack's spacing, an `EdgeInsets`, a corner radius or a
+project modifier's `radius:`. In CSS: padding, margin, gap and
+border-radius in px. A name passes; a name declared with a number
+(`static let cardPadding: CGFloat = 18`, `--space-card: 18px`) is read
+at its declaration. Zero and a pill's radius (999 or more) pass. It runs
+in lint, claude-hook after edits and at Stop, and pre-commit. A project
+with many findings holds them in a ratchet
+(`check-scale --write-baseline`, `.practices/scale-baseline`) that only
+falls. Marked `practices-allow scale: <the reason>`. A value computed
+at run time, Kotlin, Compose, GPUI, and JS style objects aren't read;
+boards aren't measured yet (ROADMAP.md).
 
 ## Review a proposal in its place, with fresh eyes
 

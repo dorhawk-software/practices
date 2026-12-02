@@ -1470,6 +1470,143 @@ out=$("$p/.practices/bin/check-views" 2>&1)
 printf 'struct Find: View {\n    var body: some View {\n        // practices-allow tap: the search field stays while its results are tapped\n        TextField("", text: $words)\n    }\n}\n' >"$p/App/Name.swift"
 expect 0 "check-views passes a marked field" "$p/.practices/bin/check-views"
 
+# --- check-views ring and end: no ground-coloured ring over a fill; a scroll's end space set once (ui/visual-craft.md)
+p=$(project)
+mkdir -p "$p/App"
+cat >"$p/App/Pact.swift" <<'SWIFT'
+struct Avatars: View {
+    var body: some View {
+        ScrollView {
+            Text("a")
+                .background(LinearGradient(colors: [.red, .blue], startPoint: .top, endPoint: .bottom), in: Circle())
+                .overlay(Circle().strokeBorder(Theme.cardGround, lineWidth: 2))
+            Text("b")
+                .padding(2)
+                .background(Theme.cardGround, in: Circle())
+            Text("c")
+                .background(Color.red, in: Circle())
+                .overlay(Circle().strokeBorder(Color.yellow, lineWidth: 1))
+            Text("d")
+                .padding(.bottom, 23)
+        }
+    }
+}
+SWIFT
+cat >"$p/App/Tab.swift" <<'SWIFT'
+struct Tab: View {
+    var body: some View {
+        ScrollView {
+            Text("x")
+                .padding(.bottom, Layout.tabEnd)
+        }
+        .contentMargins(.bottom, Layout.tabEnd)
+    }
+}
+SWIFT
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] || bad "check-views fails on a ring over a fill and a scroll's own end space" "$out"
+# shellcheck disable=SC2016 # the backticks are the finding's own words, not a command
+for want in "[ring] 1 finding. Rule: No background leaks at a ring's edge" 'App/Pact.swift:5 fills a circle and draws a ring of `Theme.cardGround`' \
+    '[end] 1 finding. Rule: Every scrolling screen ends the same distance above the tab bar' 'App/Pact.swift:14 ends its ScrollView with 23 pt'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
+done
+case $out in *Tab.swift* | *Pact.swift:9* | *Pact.swift:11*) bad "check-views passes a ring drawn under, a visible rim and a named end space" "$out" ;; *) ok ;; esac
+printf 'struct Sheet: View {\n    var body: some View {\n        ScrollView {\n            Text("x")\n                // practices-allow end: a sheet, not a tab, with its own close button\n                .padding(.bottom, 23)\n        }\n    }\n}\n' >"$p/App/Pact.swift"
+expect 0 "check-views passes a marked end space" "$p/.practices/bin/check-views"
+
+# --- check-scale: every spacing and radius is a step of the scale (ui/design-before-build.md); corners concentric (ui/visual-craft.md)
+p=$(project)
+mkdir -p "$p/App" "$p/web"
+expect 0 "check-scale with no Swift or CSS passes, saying so" "$p/.practices/bin/check-scale"
+cat >"$p/App/Card.swift" <<'SWIFT'
+enum Theme {
+    static let cellRadius: CGFloat = 28
+}
+struct Card: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            Text("a").padding(.horizontal, 12)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface(radius: Theme.cellRadius)
+    }
+}
+SWIFT
+out=$("$p/.practices/bin/check-scale" 2>&1)
+[ $? = 2 ] && case $out in *'no scale is declared'*'SCALE_OFF'*) true ;; *) false ;; esac && ok || bad "check-scale fails when numbers are written and no scale is declared" "$out"
+cat >"$p/DESIGN.md" <<'MD'
+---
+name: Acme
+rounded:
+  flap: "4pt"
+  chip: "6pt"
+  board: "18pt"
+spacing:
+  flap-gap: "3pt"
+  row-inner: "10pt"
+  board-inset: "14pt"
+  page: "24pt"
+---
+MD
+cat >"$p/App/Board.swift" <<'SWIFT'
+struct Board: View {
+    var body: some View {
+        Text("x")
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 4))
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: .black, radius: 8, y: 4)
+            .background(RadialGradient(colors: [], center: .center, startRadius: 0, endRadius: 240))
+        // practices-allow scale: the icon's own geometry, drawn at 24 pt
+        Icon().padding(7)
+        Text("y").padding(.horizontal, 10).padding(.vertical, 3).background(Color.red, in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+SWIFT
+cat >"$p/web/site.css" <<'CSS'
+/* padding: 13px in a comment counts for nothing */
+.card { padding: 14px 12px; border-radius: 18px; margin: 0 auto; gap: var(--space); }
+:root { --radius-card: 22px; --space-page: 24px; }
+CSS
+out=$("$p/.practices/bin/check-scale" 2>&1)
+[ $? = 1 ] || bad "check-scale fails on values off the scale" "$out"
+for want in "App/Card.swift:2 cellRadius 28 isn't a radius step of the scale. Fix: use 18 (board), by its token's name. Not there? Ask the owner" \
+    "App/Card.swift:7 padding 12 isn't a spacing step of the scale. Fix: use 10 (row-inner) or 14 (board-inset)" \
+    "App/Card.swift:11 corner 28 over padding 14 isn't concentric: it leaves 14 for the corner of what's inside, and the scale has no 14 radius. Fix: outer = inner + padding (4 + 14 = 18" \
+    "App/Board.swift:12 padding 10 at the sides and 3 at the top and bottom under a 6 corner" \
+    "web/site.css:2 padding 12 isn't a spacing step" "web/site.css:3 --radius-card 22 isn't a radius step" \
+    "The scale (DESIGN.md): spacing 3, 10, 14, 24; radius 4, 6, 18." "check-scale: 3 files: 6 findings."; do
+    case $out in *"$want"*) ok ;; *) bad "check-scale finds $want" "$out" ;; esac
+done
+case $out in *Board.swift:[0-9]\ [!p]* | *Board.swift:11* | *site.css:1* | *'--space-page'*) bad "check-scale passes concentric corners, a shadow's and a gradient's radius, a marked line and the scale's own steps" "$out" ;; *) ok ;; esac
+"$p/.practices/bin/check-scale" --write-baseline >/dev/null 2>&1
+grep -qx 'App/Card.swift 3' "$p/.practices/scale-baseline" && ok || bad "--write-baseline counts each file's findings" "$(cat "$p/.practices/scale-baseline")"
+expect 0 "check-scale passes what the baseline holds" "$p/.practices/bin/check-scale"
+printf '.card { padding: 14px 12px; border-radius: 18px; }\n:root { --radius-card: 22px; }\n.more { gap: 5px; }\n' >"$p/web/site.css"
+out=$("$p/.practices/bin/check-scale" 2>&1)
+[ $? = 1 ] && case $out in *'web/site.css: 3 findings, more than the 2'*) true ;; *) false ;; esac && ok || bad "check-scale fails a file whose findings rise past its baseline" "$out"
+printf '.card { padding: 14px; border-radius: 18px; }\n' >"$p/web/site.css"
+out=$("$p/.practices/bin/check-scale" 2>&1)
+[ $? = 1 ] && case $out in *'web/site.css: down to 0: lower its number'*) true ;; *) false ;; esac && ok || bad "check-scale asks for the baseline to be lowered when a file improves" "$out"
+rm "$p/.practices/scale-baseline"
+printf '.a { padding: 5px; } /* practices-allow scale: ok */\n' >"$p/web/site.css"
+out=$("$p/.practices/bin/check-scale" web/site.css 2>&1)
+[ $? = 1 ] && case $out in *'web/site.css:1 marks an exception without its reason'*) true ;; *) false ;; esac && ok || bad "a scale marker needs its reason" "$out"
+printf 'PRIVATE_TERMS=none\nSCALE_OFF=later\n' >"$p/.practices/config"
+expect 1 "SCALE_OFF without its reason fails" "$p/.practices/bin/check-scale"
+printf 'PRIVATE_TERMS=none\nSCALE_OFF="the redesign replaces every screen"\n' >"$p/.practices/config"
+expect 0 "SCALE_OFF with a reason turns it off" "$p/.practices/bin/check-scale"
+printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
+printf '{"hook_event_name":"PostToolUse","tool_name":"Write","tool_input":{}}' | "$p/.practices/bin/claude-hook" >"$work/scale-hook.out" 2>&1
+st=$?
+[ $st = 2 ] && grep -q 'check-scale failed' "$work/scale-hook.out" && grep -q 'App/Card.swift:7 padding 12' "$work/scale-hook.out" && ok ||
+    bad "claude-hook hands a scale finding back to the agent after an edit (exit $st)" "$(cat "$work/scale-hook.out")"
+out=$("$p/.practices/bin/lint" 2>&1)
+st=$?
+[ $st != 0 ] && case $out in *"the spacing scale failed"*) true ;; *) false ;; esac && ok || bad "lint fails while a value is off the scale" "$out"
+
 # --- check-surface: what the system draws was tried on these sources (mobile/devices.md)
 p=$(project)
 mkdir -p "$p/Widgets"

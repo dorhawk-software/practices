@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for eight of the craft
+"""check-views' reading half: SwiftUI views read for ten of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -41,6 +41,12 @@ rules. Each finding names its rule.
   editing on a tap (a UITapGestureRecognizer beside endEditing or
   resignFirstResponder), in a file whose own .onTapGesture doesn't set
   its @FocusState to false or nil.
+- ring (ui/visual-craft.md, "No background leaks at a ring's edge"): a
+  .background filling a shape, then an .overlay stroking the same shape
+  in a ground colour. The fill's edge shows outside the ring.
+- end (ui/visual-craft.md, "Every scrolling screen ends the same distance
+  above the tab bar"): a ScrollView or List whose end space is a number
+  written on that screen, not one shared margin.
 
     view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
 
@@ -59,6 +65,8 @@ of three words or more:
     // practices-allow load: the person picks the file to load
     // practices-allow stretch: the label fills its card on purpose
     // practices-allow tap: the search field stays while its results are tapped
+    // practices-allow ring: a visible rim in the accent colour
+    // practices-allow end: a sheet, not a tab, with its own close button
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -82,7 +90,7 @@ _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
 strip, matching, line_of = _motion.strip, _motion.matching, _motion.line_of
 
-ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap")}
+ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap", "ring", "end")}
 TEXT = re.compile(r"(?<![\w.])Text\s*\(")
 # A separator beside an ordinary space, where a line may break. Tied with no-break spaces
 # (U+00A0) on both sides, it can't: that passes, the fix for a dot inside a sentence.
@@ -506,6 +514,66 @@ def tap_audit(text, code, lines, ends):
     return [f for f in found if f]
 
 
+# ring: a ground-coloured stroke over a filled shape of the same size. The fill's anti-aliased edge shows outside it.
+FILLED = re.compile(r"\.background\s*\(")
+SHAPE_NAME = re.compile(r"^(?:in:)?(Circle|Capsule|Ellipse|RoundedRectangle|\.circle|\.capsule|\.rect)\b")
+GROUND = re.compile(r"(?i)(ground|background|page|canvas|backdrop)")
+RING = re.compile(r"^overlay[({](?:alignment:[^,]*,)?(Circle|Capsule|Ellipse|RoundedRectangle|\.circle|\.capsule|\.rect)\b.*?\.(?:strokeBorder|stroke)\(([^,)]+)")
+
+
+def shape_key(name):
+    return name.lstrip(".").lower().replace("roundedrectangle", "rect")
+
+
+def filled_shape(args):
+    """The shape a .background fills: its `in:` shape, or the shape it starts with."""
+    for part in reversed(args.split(",")) if "in:" in args else [args]:
+        m = SHAPE_NAME.match(re.sub(r"\s+", "", part))
+        if m:
+            return shape_key(m.group(1))
+    return None
+
+
+def ring_audit(text, code, lines):
+    found = []
+    for m in FILLED.finditer(code):
+        end = matching(code, m.end() - 1, "(", ")")
+        shape = filled_shape(code[m.end():end - 1])
+        if not shape:
+            continue
+        mods, _ = chain(code, end)
+        for mod in mods:
+            r = RING.match(mod)
+            colour = r.group(2).split(".")[-1] if r else ""
+            if r and shape_key(r.group(1)) == shape and (GROUND.search(colour) or colour == "systemBackground"):
+                ln = line_of(code, m.start())
+                found.append(judged("ring", lines, ln, f"fills a {shape} and draws a ring of `{r.group(2).strip()}` over it: the fill's edge shows outside the ring."))
+    return [f for f in found if f]
+
+
+# end: a scroll's last content ends with a space written here, per screen, as a number.
+SCROLL = re.compile(r"(?<![\w.])(ScrollView|List)\s*(?:\([^()]*(?:\([^()]*\)[^()]*)*\))?\s*\{")
+END_GAP = re.compile(r"(\.padding\(\s*\.bottom\s*,\s*(\d+(?:\.\d+)?)\s*\)|(?:Spacer\(\s*\)|Color\.clear)\s*\.frame\(\s*height\s*:\s*(\d+(?:\.\d+)?)\s*\))\s*$")
+AFTER_GAP = re.compile(r"^(?:padding|contentMargins|safeAreaPadding)\(\.bottom,(\d+(?:\.\d+)?)[,)]")
+
+
+def end_audit(text, code, lines):
+    found = []
+    for m in SCROLL.finditer(code):
+        if m.group(1) == "List" and "(" in m.group(0):
+            continue
+        close = matching(code, m.end() - 1, "{", "}")
+        g = END_GAP.search(code, m.end(), close - 1)
+        if g:
+            n = g.group(2) or g.group(3)
+            found.append(judged("end", lines, line_of(code, g.start()), f"ends its {m.group(1)} with {n} pt written here: this screen's end sits its own distance above the tab bar."))
+        for mod in chain(code, close)[0]:
+            a = AFTER_GAP.match(mod)
+            if a:
+                found.append(judged("end", lines, line_of(code, close), f"gives its {m.group(1)} a bottom margin of {a.group(1)} pt written here: this screen's end sits its own distance above the tab bar."))
+    return [f for f in found if f]
+
+
 def calls_elsewhere(code):
     """What the file calls outside its Buttons (a .task, an init, another function), its own declarations left out."""
     spans = [(m.start(), button_end(code, m.start())[1]) for m in BUTTON.finditer(code)]
@@ -531,7 +599,8 @@ def audit(text, project):
     return (join_audit(text, code, lines) + stack_audit(text, code, lines) + menu_audit(text, code, lines)
             + stripe_audit(text, code, lines) + back_audit(text, code, lines, project["buttons"] | button_calls(code))
             + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code)))
-            + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code)))
+            + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code))
+            + ring_audit(text, code, lines) + end_audit(text, code, lines))
 
 
 def project_calls(listing):
@@ -576,6 +645,12 @@ RULES = {
     "tap": ("A tap outside a field ends typing", "mobile/lifecycle.md",
             "end editing once for the whole app: a UITapGestureRecognizer on the window, cancelsTouchesInView = false, recognized beside the others, that calls endEditing(true) unless the touch is in a text field.",
             "an app's name field kept its ring, cursor and keyboard whatever was tapped beside it (1 Dec 2026); the keyboard covered half the step."),
+    "ring": ("No background leaks at a ring's edge", "ui/visual-craft.md",
+             "draw the ring under the object, as a larger shape in the ground's colour: .padding(2).background(ground, in: Circle()) around the filled view, and drop the stroke.",
+             "an app's overlapping avatars were a gradient circle with a 2 pt stroke in the card's colour over it (2 Dec 2026); the gradient's edge showed outside the ring as a coloured hairline, in both themes."),
+    "end": ("Every scrolling screen ends the same distance above the tab bar", "ui/visual-craft.md",
+            "set the space once for every tab, a shared content margin (one modifier or token every scrolling screen uses), and take this screen's own number out.",
+            "an app's five tabs, scrolled to the bottom, ended 23, 26, 30, 8 and 22 pt above the floating tab bar (2 Dec 2026). The owner: \"exactly the things which make the design look cheap\"."),
 }
 
 

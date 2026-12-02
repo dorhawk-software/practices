@@ -152,6 +152,17 @@
 # they ship (common/gates.md). Where bench writes what each costs:
 #COSTS=.practices/costs
 
+# check-scale: every spacing and radius is a step of the scale
+# (ui/design-before-build.md). The file whose front matter declares it
+# (spacing: and rounded: maps; empty: DESIGN.md, design/DESIGN.md or
+# docs/DESIGN.md), the files read, those left out with their reason (a
+# website with its own scale), and the ratchet (check-scale --write-baseline).
+#SCALE_FILE='design/DESIGN.md'
+#SCALE_FILES=':(glob)**/*.swift :(glob)**/*.css :(glob)**/*.scss'
+#SCALE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/*Tests/** :(exclude,glob)**/*Tests.swift :(exclude,glob)Website/**'
+#SCALE_BASELINE='.practices/scale-baseline'
+#SCALE_OFF=''
+
 # check-scratch: scripts remove what they write (common/scratch.md).
 #SCRATCH_OFF=''
 

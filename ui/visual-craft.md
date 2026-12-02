@@ -568,6 +568,71 @@ both rounded where they meet (a grid of day cells) aren't read. Marked `data-all
 reason, for two separate things that only happen to touch. Code (SwiftUI,
 GPUI, Compose) isn't read: review, and the screenshot comparison.
 
+## A rounded shape inside another is concentric
+
+**What.** A rounded shape around a padding follows the shape inside it:
+outer radius = inner radius + padding, within a point. Around text,
+whose corner is square, the radius is at most the padding. A card's
+padding is the same on all sides, unless the design records why not.
+
+**Why.** On 2 Dec 2026 a designer the owner knows reviewed Shrike's App
+Store screenshots. One card had a 28 pt corner over 14 pt of padding
+(`.padding(14)`, then a card modifier with `radius: 28`). The curve came closer
+to the text in the top-left corner than the edges did. So the vertical
+and the horizontal padding read as different, though both were 14. The
+scale's own board radius was the concentric one: 4 + 14 = 18.
+
+**Apply.**
+1. Take the inner shape's radius (a flap's 4, or 0 for text) and add the
+   padding: that is the outer radius.
+2. Make the sum a step of the scale. If it isn't, change the padding or
+   the inner radius, not the sum.
+3. Pad a card the same on all four sides. A chip whose line height pads
+   it vertically records that in the design, and is marked.
+4. A container the system rounds (a List's cell) sets the outer radius:
+   work the padding back from it.
+
+**Check.** `check-scale` (concentric) follows a SwiftUI view's chain: the
+paddings before a rounded `.background`, `.overlay`, `.clipShape`,
+`.cornerRadius` or a project modifier's `radius:`, and the rounded
+shape before those paddings, if any. With an inner shape, outer must be
+inner + padding within 1 pt. Without one, the radius minus the padding
+must be at most 1, or a radius step of the scale (an inner shape there
+may be out of sight). Different paddings on the two axes under a corner
+are a finding. Named values are followed to their declaration. Marked
+`practices-allow concentric: <the reason>`. An inner shape in another
+view, a value known only at run time, and boards: review, at the
+screenshot gate.
+
+## No background leaks at a ring's edge
+
+**What.** A ring that cuts an object out of its ground (the ground's
+colour around an avatar in an overlapping stack) is drawn under the
+object. It is a larger shape in the ground's colour behind it. It is
+never a stroke over a filled shape of the same size. A visible rim, in
+a colour meant to be seen, is fine.
+
+**Why.** On 2 Dec 2026 Shrike's pact card drew each avatar as
+`.background(gradient, in: Circle())` with
+`.overlay(Circle().strokeBorder(ground, lineWidth: 2))`.
+The gradient's anti-aliased edge showed outside the ring as a coloured
+hairline, in both themes, at full resolution. The stroke and the fill
+shared one edge, and the fill won a fraction of a pixel.
+
+**Apply.**
+1. Pad the object by the ring's width, then fill the ground's colour in
+   the same shape behind it: `.padding(2).background(ground, in: Circle())`.
+2. Drop the stroke. Nothing of the fill reaches the ring's outer edge.
+3. On the web: a wrapper with the ground's background and padding, not
+   a border or box-shadow over the image.
+
+**Check.** `check-views` (ring) finds, in Swift, a `.background` that
+fills a shape, followed in the same chain by an `.overlay` stroking the
+same shape (`strokeBorder` or `stroke`) in a ground colour: a name with
+ground, background, page, canvas or backdrop in it. Marked
+`practices-allow ring: <the reason>`. A ground colour with another name,
+and CSS rings: review, at full-resolution zoom.
+
 ## A box has no stripe down one side
 
 **What.** A box never wears a thick stripe down one edge, the accent of a
@@ -880,6 +945,29 @@ because each knew what the number meant.
 **Check.** Read each number aloud with the word before it. The sentence
 is true.
 
+## A column of numbers is one column
+
+**What.** Numbers stacked in a column are one column. The header's
+number and the rows' numbers share the trailing edge and the digit
+size. Every row's number says its unit, or the header names the unit
+for the whole column, once and explicitly.
+
+**Why.** On 2 Dec 2026 a designer the owner knows reviewed Shrike's
+board. Its header drew the digits full size, followed by a unit word
+("DAYS"). The rows drew theirs at 85 % size, at the trailing edge. So
+the header's digits sat left of the column below, and only the header
+said what the numbers counted.
+
+**Apply.**
+1. One digit size and one trailing edge for the header and every row.
+2. A unit word goes in its own column, after the digits of every row, or
+   once in the column's header: never after one row only.
+3. Use tabular figures, so the digits line up within the column too.
+
+**Check.** Review, at the screenshot gate: a straight edge laid along
+the column's digits touches each row's last digit, and every number's
+unit can be named. A board measurement (`check-ui`) is a ROADMAP task.
+
 ## One reading only
 
 **What.** Every word, number and control on a screen has one meaning. A
@@ -1132,6 +1220,33 @@ home indicator. A frame that draws no home indicator (marked
 `data-home-indicator`) is a finding. So is a board drawn at a phone's
 width (480 px or less) with no frame marked. Other sizes go on the
 frame: `data-safe-top="24" data-safe-bottom="48"`.
+
+## Every scrolling screen ends the same distance above the tab bar
+
+**What.** Scrolled to the bottom, every tab's last content ends the same
+distance above a floating tab bar. That space is set in one place, a
+shared content margin every scrolling screen uses, never per screen.
+
+**Why.** On 2 Dec 2026 the owner scrolled Shrike's five tabs to the
+bottom. The last content sat about 23, 26, 30, 8 and 22 pt above the
+bar; on one tab the text nearly touched it. The owner: "Exactly the
+things which make the design look cheap." Each screen had chosen its own
+bottom padding.
+
+**Apply.**
+1. One modifier or token sets the space under every tab's scroll: a
+   shared `.contentMargins(.bottom, …)` or `.safeAreaPadding` from the
+   tab container, or a named step.
+2. Take every screen's own bottom padding and spacer out.
+3. Measure it on each tab, scrolled to the end, before calling it done.
+
+**Check.** `check-views` (end) finds, in Swift, a `ScrollView` or a
+`List { … }` whose content ends with `.padding(.bottom, N)`, or a
+`Spacer()` or `Color.clear` with `.frame(height: N)`, or that is given a
+bottom margin, all as numbers. A name passes. Marked
+`practices-allow end: <the reason>`. The distance itself is a
+screenshot gate still to build (ROADMAP.md): on each tab, scrolled to
+the bottom, the gap from the last content to the bar.
 
 ## A sheet's page is inert, and the board says so
 

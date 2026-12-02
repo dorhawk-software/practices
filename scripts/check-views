@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The views gate: SwiftUI views read for eight rules. In the Swift
+# The views gate: SwiftUI views read for ten rules. In the Swift
 # files (MOTION_FILES, the same files check-motion reads) it finds:
 # - join (ui/visual-craft.md, "A joined line breaks between its parts"):
 #   a Text joining parts with " · " or " | " that may wrap at the dot;
@@ -16,7 +16,11 @@
 # - stretch (ui/visual-craft.md, "A row is as tall as what it holds"): a
 #   Label from a Screen Time token whose height nothing fixes.
 # - tap (mobile/lifecycle.md, "A tap outside a field ends typing"): a text
-#   field a tap outside doesn't leave.
+#   field a tap outside doesn't leave;
+# - ring (ui/visual-craft.md, "No background leaks at a ring's edge"): a
+#   ground-coloured stroke over a filled shape of the same size;
+# - end (ui/visual-craft.md, "Every scrolling screen ends the same distance
+#   above the tab bar"): a scroll whose end space is written as a number.
 # The reading is in view-audit.py; design boards are measured by check-ui
 # (join, stack, menu, stripe).
 #
@@ -31,6 +35,8 @@
 #   // practices-allow load: the person picks the file to load
 #   // practices-allow stretch: the label fills its card on purpose
 #   // practices-allow tap: the search field stays while its results are tapped
+#   // practices-allow ring: a visible rim in the accent colour
+#   // practices-allow end: a sheet, not a tab, with its own close button
 #
 # Why: one iPhone app on 25 Nov 2026. Today read "tento týden ·" over
 # "celkem 18"; the Focus card had "Close all until 04:00" and "Until a

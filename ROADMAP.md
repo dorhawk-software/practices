@@ -430,6 +430,23 @@ rows are this list's source; the most valuable first.
   - [ ] The offline UI test checked from the app's side: the launch
     argument is read in the app's code and routes every request to a
     stub that fails at once (URLProtocol), not only the app's own client.
+- **Design scales, from a designer's review** (2 Dec 2026: 30 radii where
+  3 were agreed, a corner twice its padding, a ring that leaked, tabs
+  ending 8 to 30 pt above the bar):
+  - [x] `check-scale`: spacings and radii in Swift and CSS against
+    `DESIGN.md`'s scale, and concentric corners in SwiftUI; `check-views`
+    ring and end (Unreleased).
+  - [ ] check-ui loads `DESIGN.md`'s scale and flags every computed
+    margin, padding, gap and radius off it on the boards.
+  - [ ] check-scale reads Kotlin and Compose (`.padding(12.dp)`,
+    `RoundedCornerShape(8.dp)`), GPUI (`px(12.)`) and JS style objects.
+  - [ ] A column of numbers measured on the boards (`check-ui`): one
+    trailing edge and one digit size per column.
+  - [ ] The tab bar's end gap measured: a screenshot gate that scrolls
+    each tab to its end and compares the last content's distance to the
+    bar across tabs.
+  - [ ] check-views ring reads CSS: a border or box-shadow in the page's
+    colour around an element with a gradient or image background.
 - **TypeScript:**
   - [ ] A shared ESLint flat config (`curly: all`, `no-console`, comments
     that disable a rule say why, `--max-warnings 0`) and a reusable Node

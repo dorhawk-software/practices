@@ -4,7 +4,8 @@
 # (check-page); the copy has no "we" (check-voice) and keeps
 # its language's grammar (check-copy); no button before a permission prompt
 # says "Allow" (check-permission-words); no selection is animated
-# (check-motion); its views keep the craft rules check-views reads; an Xcode project's targets and UI
+# (check-motion); its views keep the craft rules check-views reads; its spacings and
+# radii keep the scale (check-scale); an Xcode project's targets and UI
 # tests hold (check-xcode, check-ui-tests), and what the system draws was tried (check-surface); its names, paths and keys
 # are English (check-english); its code is simple, its types say what
 # they hold, nothing in it is dead, and it trusts its contracts (check-simple, check-types, check-unused,
@@ -79,6 +80,14 @@ if [ -n "$moved" ] && [ -n "$staged" ]; then
     if [ -n "$motion" ]; then
         printf '%s\n' "$motion" | tr '\n' '\0' | xargs -0 "$bin/check-motion" || exit 1
         printf '%s\n' "$motion" | tr '\n' '\0' | xargs -0 "$bin/check-views" || exit 1
+    fi
+fi
+# The Swift and CSS being committed keep the scale, and round concentric (check-scale).
+scaled=$("$bin/check-scale" --files)
+if [ -n "$scaled" ] && [ -n "$staged" ]; then
+    spaced=$(printf '%s\n' "$staged" | grep -Fx -f <(printf '%s\n' "$scaled") || true)
+    if [ -n "$spaced" ]; then
+        printf '%s\n' "$spaced" | tr '\n' '\0' | xargs -0 "$bin/check-scale" || exit 1
     fi
 fi
 # A change to an Xcode project, its entitlements, its sources or its test

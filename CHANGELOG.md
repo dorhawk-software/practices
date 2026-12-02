@@ -3,6 +3,33 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **Every spacing and radius is a step of the one scale**
+  (`ui/design-before-build.md`, the rule "A value the scale doesn't have
+  is a question for the owner", reworded). `check-scale` reads Swift and
+  CSS against the `spacing:` and `rounded:` steps in `DESIGN.md`'s front
+  matter. After this update, a project whose Swift or CSS writes a
+  spacing or a radius as a number fails until it declares its scale; run
+  `check-scale --write-baseline` to hold today's values in a ratchet that
+  only falls.
+- **A rounded shape inside another is concentric** (`ui/visual-craft.md`):
+  outer radius = inner radius + padding, and a card's padding the same on
+  all sides. `check-scale` (concentric) follows a SwiftUI view's paddings
+  to its rounded background.
+- **No background leaks at a ring's edge** (`ui/visual-craft.md`): a ring
+  that cuts an object out of its ground is drawn under it, never stroked
+  over it. `check-views` (ring) finds the stroke.
+- **Every scrolling screen ends the same distance above the tab bar**
+  (`ui/visual-craft.md`): one shared margin, never a number per screen.
+  `check-views` (end) finds a scroll whose end space is written as a
+  number.
+- **A column of numbers is one column** (`ui/visual-craft.md`): one
+  trailing edge and one digit size, and every number's unit named.
+  Checked by review at the screenshot gate.
+
 ## 1.28.0 (2026-12-02)
 
 ### New

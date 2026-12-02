@@ -18,7 +18,8 @@
 # grammar in the copy (check-copy); no "Allow" on a button before a
 # permission prompt (check-permission-words); no selection that
 # cross-fades (check-motion); no joined line that wraps at its dot, no
-# alike buttons stacked loose, no menu built from data (check-views); an Xcode project's targets
+# alike buttons stacked loose, no menu built from data (check-views); every
+# spacing and radius a step of the scale, corners concentric (check-scale); an Xcode project's targets
 # with the device family and entitlements they need (check-xcode); UI
 # tests that pin the language and run on a small iPhone at a large text
 # size (check-ui-tests); names, paths and keys in English
@@ -71,6 +72,7 @@ step "the copy's grammar" "$PRACTICES_BIN/check-copy"
 step "permission buttons" "$PRACTICES_BIN/check-permission-words"
 step "selections" "$PRACTICES_BIN/check-motion"
 step "SwiftUI views" "$PRACTICES_BIN/check-views"
+step "the spacing scale" "$PRACTICES_BIN/check-scale"
 step "Xcode targets" "$PRACTICES_BIN/check-xcode"
 step "UI tests" "$PRACTICES_BIN/check-ui-tests"
 step "names in English" "$PRACTICES_BIN/check-english"
