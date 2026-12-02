@@ -3,6 +3,20 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **A flow's steps keep their places** (`ui/visual-craft.md`). `check-ui`
+  (flow) compares the boards of one flow: the picture, "Step 2 of 5" and
+  the heading start at the same place on each.
+- **"z" or "ze", "s" or "se" before a number** (Czech, `check-copy`
+  z-s-number): the number is read aloud, so "z 5" and "ze 45".
+
+### Fixed
+
+- `check-asked` no longer reads the "?" of a link's address as a question.
+
 ## 1.26.0 (2026-12-02)
 
 ### New

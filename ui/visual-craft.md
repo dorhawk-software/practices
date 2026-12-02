@@ -1221,6 +1221,37 @@ sleepy again?".
 **Check.** Walk each flow and ask "what now?" after every action. The
 screen answers it.
 
+## A flow's steps keep their places
+
+**What.** Screens that follow each other with the same design, where
+only the content changes, put their shared parts at the same place on
+each: the picture, "Step 2 of 5" and the heading. Going back and on,
+nothing jumps.
+
+**Why.** On 2 Dec 2026 an app's five onboarding steps had the owl,
+"Step N of 5" and the question at five heights, 54 to 120 px down. The
+owner, going back and on: "it jumps up and down". Each screen matched
+its own board; the boards never matched each other. The text sat on the
+picture's bottom, so a two-line question lifted it, and the first step
+had no way back, so its row's room was missing.
+
+**Apply.**
+1. One header for the flow, built once: hang it from the top, so a longer
+   heading grows down, never up.
+2. A step without a part the others have (the first step's way back)
+   keeps that part's room.
+3. The same sizes on every step: the picture, the heading's type.
+4. A UI test walks the steps and compares the three places on each.
+
+**Check.** `check-ui` (flow) reads every board that says "Step N of M"
+(the language's `stepWords`) or is marked `data-flow="<name>"`. On each,
+the step's line, the first heading and the labelled picture beside it
+must start where most of the flow's screens have them. A hook's run on
+a few boards compares them with the others as last measured, kept by
+their content. A screen meant to differ is marked
+`data-allow="flow: <the reason>"`. Whether the app matches is
+board-match's and the UI test's.
+
 ## A way back is a button you can see
 
 **What.** Every way back, and every way out of a screen, is a visible

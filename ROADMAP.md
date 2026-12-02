@@ -403,6 +403,8 @@ rows are this list's source; the most valuable first.
   - [x] A way back on every step (`check-ui` step), a tap that ends typing
     (`check-views` tap), the held-open island (`check-ui` island,
     `check-ui-tests`, `check-surface`) (Unreleased).
+  - [ ] check-ui flow compares more than the header (a footer, a progress
+    bar), and flows with no step line or data-flow.
   - [ ] check-ui-tests counts a surface's states against its tests.
   - [ ] check-views tap reads UIKit, Kotlin, Compose and React Native.
   - [ ] check-views back reads a sheet's drag down, VoiceOver's escape,

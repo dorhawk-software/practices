@@ -3,7 +3,8 @@
 // block's corners (ui-corner.mjs), and stacked buttons, long menus,
 // buttons that ask the person to load, steps without a way back and the
 // held-open island (ui-controls.mjs). ui-audit.mjs
-// calls eachRender once per board, theme and width. No packages.
+// calls eachRender once per board, theme and width; a flow's screens are
+// compared across boards in ui-flow.mjs. No packages.
 import { joinAudit } from "./ui-join.mjs";
 import { cornerAudit } from "./ui-corner.mjs";
 import { controlAudit } from "./ui-controls.mjs";

@@ -25,6 +25,7 @@ import { markAudit } from "./ui-mark.mjs";
 import { motionAudit } from "./ui-motion.mjs";
 import { typeAudit } from "./ui-type.mjs";
 import { eachRender } from "./ui-each.mjs";
+import { flowAnchors, flowFindings } from "./ui-flow.mjs";
 import { familyAudit } from "./ui-family.mjs";
 import { decodePng, pixelContrast } from "./ui-pixels.mjs";
 import { fixedWidth, THEMED } from "./ui-board.mjs";
@@ -51,7 +52,7 @@ const { send, openPage, load, cleanup } = startChrome(opts.chrome, die);
 function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
-  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "sheet",
+  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "flow", "sheet",
     "busy", "working", "motion", "squash", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
@@ -614,7 +615,7 @@ function audit(cfg) {
 // --- Run every board at every width and theme.
 const { urlOf } = await serve(opts.root, die);
 const without = new Set(); // boards measured without a file the design tool supplies
-const runs = [], marks = new Map(), types = new Map(), motions = new Map(), families = new Map(), rendersOf = new Map();
+const runs = [], flows = new Map(), marks = new Map(), types = new Map(), motions = new Map(), families = new Map(), rendersOf = new Map();
 const { vague, load: loadWords, retry: retryWords, step: stepWords, back: backWords } = await loadRules(opts["copy-rules"]);
 try {
   const sessionId = await openPage(["Page", "Runtime", "Animation"]);
@@ -660,6 +661,9 @@ try {
       result.findings.push(...(families.get(file) || families.set(file, await familyAudit(s)).get(file)));
       // Joined lines, a block's corners, stacked buttons and long menus: at every render (ui-each.mjs).
       result.findings.push(...(await eachRender(s, { load: loadWords, retry: retryWords, step: stepWords, back: backWords })));
+      // Where each screen of a flow puts its anchors, compared across boards once all are measured (ui-flow.mjs).
+      if (!flows.has(file)) flows.set(file, []);
+      flows.get(file).push({ render: `${theme} ${width}`, entries: await flowAnchors(s, { step: stepWords }) });
       if (result.measured.pending.length) await pixelContrast(s, result, width);
       // Busy controls and loops once per board, last: it may load the board again with motion allowed.
       if (!motions.has(file)) motions.set(file, await motionAudit(s, { targets: opts.targets }, () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file)));
@@ -671,5 +675,6 @@ try {
   die(err.message);
 }
 
+for (const [file, found] of flowFindings(flows)) for (const f of found) runs.find((r) => r.file === file && `${r.theme} ${r.width}` === f.render)?.findings.push(f);
 cleanup();
 process.exit(report({ runs, rendersOf, without, files, opts }) ? 1 : 0);

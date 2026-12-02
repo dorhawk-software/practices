@@ -582,6 +582,26 @@ for f in "$here"/tests/ui/*.html; do
     esac
     rm "$p/design/$name.html"
 done
+# --- check-ui flow: a flow's steps keep their places, across boards (ui/visual-craft.md)
+mkdir -p "$p/flow"
+cp "$here"/tests/flow/step-1.html "$here"/tests/flow/step-2.html "$here"/tests/flow/step-3.html "$p/flow/"
+out=$("$p/.practices/bin/check-ui" flow/step-1.html flow/step-2.html flow/step-3.html 2>&1)
+[ $? = 1 ] && case $out in *'[flow] '*'flow/step-3.html'*'"Step 3 of 3" stands 14 px lower than on 2 of the flow'*) true ;; *) false ;; esac &&
+    ! grep -q 'step-[12].html' <<<"$(grep -A9 '^\[flow\]' <<<"$out")" && ok || bad "check-ui finds the step that stands lower than its flow's others" "$out"
+out=$("$p/.practices/bin/check-ui" flow/step-3.html 2>&1)
+[ $? = 1 ] && case $out in *'[flow] '*'stands 14 px lower'*) true ;; *) false ;; esac && ok || bad "check-ui on one board compares it with its flow's others as last measured" "$out"
+cp "$here"/tests/flow/step-3-ok.html "$p/flow/step-3.html"
+out=$("$p/.practices/bin/check-ui" flow/step-3.html 2>&1) && ok || bad "check-ui passes a step back in its place" "$out"
+# The whole flow moves 14 px down; only the last step is measured again: the stored two changed, so they don't count.
+sed -i.bak 's/padding-top:0px/padding-top:14px/' "$p/flow/step-1.html" "$p/flow/step-2.html"
+cp "$here"/tests/flow/step-3.html "$p/flow/step-3.html"
+out=$("$p/.practices/bin/check-ui" flow/step-3.html 2>&1) && ok || bad "check-ui doesn't trust a stored board that changed since" "$out"
+cp "$here"/tests/flow/step-1.html "$p/flow/step-1.html"
+cp "$here"/tests/flow/step-3-allowed.html "$p/flow/step-3.html"
+cp "$here"/tests/flow/step-1.html "$p/flow/step-2.html"
+out=$("$p/.practices/bin/check-ui" flow/step-1.html flow/step-2.html flow/step-3.html 2>&1) && ok || bad "check-ui passes a step marked to stand apart" "$out"
+rm -r "$p/flow"
+
 # A page that links its style from the site's root (issue 1): without UI_ROOT it isn't measured, with it, it is.
 mkdir -p "$p/site/app"
 sed 's|</head>|<link rel="stylesheet" href="/app/app.css"></head>|' "$here/tests/ui/clean.html" >"$p/site/app/index.html"
@@ -726,7 +746,8 @@ st=$?
 for want in 'design/board.html:2 "Ve 10:20": the hour is said "deset", so "V 10:20"' '"v středu" is "ve středu"' \
     'es.json:1 "a el" is "al"' 'strings.ts:3 "a hour" is "an hour"' 'pl.json 1 piece of copy in "pl", and no rules for it' \
     'note.md 1 piece of copy names no language' 'data-allow="copy: brand" gives no reason' '"practices-allow copy: name" gives no reason' \
-    '"swim" reads 2 ways: "St 16:30"' '"St 17:00"' '"z SÚKL" is "ze SÚKL"' '"s plačícím" can end a line after "s"'; do
+    '"swim" reads 2 ways: "St 16:30"' '"St 17:00"' '"z SÚKL" is "ze SÚKL"' '"s plačícím" can end a line after "s"' \
+    'is "z 5": the number is read aloud' 'is "se 3": the number'; do
     case $out in *"$want"*) ok ;; *) bad "check-copy finds $want" "$out" ;; esac
 done
 out=$("$p/.practices/bin/check-copy" design/week.html 2>&1)
@@ -2838,6 +2859,10 @@ say "$tr" "$U" "$(a 'Why did it fail? The cache was stale.\n\nIt is fixed and pu
 "$p/.practices/bin/check-asked" "$tr" >/dev/null 2>&1 && ok || bad "check-asked passes one question the message answers itself"
 say "$tr" "$U" "$(a "The dialog asked \\\"Which one stays?\\\" and the log has \`ready?\` in it.\n\n> Is it done?\n\nAll three are quotes.")"
 "$p/.practices/bin/check-asked" "$tr" >/dev/null 2>&1 && ok || bad "check-asked doesn't read quoted speech, code or a block quote"
+say "$tr" "$U" "$(a "He died at 96.\n\nSources:\n- [ABC News: dies at 96](https://abcnews.com/US/dies?id=128):\n- https://example.com/a?b=1")"
+"$p/.practices/bin/check-asked" "$tr" >/dev/null 2>&1 && ok || bad "check-asked doesn't read a link's address as a question"
+say "$tr" "$U" "$(a "Sources: [one](https://example.com/a?b=1). Which of the two stays?")"
+"$p/.practices/bin/check-asked" "$tr" >/dev/null 2>&1 && bad "check-asked still reads a question beside a link" || ok
 say "$tr" "$U" "$(a 'Shall I go on?')" "$U" "$T" "$R" "$(a 'Went on. It is done.')"
 "$p/.practices/bin/check-asked" "$tr" >/dev/null 2>&1 && ok || bad "check-asked reads only the turn since the person last wrote"
 "$p/.practices/bin/check-asked" "$work/none.jsonl" >/dev/null 2>&1
