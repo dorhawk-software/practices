@@ -3,6 +3,23 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **Every step has a way back** (`ui/visual-craft.md`, "A way back is a
+  button you can see"). `check-ui` (step) finds a board that says "Step 2
+  of 5" and has no button or link named as a way back.
+- **A tap outside a field ends typing** (`mobile/lifecycle.md`).
+  `check-views` (tap) finds a SwiftUI text field that a tap beside it
+  doesn't leave.
+- **What the system draws is tried where the system draws it**
+  (`mobile/devices.md`). `check-ui` (island) measures a board of the
+  held-open Dynamic Island, `check-ui-tests` asks for the test that holds
+  it open, and `check-surface` for that test to have passed on these very
+  sources. After this update an app with a Live Activity sets
+  `SURFACE_FILES` and `SURFACE_TESTS`, and runs `check-surface --run`.
+
 ## 1.25.1 (2026-12-01)
 
 ### Fixed

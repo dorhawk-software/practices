@@ -59,6 +59,50 @@ not scattered across feature task lists.
 **Check.** The checklist names, for each feature, the last walk on each
 platform.
 
+## What the system draws is tried where the system draws it
+
+**What.** The Dynamic Island, the lock screen and a widget are drawn by
+the system, at its size. Each state is opened there by a UI test, on a
+simulator that has the surface. Its buttons must end inside it. A change
+to it isn't done until that test passed on it.
+
+**Why.** On 1 Dec 2026 a beta's held-open island cut its buttons in half,
+in all eight states. The owner saw it by looking at their phone: "Buttons
+don't fit the island". Four things let it through:
+- its board drew 160 pt of content and left out the camera's row, which
+  iOS counts in those 160;
+- the app's view was compared with the board, and the system's own
+  drawing never was;
+- the UI tests ran on an iPhone SE, which has no island;
+- a debug assertion crashed the widget in three states, so a simulator
+  would have shown nothing there.
+
+**Apply.**
+1. Draw the board in the system's numbers, marked
+   `data-island="expanded"`: 160 pt at most, the camera's row of 37 pt
+   included.
+2. Write one UI test a state. Wait until the springboard shows the
+   surface, which comes a moment after the app is left. Open it
+   (`press(forDuration: 1.5)`), and assert where each button ends:
+   `XCTAssertLessThanOrEqual(button.frame.maxY, 163)`.
+3. Run them on an iPhone with an island, at extra-extra-large text. The
+   full run ends with them.
+4. Put the old layout back once: every test must fail.
+5. Name the files and the command in `.practices/config`:
+   `SURFACE_FILES` and `SURFACE_TESTS`. Then `check-surface --run`.
+
+**Check.**
+- `check-ui` (island) measures the marked board: its height, and words or
+  controls under the camera.
+- `check-ui-tests` fails an app with a `DynamicIslandExpandedRegion` that
+  has no UI test holding it open and measuring it, no run on an iPhone
+  with an island, or no marked board.
+- `check-surface` fails while `SURFACE_TESTS` haven't passed on these
+  very sources, before the agent's turn ends and in pre-commit. It reads
+  a stamp and never runs a simulator from a hook.
+- A state added without its test, a home screen widget and Android's
+  notification: review.
+
 ## A live switch draws what a fresh start draws
 
 **What.** A setting that changes the look while the app runs (the

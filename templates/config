@@ -91,6 +91,12 @@
 # The ratchet for states from before that rule, one per line.
 #UITEST_STATES_BASELINE='.practices/unaudited-states'
 
+# What the system draws (the Dynamic Island, the lock screen, a widget): its
+# files (git pathspecs) and the command that tries it on a simulator that has
+# it, for check-surface.
+#SURFACE_FILES='Widgets/** App/Activity/** UITests/IslandTests.swift'
+#SURFACE_TESTS='scripts/ui-tests.sh --island'
+
 # The Swift files check-motion and check-views read (git pathspecs; tests
 # left out), and
 # the app's own names for a selection state, added to selected…,

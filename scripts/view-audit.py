@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for seven of the craft
+"""check-views' reading half: SwiftUI views read for eight of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -36,6 +36,11 @@ rules. Each finding names its rule.
   Label made from a Screen Time token (Label(token), Label(app.token)),
   not .iconOnly, in a struct that never fixes its height. The system's
   label takes all the height it's offered, and its row with it.
+- tap (mobile/lifecycle.md, "A tap outside a field ends typing"): a
+  TextField, SecureField or TextEditor in a project where nothing ends
+  editing on a tap (a UITapGestureRecognizer beside endEditing or
+  resignFirstResponder), in a file whose own .onTapGesture doesn't set
+  its @FocusState to false or nil.
 
     view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
 
@@ -53,6 +58,7 @@ of three words or more:
     // practices-allow back: the screen closes by itself in two seconds
     // practices-allow load: the person picks the file to load
     // practices-allow stretch: the label fills its card on purpose
+    // practices-allow tap: the search field stays while its results are tapped
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -76,7 +82,7 @@ _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
 strip, matching, line_of = _motion.strip, _motion.matching, _motion.line_of
 
-ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch")}
+ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap")}
 TEXT = re.compile(r"(?<![\w.])Text\s*\(")
 # A separator beside an ordinary space, where a line may break. Tied with no-break spaces
 # (U+00A0) on both sides, it can't: that passes, the fix for a dot inside a sentence.
@@ -479,6 +485,27 @@ def stretch_audit(text, code, lines):
     return out
 
 
+FIELD = re.compile(r"(?<![\w.])(TextField|SecureField|TextEditor)\s*\(")
+FOCUS = re.compile(r"@FocusState(?:<[^>]*>)?\s+(?:private\s+)?var\s+(\w+)")
+ENDS = re.compile(r"\b(?:endEditing|resignFirstResponder)\b")
+
+
+def ends_editing(code):
+    """Whether a tap ends editing from here for the whole app."""
+    return "UITapGestureRecognizer" in code and ENDS.search(code) is not None
+
+
+def tap_audit(text, code, lines, ends):
+    if ends:
+        return []
+    left = {name for name in FOCUS.findall(code) if re.search(r"\.onTapGesture\s*\{[^{}]*\b" + name + r"\s*=\s*(?:false|nil)\b", code)}
+    if left:
+        return []
+    found = (judged("tap", lines, line_of(code, m.start()), f"a {m.group(1)} that a tap outside it doesn't leave: the cursor and the keyboard stay.")
+             for m in FIELD.finditer(code))
+    return [f for f in found if f]
+
+
 def calls_elsewhere(code):
     """What the file calls outside its Buttons (a .task, an init, another function), its own declarations left out."""
     spans = [(m.start(), button_end(code, m.start())[1]) for m in BUTTON.finditer(code)]
@@ -504,13 +531,13 @@ def audit(text, project):
     return (join_audit(text, code, lines) + stack_audit(text, code, lines) + menu_audit(text, code, lines)
             + stripe_audit(text, code, lines) + back_audit(text, code, lines, project["buttons"] | button_calls(code))
             + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code)))
-            + stretch_audit(text, code, lines))
+            + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code)))
 
 
 def project_calls(listing):
-    """Every Button's calls in the listed files, and every call outside one; a file that can't be read counts for
-    nothing, and is checked on its own."""
-    names, elsewhere = set(), set()
+    """Every Button's calls in the listed files, every call outside one, and whether a tap ends editing app-wide; a
+    file that can't be read counts for nothing, and is checked on its own."""
+    names, elsewhere, ends = set(), set(), False
     for path in open(listing, encoding="utf-8").read().split("\n") if listing else []:
         if not path:
             continue
@@ -520,7 +547,8 @@ def project_calls(listing):
             continue
         names |= button_calls(code)
         elsewhere |= calls_elsewhere(code)
-    return names, elsewhere
+        ends = ends or ends_editing(code)
+    return names, elsewhere, ends
 
 
 RULES = {
@@ -545,6 +573,9 @@ RULES = {
     "stretch": ("A row is as tall as what it holds", "ui/visual-craft.md",
                 "fix the name's height once, where it's drawn: Group { the label, and the demo's stand-in as Text(name).frame(maxHeight: .infinity) }.fixedSize(horizontal: false, vertical: true).",
                 "a sheet's two 58 pt rows were 154 pt tall each on a phone (30 Nov 2026); the demo's text doesn't stretch, so no picture showed it."),
+    "tap": ("A tap outside a field ends typing", "mobile/lifecycle.md",
+            "end editing once for the whole app: a UITapGestureRecognizer on the window, cancelsTouchesInView = false, recognized beside the others, that calls endEditing(true) unless the touch is in a text field.",
+            "an app's name field kept its ring, cursor and keyboard whatever was tapped beside it (1 Dec 2026); the keyboard covered half the step."),
 }
 
 
@@ -558,8 +589,8 @@ def main(argv):
     except (OSError, ValueError) as e:
         print(f"check-views could not read a String Catalog, so it can't say the buttons are clean: {e}")
         return 2
-    buttons, elsewhere = project_calls(lists["--buttons"])
-    project = {"buttons": buttons, "elsewhere": elsewhere, "catalog": catalog}
+    buttons, elsewhere, ends = project_calls(lists["--buttons"])
+    project = {"buttons": buttons, "elsewhere": elsewhere, "ends": ends, "catalog": catalog}
     for path in argv:
         try:
             text = open(path, encoding="utf-8").read()

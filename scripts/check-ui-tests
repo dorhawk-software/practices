@@ -31,6 +31,13 @@
 #     a screen), or it's listed in UITEST_STATES_BASELINE, the ratchet for
 #     states from before this rule (one per line, "-AcmeTour  # why");
 #     a listed state that is now audited, or gone, must leave the list.
+# And an app with an expanded Dynamic Island (DynamicIslandExpandedRegion),
+# with UI tests or without (mobile/devices.md, "What the system draws is
+# tried where the system draws it"): a UI test holds it open (springboard,
+# press(forDuration:)) and measures where its buttons end (.maxY), a test
+# run names an iPhone that has an island, and where there are boards, one
+# draws it as data-island="expanded", which check-ui measures. That the test
+# passed on these very sources is check-surface's.
 # Whether every screen is reached, and its main button asserted on
 # screen, is the tests' own job; this checks they run where it matters.
 #
@@ -60,16 +67,35 @@ if [ $status -gt 1 ]; then
     echo "check-ui-tests: git grep failed (exit $status); the UI tests are unchecked."
     exit 2
 fi
-if [ -z "$tests" ]; then
+islands=$(git grep --untracked -l -F -e 'DynamicIslandExpandedRegion' -- '*.swift' ${spec[@]+"${spec[@]}"} 2>/dev/null)
+if [ -z "$tests" ] && [ -z "$islands" ]; then
     echo "check-ui-tests: no XCUITest files, nothing to check."
     exit 0
 fi
+
 # Where a test run is set up: scripts, workflows, test plans, the tests themselves.
 runs=('*.swift' '*.sh' '*.py' '*.rb' '*.yml' '*.yaml' '*.xctestplan' '*.json' '*.mjs' '*.js' 'Makefile' '*Fastfile')
 
 findings=()
+if [ -n "$islands" ]; then
+    held=
+    while IFS= read -r f; do
+        [ -n "$f" ] && grep -qF 'com.apple.springboard' "$f" && grep -qF 'press(forDuration:' "$f" && grep -qF '.maxY' "$f" && held=1
+    done <<<"$tests"
+    if [ -z "$held" ]; then
+        findings+=("no UI test holds the Dynamic Island open and measures it ($(printf '%s\n' "$islands" | head -n 1)). Fix: in one test a state, XCUIApplication(bundleIdentifier: \"com.apple.springboard\"), press(forDuration: 1.5) on the island, then XCTAssertLessThanOrEqual(button.frame.maxY, 163), 11 + 160 pt less the rounded end. Why: every button was cut on the owner's phone, in all eight states (1 Dec 2026).")
+    fi
+    if ! git grep --untracked -q -E -e 'iPhone[- ](14[- ]Pro|1[5-9]|[2-9][0-9]|Air)' -- "${runs[@]}" ':!*.swift' ${spec[@]+"${spec[@]}"} 2>/dev/null; then
+        findings+=("no test run names an iPhone with a Dynamic Island. Fix: run those tests on com.apple.CoreSimulator.SimDeviceType.iPhone-16 too, at extra-extra-large text. Why: an iPhone SE has no island, so nothing there can show it cut.")
+    fi
+    boards=$(ui_boards)
+    if [ -n "$boards" ] && ! printf '%s\n' "$boards" | tr '\n' '\0' | xargs -0 grep -lE 'data-island="?expanded' >/dev/null 2>&1; then
+        findings+=("no board draws the island held open as data-island=\"expanded\", so check-ui can't measure it. Fix: mark the board's 160 pt island, the camera's row included. Why: a board left that row out, and the app was built as drawn (1 Dec 2026).")
+    fi
+fi
 unpinned=
 while IFS= read -r f; do
+    [ -n "$f" ] || continue
     if ! grep -q 'XCUIApplication()' "$f" || ! grep -q '\.launch()' "$f"; then
         continue
     fi
@@ -160,7 +186,7 @@ if [ -n "$stale" ]; then
     findings+=("$UITEST_STATES_BASELINE lists states that no longer need it:$stale. Fix: delete their lines; at zero, delete the file. Why: a baseline that isn't lowered lets the count climb back (common/gates.md).")
 fi
 if [ ${#findings[@]} -gt 0 ]; then
-    echo "[ui-tests] ${#findings[@]} finding(s). Rules: Every screen fits a small iPhone at a large text size; Xcode's accessibility audit runs on every screen; An audit exception names its element; Every screen state is audited before it's built; UI tests pin the app's language (.practices/docs/mobile/app-review.md); A row is as tall as what it holds (.practices/docs/ui/visual-craft.md); The first screen never waits on the network (.practices/docs/mobile/lifecycle.md)."
+    echo "[ui-tests] ${#findings[@]} finding(s). Rules: Every screen fits a small iPhone at a large text size; Xcode's accessibility audit runs on every screen; An audit exception names its element; Every screen state is audited before it's built; UI tests pin the app's language (.practices/docs/mobile/app-review.md); A row is as tall as what it holds (.practices/docs/ui/visual-craft.md); The first screen never waits on the network (.practices/docs/mobile/lifecycle.md); What the system draws is tried where the system draws it (.practices/docs/mobile/devices.md)."
     printf '  - %s\n' "${findings[@]}"
     exit 1
 fi

@@ -51,7 +51,7 @@ const { send, openPage, load, cleanup } = startChrome(opts.chrome, die);
 function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
-  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "sheet",
+  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "sheet",
     "busy", "working", "motion", "squash", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
@@ -615,7 +615,7 @@ function audit(cfg) {
 const { urlOf } = await serve(opts.root, die);
 const without = new Set(); // boards measured without a file the design tool supplies
 const runs = [], marks = new Map(), types = new Map(), motions = new Map(), families = new Map(), rendersOf = new Map();
-const { vague, load: loadWords, retry: retryWords } = await loadRules(opts["copy-rules"]);
+const { vague, load: loadWords, retry: retryWords, step: stepWords, back: backWords } = await loadRules(opts["copy-rules"]);
 try {
   const sessionId = await openPage(["Page", "Runtime", "Animation"]);
   const s = (m, p) => send(m, p, sessionId);
@@ -659,7 +659,7 @@ try {
       // The icons once per board: from the family, never a font or a stock set.
       result.findings.push(...(families.get(file) || families.set(file, await familyAudit(s)).get(file)));
       // Joined lines, a block's corners, stacked buttons and long menus: at every render (ui-each.mjs).
-      result.findings.push(...(await eachRender(s, { load: loadWords, retry: retryWords })));
+      result.findings.push(...(await eachRender(s, { load: loadWords, retry: retryWords, step: stepWords, back: backWords })));
       if (result.measured.pending.length) await pixelContrast(s, result, width);
       // Busy controls and loops once per board, last: it may load the board again with motion allowed.
       if (!motions.has(file)) motions.set(file, await motionAudit(s, { targets: opts.targets }, () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file)));

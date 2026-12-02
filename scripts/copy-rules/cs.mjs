@@ -88,3 +88,8 @@ export const vagueButtons = ["ok", "okay", "zrušit", "storno", "ano", "ne", "po
 // (common/it-just-works.md, "The app loads it by itself"); with one of the second list it is a retry after a failure.
 export const loadButtons = ["načíst", "stáhnout data", "zobrazit data", "získat data"];
 export const retryWords = ["znovu"];
+
+// A flow's step as a board says it (a regex, the step first), and how a way back's name starts
+// (ui/visual-craft.md, "A way back is a button you can see").
+export const stepWords = ["krok (\\d+) ze? (\\d+)"];
+export const backWords = ["zpět", "předchozí"];

@@ -400,6 +400,11 @@ rows are this list's source; the most valuable first.
   - [ ] check-views menu reads Kotlin and Compose (`DropdownMenu` over a
     range or a list) and a long `Menu` of literal choices.
   - [ ] check-views load reads Kotlin, Compose and the web.
+  - [x] A way back on every step (`check-ui` step), a tap that ends typing
+    (`check-views` tap), the held-open island (`check-ui` island,
+    `check-ui-tests`, `check-surface`) (Unreleased).
+  - [ ] check-ui-tests counts a surface's states against its tests.
+  - [ ] check-views tap reads UIKit, Kotlin, Compose and React Native.
   - [ ] check-views back reads a sheet's drag down, VoiceOver's escape,
         Kotlin, Compose and the web.
   - [ ] check-views follows a string to its Text: a `tr("a · b")` or

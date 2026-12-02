@@ -39,7 +39,7 @@ export async function loadRules(projectDir) {
     for (const f of readdirSync(dir).filter((x) => /^[a-z]{2,3}\.mjs$/.test(x)).sort()) {
       const lang = f.slice(0, -4), path = join(dir, f);
       const mod = await import(pathToFileURL(path).href);
-      const l = langs[lang] || (langs[lang] = { rules: [], vague: [], load: [], retry: [], files: [] });
+      const l = langs[lang] || (langs[lang] = { rules: [], vague: [], load: [], retry: [], step: [], back: [], files: [] });
       (mod.rules || []).forEach((r, i) => {
         const lacks = ["id", "what", "fix"].filter((k) => typeof r[k] !== "string" || !r[k]);
         if (!(r.find instanceof RegExp) || !r.find.global) lacks.push("find (a RegExp with the g flag)");
@@ -50,11 +50,13 @@ export async function loadRules(projectDir) {
       l.vague.push(...(mod.vagueButtons || []));
       l.load.push(...(mod.loadButtons || []));
       l.retry.push(...(mod.retryWords || []));
+      l.step.push(...(mod.stepWords || []));
+      l.back.push(...(mod.backWords || []));
       l.files.push(path);
     }
   }
   const words = (key) => Object.fromEntries(Object.entries(langs).map(([k, v]) => [k, v[key]]));
-  return { langs, vague: words("vague"), load: words("load"), retry: words("retry") };
+  return { langs, vague: words("vague"), load: words("load"), retry: words("retry"), step: words("step"), back: words("back") };
 }
 
 // --- A board, read as written. Strings are { line, text, chunks: [{ start, lang, allow, line }] }.

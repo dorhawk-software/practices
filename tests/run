@@ -570,11 +570,11 @@ for f in "$here"/tests/ui/*.html; do
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
     status=$?
     case $name in
-    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | menu-ok | stripe-ok | load-ok | family-ok)
+    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok)
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
-        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; missing-*) rule=missing ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; esac
+        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; step-*) rule=step ;; island-*) rule=island ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; missing-*) rule=missing ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; esac
         # A here-string, not a pipe: under pipefail, grep -q leaving at the first match broke
         # printf's pipe and failed a passing case (1.6.5's pre-commit run on contain).
         [ $status = 1 ] && grep -q "^\[$rule\]" <<<"$out" && ok ||
@@ -1364,6 +1364,100 @@ done
 bundle "$app/PlugIns/Widget.appex" Widget "1" yes /System/Library/Frameworks/ManagedSettings.framework/ManagedSettings
 pre "xcodebuild -exportArchive -archivePath build/Acme.xcarchive -exportPath build/export -exportOptionsPlist upload.plist" | artefact "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok ||
     bad "claude-hook lets a clean archive be uploaded"
+
+# --- check-views tap: a tap outside a field ends typing (mobile/lifecycle.md)
+p=$(project)
+mkdir -p "$p/App"
+# shellcheck disable=SC2016 # SwiftUI's own $
+printf 'struct Name: View {\n    @FocusState private var focused: Bool\n    var body: some View {\n        TextField("", text: $name)\n            .focused($focused)\n    }\n}\n' >"$p/App/Name.swift"
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] && case $out in *'[tap] 1 finding. Rule: A tap outside a field ends typing'*'Name.swift:4 a TextField'*) true ;; *) false ;; esac && ok ||
+    bad "check-views finds a field a tap outside doesn't leave" "$out"
+# shellcheck disable=SC2016 # SwiftUI's own $
+printf 'struct Name: View {\n    @FocusState private var focused: Bool\n    var body: some View {\n        VStack { TextField("", text: $name).focused($focused) }\n            .onTapGesture { focused = false }\n    }\n}\n' >"$p/App/Name.swift"
+expect 0 "check-views passes a field whose own file leaves it on a tap" "$p/.practices/bin/check-views"
+# shellcheck disable=SC2016 # SwiftUI's own $
+printf 'struct Name: View {\n    @FocusState private var focused: Bool\n    var body: some View {\n        VStack { TextField("", text: $name).focused($focused) }\n            .onTapGesture { open = false }\n    }\n}\n' >"$p/App/Name.swift"
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] && case $out in *'[tap] 1 finding'*) true ;; *) false ;; esac && ok || bad "check-views isn't answered by a tap that sets something else" "$out"
+printf 'final class EndEditing {\n    let tap = UITapGestureRecognizer()\n    func ended() { window.endEditing(true) }\n}\n' >"$p/App/EndEditing.swift"
+expect 0 "check-views passes every field once a tap ends editing app-wide" "$p/.practices/bin/check-views" App/Name.swift
+printf 'final class EndEditing {\n    // a UITapGestureRecognizer would be the place\n    func ended() { window.endEditing(true) }\n}\n' >"$p/App/EndEditing.swift"
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] && case $out in *'[tap] 1 finding'*) true ;; *) false ;; esac && ok || bad "check-views isn't answered by a comment" "$out"
+# shellcheck disable=SC2016 # SwiftUI's own $
+printf 'struct Find: View {\n    var body: some View {\n        // practices-allow tap: the search field stays while its results are tapped\n        TextField("", text: $words)\n    }\n}\n' >"$p/App/Name.swift"
+expect 0 "check-views passes a marked field" "$p/.practices/bin/check-views"
+
+# --- check-surface: what the system draws was tried on these sources (mobile/devices.md)
+p=$(project)
+mkdir -p "$p/Widgets"
+expect 0 "check-surface with nothing the system draws passes, saying so" "$p/.practices/bin/check-surface"
+printf 'struct Night: Widget {\n    var body: some WidgetConfiguration {\n        ActivityConfiguration(for: Night.self) { _ in Card() }\n    }\n}\n' >"$p/Widgets/Night.swift"
+out=$("$p/.practices/bin/check-surface" 2>&1)
+[ $? = 1 ] && case $out in *'[surface] 1 finding'*'Widgets/Night.swift draws a Live Activity, and no SURFACE_TESTS'*) true ;; *) false ;; esac && ok ||
+    bad "check-surface finds a Live Activity no test tries" "$out"
+printf "PRIVATE_TERMS=none\nSURFACE_FILES='Widgets/**'\nSURFACE_TESTS='test ! -f Widgets/cut'\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-surface" 2>&1)
+[ $? = 1 ] && case $out in *"SURFACE_TESTS haven't passed on these sources"*'check-surface --run'*) true ;; *) false ;; esac && ok ||
+    bad "check-surface finds sources its tests never passed on" "$out"
+expect 0 "check-surface --run runs the tests and stamps the sources" "$p/.practices/bin/check-surface" --run
+expect 0 "check-surface passes the stamped sources" "$p/.practices/bin/check-surface"
+echo '// wider' >>"$p/Widgets/Night.swift"
+expect 1 "check-surface asks again once a source changed" "$p/.practices/bin/check-surface"
+: >"$p/Widgets/cut"
+out=$("$p/.practices/bin/check-surface" --run 2>&1)
+[ $? = 1 ] && case $out in *'failed. Fix: what it found'*) true ;; *) false ;; esac && ok || bad "check-surface --run fails with its tests" "$out"
+expect 1 "check-surface isn't stamped by a failing run" "$p/.practices/bin/check-surface"
+rm "$p/Widgets/cut"
+printf "PRIVATE_TERMS=none\nSURFACE_FILES='Widgets/**'\nSURFACE_TESTS='echo >>Widgets/Night.swift'\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-surface" --run 2>&1)
+[ $? = 1 ] && case $out in *'the sources changed while'*) true ;; *) false ;; esac && ok || bad "check-surface doesn't stamp sources that changed during the run" "$out"
+printf "PRIVATE_TERMS=none\nSURFACE_FILES='Nowhere/**'\nSURFACE_TESTS=true\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-surface" 2>&1)
+[ $? = 1 ] && case $out in *'names no file'*) true ;; *) false ;; esac && ok || bad "check-surface fails when SURFACE_FILES names no file" "$out"
+printf "PRIVATE_TERMS=none\nSURFACE_FILES='Widgets/**'\nSURFACE_TESTS=true\n" >"$p/.practices/config"
+git -C "$p" add -A
+out=$(cd "$p" && .practices/hooks/pre-commit 2>&1)
+case $out in *"SURFACE_TESTS haven't passed"*) ok ;; *) bad "pre-commit refuses a surface its tests haven't passed on" "$out" ;; esac
+
+printf "PRIVATE_TERMS=none\nSURFACE_FILES='Widgets/**'\nSURFACE_TESTS=true\n" >"$p/.practices/config"
+git -C "$p" add -A
+git -C "$p" commit -qm "The night on the lock screen"
+: >"$p/note.md"
+git -C "$p" add note.md
+expect 0 "check-surface --staged leaves a commit of other files alone" "$p/.practices/bin/check-surface" --staged
+git -C "$p" rm -q Widgets/Night.swift
+mkdir -p "$p/Widgets"
+: >"$p/Widgets/Day.swift"
+expect 1 "check-surface --staged asks for the run when a drawn file is deleted" "$p/.practices/bin/check-surface" --staged
+
+# --- check-ui-tests' island: held open and measured (mobile/devices.md)
+p=$(project)
+mkdir -p "$p/Widgets" "$p/UITests" "$p/scripts" "$p/design"
+printf 'DynamicIsland {\n    DynamicIslandExpandedRegion(.bottom) { Card() }\n}\n' >"$p/Widgets/Night.swift"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *'no UI test holds the Dynamic Island open'*'no test run names an iPhone with a Dynamic Island'*) true ;; *) false ;; esac && ok ||
+    bad "check-ui-tests finds an island no test opens, in an app with no UI tests (exit $st)" "$out"
+printf 'let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")\nisland.press(forDuration: 1.5)\nXCTAssertLessThanOrEqual(button.frame.maxY, 163)\n// launches with -AcmeOffline: "-AcmeOffline"\n' >"$p/UITests/IslandTests.swift"
+# shellcheck disable=SC2016 # the script's own variable
+printf '#!/bin/sh\nsim_boot com.apple.CoreSimulator.SimDeviceType.iPhone-16\n' >"$p/scripts/island.sh"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+case $out in *'Dynamic Island'*) bad "check-ui-tests passes an island held open, measured, on an iPhone 16" "$out" ;; *) ok ;; esac
+sed -i.bak 's/maxY/height/' "$p/UITests/IslandTests.swift"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+case $out in *'no UI test holds the Dynamic Island open'*) ok ;; *) bad "check-ui-tests wants the island measured, not only opened" "$out" ;; esac
+sed -i.bak 's/iPhone-16/iPhone-SE-3rd-generation/' "$p/scripts/island.sh"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+case $out in *'no test run names an iPhone with a Dynamic Island'*) ok ;; *) bad "check-ui-tests isn't answered by an iPhone SE" "$out" ;; esac
+cp "$here/tests/ui/clean.html" "$p/design/island.html"
+printf "PRIVATE_TERMS=none\nUI_BOARDS='design/*.html'\n" >"$p/.practices/config"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+case $out in *'no board draws the island held open'*) ok ;; *) bad "check-ui-tests wants a marked board of the island" "$out" ;; esac
+cp "$here/tests/ui/island-ok.html" "$p/design/island.html"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+case $out in *'no board draws the island held open'*) bad "check-ui-tests passes a marked board" "$out" ;; *) ok ;; esac
 
 # --- check-ui-tests: XCUITests pin the language, run the accessibility audit,
 # and run on an iPhone SE at a large text size (mobile/app-review.md)

@@ -19,6 +19,7 @@
 #   check-xcode and check-ui-tests;
 #   when any file changed or was added: check-english on its names and path;
 #   when code changed (SIMPLE_EXCLUDE left out): check-simple and check-types, and check-unused before the turn ends;
+#   when what the system draws changed (SURFACE_FILES): check-surface, before the turn ends;
 #   when a script changed: check-scratch;
 #   when a page with JSON-LD, a robots.txt or an llms.txt changed: check-site;
 # - after `xcodebuild archive` or `-exportArchive`: check-ios-artefact on
@@ -77,6 +78,8 @@ gitdir=
 if [ -n "$root" ]; then
     gitdir=$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)
 fi
+# shellcheck disable=SC2329 # called by its name, in gate
+drawn_files() { "$bin/check-surface" --files; }
 gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed; the findings on stderr otherwise
     local name=$1 list=$2 check=$3 state files out status
     [ -n "$gitdir" ] || return 0
@@ -202,7 +205,10 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
         # Only here: while the agent edits, a function is often written before its caller.
         gate unused unused_files check-unused
         u=$?
-        [ $g = 0 ] && [ $c = 0 ] && [ $u = 0 ]
+        # Only here too: it says whether the surface's tests passed on these sources, and an edit always changes them.
+        gate surface drawn_files check-surface
+        s=$?
+        [ $g = 0 ] && [ $c = 0 ] && [ $u = 0 ] && [ $s = 0 ]
     } 2>&1)
     gated=$?
     # The questionnaire gate: the turn's last message may not ask the person in
@@ -230,7 +236,7 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
             where=" in $failing"
         fi
         [ $prose = 0 ] || where="$where (the last message asks in prose where the question dialog was due)"
-        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-xcode, check-ui-tests, check-english, check-simple, check-types, check-contracts, check-scratch and check-site to see them."}\n' "$n" "$where"
+        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-xcode, check-ui-tests, check-english, check-simple, check-types, check-contracts, check-scratch, check-surface and check-site to see them."}\n' "$n" "$where"
         exit 0
     fi
     [ -n "$blocked" ] && printf '%s' "$found" >"$blocked"

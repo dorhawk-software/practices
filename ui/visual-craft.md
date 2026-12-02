@@ -1225,7 +1225,9 @@ screen answers it.
 
 **What.** Every way back, and every way out of a screen, is a visible
 control with words or a known sign. A gesture (a swipe from the edge, a
-shake, a pull) may add a shortcut to it. It is never the only way.
+shake, a pull) may add a shortcut to it. It is never the only way. In a
+flow of steps, every step after the first has it, and what was entered
+stays.
 
 **Why.** On 29 Nov 2026 an iPhone app's changed setting opened two
 onboarding screens again. Their only way back was a swipe from the left
@@ -1234,12 +1236,20 @@ design cannot hide its intent and must be understandable even by non
 power users". A person who doesn't know the gesture is stuck, and
 nothing on the screen says so.
 
+On 1 Dec 2026 the same app's first run had five steps and no way back at
+all. Its later flow had the header, and the first run was never compared
+with it. The owner, on the last step of a beta: "No way back to revise
+events".
+
 **Apply.**
 1. Draw the way back on the board, in its place: the same one on every
    screen of the flow.
-2. Keep the swipe and the escape as shortcuts. They call the same
+2. In a flow of steps, give every step after the first the same header.
+   A test turns back from the last step to the first and finds what was
+   entered.
+3. Keep the swipe and the escape as shortcuts. They call the same
    function as the button.
-3. A screen that closes by itself, or whose only way on is a decision
+4. A screen that closes by itself, or whose only way on is a decision
    the app needs, says so with its buttons. Mark the line of a gesture
    that needs no button: `// practices-allow back: <the reason>`.
 
@@ -1247,7 +1257,13 @@ nothing on the screen says so.
 It finds a gesture that reads `startLocation.x <` and calls a function
 no `Button` in the project calls. A marked line needs a reason of three
 words or more. It runs in lint, in claude-hook after an edit and on
-Stop, and in pre-commit. Not read yet (ROADMAP.md): a sheet's drag
+Stop, and in pre-commit.
+
+`check-ui` (step) reads the boards. One that says "Step 2 of 5", in its
+language's words (`stepWords` in copy-rules), needs a button or link
+whose name starts as a way back does (`backWords`). A step under a dialog
+is inert and isn't read. A step that can't be undone is marked
+`data-allow="step: <the reason>"`. Not read yet (ROADMAP.md): a sheet's drag
 down, VoiceOver's escape alone, Kotlin and Compose, and the web. Whether
 the button is easy to see is review.
 

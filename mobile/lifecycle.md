@@ -204,6 +204,32 @@ themselves, with no opacity.
 **Check.** Crop the dimmed control beside the design at full
 resolution, on Android. The label's colour matches.
 
+## A tap outside a field ends typing
+
+**What.** A tap anywhere outside the text field in use ends typing: the
+ring, the cursor and the keyboard go. A tap on a button does its work
+too, with the one press.
+
+**Why.** On 1 Dec 2026 a beta's first step kept its name field
+highlighted whatever was tapped beside it. The keyboard covered half the
+step, and only its return key closed it. SwiftUI's `TextField` does this
+by itself, so every field in the app had it.
+
+**Apply.** Once for the whole app, so no field is forgotten:
+1. Add a `UITapGestureRecognizer` to the window, `cancelsTouchesInView =
+   false`, recognized beside every other, which calls `endEditing(true)`.
+2. Leave out touches in a text field: moving from one to another keeps
+   the keyboard.
+3. A UI test for each field: type, tap the screen's picture or title, and
+   the keyboard is gone with the text kept.
+
+**Check.** `check-views` (tap) finds a `TextField`, `SecureField` or
+`TextEditor` in Swift where nothing ends typing. Either the project has
+that recognizer, or the field's own file has an `.onTapGesture` that sets
+its `@FocusState` to false or nil. Mark a field that stays on purpose:
+`// practices-allow tap: <the reason>`. It runs in lint, claude-hook and
+pre-commit. Whether the tap reaches the recognizer is the UI test's.
+
 ## The first screen never waits on the network
 
 **What.** What the app shows at launch comes from what is on the phone.

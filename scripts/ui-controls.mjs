@@ -20,6 +20,13 @@
 // - load (common/it-just-works.md, "The app loads it by itself"): a button whose
 //   words start with one of the language's loadButtons (copy-rules/<lang>.mjs),
 //   unless one of its retryWords makes it a retry after a failure.
+// - step (ui/visual-craft.md, "A way back is a button you can see"): a board
+//   that says "Step 2 of 5" (stepWords) has a button or link whose name starts
+//   with one of the language's backWords. What a dialog makes inert isn't read.
+// - island (mobile/devices.md, "What the system draws is tried where the system
+//   draws it"): data-island="expanded", the Dynamic Island held open, is 160 pt
+//   tall at most, and no words or controls stand under the camera (125 by 37 pt
+//   at the middle of its top), which iOS counts in those 160.
 //
 // Why: one iPhone app, 25 Nov 2026. Its Focus card had "Close all until 04:00"
 // and "Until a date…" alike, one under the other, and the owner read one button
@@ -145,6 +152,31 @@ function page(cfg) {
     if (!wordsIn(cfg.load, e).some((w) => said === w || said.startsWith(w + " "))) continue;
     if (wordsIn(cfg.retry, e).some((w) => said.includes(w))) continue;
     add("load", e, `the button "${said}" asks the person to fetch what the screen is for: the app loads it by itself.`);
+  }
+  // step
+  for (const e of document.querySelectorAll("body *")) {
+    if (e.children.length || !/\d/.test(e.textContent)) continue;
+    const said = words(e).replace(/\u00a0/g, " ").toLocaleLowerCase();
+    const step = wordsIn(cfg.step, e).map((w) => said.match(new RegExp(`^${w}$`))).find(Boolean);
+    if (!step || +step[1] < 2 || !visible(e) || allowNode(e, "step")) continue;
+    const screen = e.closest("[data-frame]") || document.body;
+    const named = [...screen.querySelectorAll("button, [role=button], a[href]")].filter(visible)
+      .map((b) => (b.getAttribute("aria-label") || words(b)).replace(/\u00a0/g, " ").trim().toLocaleLowerCase());
+    if (named.some((n) => wordsIn(cfg.back, e).some((w) => n === w || n.startsWith(w + " ")))) continue;
+    add("step", e, `"${words(e)}" has no way back: no button or link whose name says so.`);
+  }
+  // island
+  for (const e of document.querySelectorAll("[data-island=expanded]")) {
+    const r = e.getBoundingClientRect(), mid = r.left + r.width / 2;
+    if (r.height > 160.5) add("island", e, `the island held open is ${Math.round(r.height)} pt tall; iOS gives it 160 and cuts the rest.`);
+    const under = (b) => b.width > 0.5 && b.bottom > r.top && b.top < r.top + 36 && b.right > mid - 61.5 && b.left < mid + 61.5;
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), range = document.createRange();
+    while (walk.nextNode()) {
+      if (!walk.currentNode.data.trim() || !visible(walk.currentNode.parentElement)) continue;
+      range.selectNodeContents(walk.currentNode);
+      if ([...range.getClientRects()].some(under)) add("island", walk.currentNode.parentElement, `"${words(walk.currentNode.parentElement)}" stands under the camera.`);
+    }
+    for (const b of e.querySelectorAll("button, [role=button], a[href]")) if (visible(b) && under(b.getBoundingClientRect())) add("island", b, `"${words(b)}" stands under the camera.`);
   }
   return out;
 }
