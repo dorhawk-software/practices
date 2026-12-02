@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 112 partial, 134 todo, 55 review
+Today: 18 gate, 113 partial, 134 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -492,9 +492,10 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A button that leads to a permission prompt says Continue | partial | check-permission-words (lint, claude-hook after edits and on Stop, pre-commit): a grant verb and a permission as a whole string, anywhere; a bare grant verb in a file that asks the OS for a permission | A bare "Allow" in a view whose permission request is in another file isn't found; languages past en, cs, es and vi need PERMISSION_VERBS and PERMISSION_NOUNS; whether other words lead to a prompt, and the Settings link after a refusal, are review. |
 | Every screen fits a small iPhone at a large text size | partial | check-ui-tests (lint, claude-hook, pre-commit): a test run names an iPhone SE simulator and sets a large text size | That the run happens (no kit iOS CI), that every screen is reached with its main button asserted on screen, and dark mode, aren't checked. |
 | Xcode's accessibility audit runs on every screen, the first-run ones too | partial | check-ui-tests: some UI test calls performAccessibilityAudit, and each file that does keeps a picture (XCTAttachment(screenshot:)) | Whether the pictures were looked at is review; spacing (text against its container's edges) isn't measured by any check. |
-| An audit exception names its element | partial | check-ui-tests (lint, claude-hook, pre-commit): an audit closure line that returns true on the audit type alone | An exception that names an element too broadly (a label that matches every row) is review. |
+| An audit exception names its element | partial | check-ui-tests (lint, claude-hook, pre-commit): an audit closure line that returns true on the audit type alone; a line that excuses a run in another language names no type and passes, as the rule allows | An exception that names an element too broadly (a label that matches every row), and a language line that excuses the source language too, are review. |
 | Every screen state is audited before it's built | partial | check-ui-tests (lint, claude-hook, pre-commit): every UITEST_STATES switch in the app's Swift is passed by an audited test, allowed with a reason, or listed in the UITEST_STATES_BASELINE ratchet | States chosen by a value or an environment variable need the app's own UITEST_STATES; Kotlin and the web aren't read. |
 | UI tests pin the app's language | partial | check-ui-tests: each Swift file that launches XCUIApplication() names a UITEST_LANGUAGE argument | Espresso, Detox and Maestro tests aren't read. |
+| Every shipped language is audited for cut-off text | partial | check-cutoff (the project's script, after each language's UI tests): each picture the run kept, read by macOS's text recognition, has no line ending in "…" or "..." that the app's own strings in that language don't end in, `--allow` lines with a reason for text iOS cuts itself; check-ui-tests (lint, claude-hook, pre-commit): when a String Catalog has languages beyond its source, an audited test reads its language from the environment (UITEST_LANGUAGE_ENV) and a script runs check-cutoff | That the script runs every shipped language is review; text clipped without an ellipsis (cut by a frame, a line hidden below its box) isn't seen; .strings files, Android and the web aren't read; check-cutoff needs macOS, so a Linux CI can't run it. |
 
 ### [mobile/ci.md](mobile/ci.md)
 

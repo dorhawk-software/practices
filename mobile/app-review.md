@@ -217,10 +217,18 @@ by eye at accessibility text sizes". Nobody looked, so the check was off.
 == "appName" { return true }`, with a comment saying why it's false.
 For a finding you can't place yet, fix the screen instead.
 
+One exception names no element. A run in another language than the
+source may excuse every finding: `if language != "en" { return true }`.
+That run is for the pictures, read for cut-off text. The source
+language's run keeps every check
+([Every shipped language is audited for cut-off text](#every-shipped-language-is-audited-for-cut-off-text)).
+
 **Check.** `check-ui-tests` fails on a line in an audited file that
 returns true on the audit type alone: `auditType == .x { return true }`
 or `case .x: return true`. It runs in lint, claude-hook and pre-commit.
-An exception that names an element too broadly is review.
+The language line names no audit type, so it passes. An exception that
+names an element too broadly is review, and so is a language line that
+excuses the source language too.
 
 ## Every screen state is audited before it's built
 
@@ -269,3 +277,60 @@ A test of another language passes that language.
 `-AppleLanguages|-AppleLocale`; add the app's own switch). It runs in
 lint, claude-hook and pre-commit. Espresso, Detox and Maestro tests
 aren't read yet.
+
+## Every shipped language is audited for cut-off text
+
+**What.** An app that ships more than one language runs its audited UI
+tests once in each. Each screen's picture is read for text cut short. A
+line that ends in "…" fails, unless the app's own string ends so.
+
+**Why.** On 2 Dec 2026 the owner saw three texts cut short in Czech on
+his iPhone. The Decide sheet's button read "DRŽET NA…", Focus's
+"UKONČIT D…", and the title of the bar above the tabs was cut too. The
+audit ran in English only, where all three fit, and passed. Running
+Xcode's audit in Czech didn't help. Its `.textClipped` means "may be
+clipped at larger Dynamic Type sizes". It flagged 121 whole Czech texts
+and missed the real cuts. Reading the pictures' text did: the first
+Czech run failed on exactly the three. Spanish found two: the bar, and
+"LÍMITE DESDE LAS O…".
+
+**Apply.**
+1. The audited tests read their language from the environment:
+   `ProcessInfo.processInfo.environment["ACME_LANGUAGE"] ?? "en"`. The
+   launch helper passes it as the app's own switch, `-AppleLanguages
+   (cs)` and `-AppleLocale cs_CZ`.
+2. The script runs them once per language:
+   `TEST_RUNNER_ACME_LANGUAGE=cs xcodebuild test …`. xcodebuild hands a
+   `TEST_RUNNER_` variable to the tests without its prefix.
+3. Run them on a larger iPhone (an iPhone 18 Pro) at the default text
+   size: the phone and size most people use.
+4. After each run: `.practices/bin/check-cutoff build/cs.xcresult cs`.
+5. A text that ends in "…" on purpose ends so in the String Catalog too
+   ("Do data…"). Text iOS cuts itself, such as a notification's app
+   name, goes in an `--allow` file with its reason.
+6. A test that finds an element by its English label does so in the
+   English run only. In every other language it would fail.
+7. In another language the audit's closure may excuse every finding, in
+   one line that names the language
+   ([An audit exception names its element](#an-audit-exception-names-its-element)).
+8. Fix a cut by letting the text wrap or fit: a shorter translation, a
+   smaller size of the same style, or the buttons stacked.
+9. Buttons side by side in `ViewThatFits` need an equal-width `Layout`.
+   `ViewThatFits` measured an `HStack` by its labels' summed widths. The
+   `HStack` then gave each button half the row, so the longer label was
+   cut. The `Layout`'s ideal width is the widest label times n, plus the
+   gaps. The buttons then stack as soon as one label doesn't fit its
+   half.
+
+**Check.** `check-cutoff RESULT LANGUAGE` reads each picture the run
+kept, in an `.xcresult` or a folder of PNGs. It uses macOS's text
+recognition with its corrections off. A line that ends in "…" or "..."
+is a finding, unless a String Catalog string in that language ends the
+same way. An ellipsis mid-line isn't a cut: the recognition read Czech's
+„ as "…". Without macOS it fails, never passes. It runs in the project's
+script after each language's tests. `check-ui-tests` fails when a
+String Catalog has languages beyond its source and no audited test reads
+its language from the environment (`UITEST_LANGUAGE_ENV`). It also fails
+when no script runs `check-cutoff`. It runs in lint, claude-hook and
+pre-commit. That every language is run is review, and text clipped
+without an ellipsis isn't seen.

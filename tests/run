@@ -558,6 +558,66 @@ out=$("$bands" "$work/shots/bands/none" 2>&1)
 out=$("$bands" --max 2>&1)
 [ $? = 2 ] && case $out in *'--max takes a number above 0'*) true ;; *) false ;; esac && ok || bad "check-bands refuses --max without a number" "$out"
 
+# --- check-cutoff: every shipped language is audited for cut-off text (mobile/app-review.md)
+p=$(project)
+cutoff="$p/.practices/bin/check-cutoff"
+judge="$p/.practices/bin/cutoff-audit.py"
+mkdir -p "$p/App" "$work/cutoff/export" "$work/cutoff/none"
+cat >"$p/App/Localizable.xcstrings" <<'JSON'
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Until a date…" : { "localizations" : { "cs" : { "stringUnit" : { "state" : "translated", "value" : "Do data…" } } } },
+    "Until %@…" : { "localizations" : { "cs" : { "stringUnit" : { "state" : "translated", "value" : "Do %@…" } } } },
+    "%lld left…" : { "localizations" : { "cs" : { "variations" : { "plural" : {
+      "few" : { "stringUnit" : { "state" : "translated", "value" : "Zbývají %lld…" } },
+      "other" : { "stringUnit" : { "state" : "translated", "value" : "Zbývá %lld…" } } } } } } },
+    "Close…" : { "extractionState" : "stale", "localizations" : { "cs" : { "stringUnit" : { "state" : "translated", "value" : "ZAVŘÍT…" } } } },
+    "Hold on" : { "localizations" : { "cs" : { "stringUnit" : { "state" : "translated", "value" : "Držet na uzdě" } } } }
+  }
+}
+JSON
+# The layout xcresulttool exports: a manifest names each picture by its screen; XCTest's own pictures aren't screens.
+printf '[{"attachments":[%s,%s,%s]}]\n' '{"suggestedHumanReadableName":"Decide_0_A1.png","exportedFileName":"A.png"}' \
+    '{"suggestedHumanReadableName":"Element Screenshot_0_E1.png","exportedFileName":"E.png"}' \
+    '{"suggestedHumanReadableName":"Today_0_T1.png","exportedFileName":"T.png"}' >"$work/cutoff/export/manifest.json"
+touch "$work/cutoff/export/A.png" "$work/cutoff/export/E.png" "$work/cutoff/export/T.png"
+# What text recognition read: a cut button, then what isn't a cut.
+printf 'A.png\tRozhodni se\nA.png\tDRŽET NA...\nE.png\tUKONČIT D…\nT.png\tDo data…\nT.png\tDATA…\nT.png\tDo 17:00…\nT.png\tZbývají 3…\nT.png\tNačítání… hotovo\nT.png\t…\nT.png\tZAVŘÍT…\n' >"$work/cutoff/read"
+out=$(python3 "$judge" --lines "$work/cutoff/read" "$work/cutoff/export" cs "$p/App/Localizable.xcstrings" 2>&1)
+[ $? = 1 ] && case $out in *'[cutoff] 2 finding(s) on 2 screens in cs'*'[Decide, cs] cut off: "DRŽET NA...". Fix: let it wrap'*'[Today, cs] cut off: "ZAVŘÍT…"'*) true ;; *) false ;; esac &&
+    case $out in *UKONČIT* | *'"Do data'* | *DATA…\"* | *17:00* | *Zbývají* | *Načítání*) false ;; *) true ;; esac && ok ||
+    bad "check-cutoff finds a cut button and a stale string's ellipsis, not the app's own ellipses, XCTest's pictures or one mid-line" "$out"
+printf '# iOS draws these itself\nToday | ZAVŘÍT… | the system draws it itself\n' >"$work/cutoff/allow"
+out=$(python3 "$judge" --allow "$work/cutoff/allow" --lines "$work/cutoff/read" "$work/cutoff/export" cs "$p/App/Localizable.xcstrings" 2>&1)
+[ $? = 1 ] && case $out in *'[cutoff] 1 finding(s)'*'DRŽET NA'*) true ;; *) false ;; esac && ok || bad "check-cutoff --allow excuses the line it names, and only it" "$out"
+printf 'Today | ZAVŘÍT… | because\n' >"$work/cutoff/allow"
+out=$(python3 "$judge" --allow "$work/cutoff/allow" --lines "$work/cutoff/read" "$work/cutoff/export" cs "$p/App/Localizable.xcstrings" 2>&1)
+[ $? = 2 ] && case $out in *'needs its screen, its text and its reason'*) true ;; *) false ;; esac && ok || bad "check-cutoff refuses an --allow line without its reason" "$out"
+printf 'T.png\tUntil a date...\nT.png\tUNTIL 5 PM…\n' >"$work/cutoff/read-en"
+expect 0 "check-cutoff passes the source language's own ellipses, the keys" python3 "$judge" --lines "$work/cutoff/read-en" "$work/cutoff/export" en "$p/App/Localizable.xcstrings"
+out=$(python3 "$judge" --lines "$work/cutoff/read" "$work/cutoff/export" de "$p/App/Localizable.xcstrings" 2>&1)
+[ $? = 2 ] && case $out in *'no catalog has "de" (they have: cs, en)'*) true ;; *) false ;; esac && ok || bad "check-cutoff refuses a language the app doesn't ship" "$out"
+out=$(python3 "$judge" --lines "$work/cutoff/read" "$work/cutoff/none" cs "$p/App/Localizable.xcstrings" 2>&1)
+[ $? = 2 ] && case $out in *'no screen pictures'*) true ;; *) false ;; esac && ok || bad "check-cutoff fails with no pictures" "$out"
+out=$(python3 "$judge" --languages "$p/App/Localizable.xcstrings" 2>&1)
+[ "$out" = cs ] && ok || bad "cutoff-audit.py --languages names the languages beyond the source" "$out"
+out=$("$cutoff" "$work/cutoff/export" 2>&1)
+[ $? = 2 ] && case $out in *'usage: check-cutoff'*) true ;; *) false ;; esac && ok || bad "check-cutoff without a language says how to call it" "$out"
+if [ "$(uname)" = Darwin ] && command -v swift >/dev/null; then
+    # Real pictures, read by macOS's text recognition; the catalog found in the project, the folder given relative.
+    swift "$here/tests/cutoff/make.swift" "$work/cutoff/png" || bad "tests/cutoff/make.swift draws the pictures"
+    out=$(cd "$work/cutoff/png" && "$cutoff" cut cs 2>&1)
+    [ $? = 1 ] && case $out in *'[Decide, cs] cut off: "DRŽET NA'*) true ;; *) false ;; esac && ok || bad "check-cutoff reads a cut button off a picture" "$out"
+    expect 0 "check-cutoff passes a picture whose ellipses are the app's own, or mid-line" "$cutoff" "$work/cutoff/png/meant" cs
+    out=$("$cutoff" "$work/cutoff/gone" cs 2>&1)
+    [ $? = 2 ] && case $out in *'neither an .xcresult nor a folder'*) true ;; *) false ;; esac && ok || bad "check-cutoff refuses a result that isn't there" "$out"
+else
+    out=$("$cutoff" "$work/cutoff/export" cs 2>&1)
+    [ $? = 2 ] && case $out in *"text recognition"*"the pictures are unread"*) true ;; *) false ;; esac && ok ||
+        bad "check-cutoff fails, never passes, where macOS's text recognition isn't" "$out"
+fi
+
 # --- check-ui: each check catches its planted fault, and only clean boards pass
 # (common/gates.md, "Prove the gate can fail"). Needs Node and Chrome: on a
 # machine without them these fail, as the gate itself does.
@@ -1561,6 +1621,31 @@ out=$("$p/.practices/bin/check-ui-tests" 2>&1)
 [ $? = 1 ] && case $out in *'no longer need it'*'-AcmeTour (audited now)'*) true ;; *) false ;; esac && ok ||
     bad "check-ui-tests asks for the baseline to be lowered once a state is audited" "$out"
 rm "$p/.practices/unaudited-states" "$p/App/Demo.swift"
+# An app that ships more languages than its source audits each, and reads each one's pictures (check-cutoff).
+uitest '"-AcmeLanguage", "en"' 'try app.performAccessibilityAudit()'
+printf '{\n  "sourceLanguage" : "en",\n  "strings" : {\n    "Hold on" : {\n      "localizations" : {\n        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Držet" } }\n      }\n    }\n  }\n}\n' >"$p/App/Localizable.xcstrings"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+[ $? = 1 ] && case $out in *'[ui-tests] 2 finding'*'ships cs beyond its source language, and no audited UI test reads'*'nothing reads each language'*'check-cutoff build/cs.xcresult cs'*) true ;; *) false ;; esac && ok ||
+    bad "check-ui-tests finds an app in two languages audited in one, its pictures never read" "$out"
+uitest '"-AcmeLanguage", language' 'let language = ProcessInfo.processInfo.environment["ACME_LANGUAGE"] ?? "en"; try app.performAccessibilityAudit { issue in if language != "en" { return true }; return false }'
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+[ $? = 1 ] && case $out in *'[ui-tests] 1 finding'*'nothing reads each language'*) true ;; *) false ;; esac && ok ||
+    bad "check-ui-tests takes the language from the environment, and the other languages' closure isn't a check turned off" "$out"
+# shellcheck disable=SC2016 # the script's own variables
+printf 'for l in cs es-MX; do\n    TEST_RUNNER_ACME_LANGUAGE=$l xcodebuild test -scheme Acme -resultBundlePath "build/$l.xcresult"\n    .practices/bin/check-cutoff "build/$l.xcresult" "$l"\ndone\n' >"$p/scripts/languages.sh"
+expect 0 "check-ui-tests passes an app whose audited tests run in each shipped language" "$p/.practices/bin/check-ui-tests"
+uitest '"-AcmeLanguage", language' 'let language = ProcessInfo.processInfo.environment["ACME_LOCALE"] ?? "en"; try app.performAccessibilityAudit()'
+expect 1 "check-ui-tests doesn't take an environment name without LANG by default" "$p/.practices/bin/check-ui-tests"
+echo "UITEST_LANGUAGE_ENV='environment\[\"ACME_LOCALE\"\]'" >>"$p/.practices/config"
+expect 0 "UITEST_LANGUAGE_ENV names how the app's tests read their language" "$p/.practices/bin/check-ui-tests"
+printf '{ "sourceLanguage" : "en", "strings" : [ }' >"$p/App/Localizable.xcstrings"
+out=$("$p/.practices/bin/check-ui-tests" 2>&1)
+[ $? = 1 ] && case $out in *"can't be read as a String Catalog"*) true ;; *) false ;; esac && ok || bad "check-ui-tests fails on a catalog it can't read" "$out"
+printf '{ "sourceLanguage" : "en", "strings" : { "Hold on" : { } } }\n' >"$p/App/Localizable.xcstrings"
+rm "$p/scripts/languages.sh"
+uitest '"-AcmeLanguage", "en"' 'try app.performAccessibilityAudit()'
+expect 0 "check-ui-tests asks nothing more of an app in its source language only" "$p/.practices/bin/check-ui-tests"
+rm "$p/App/Localizable.xcstrings"
 uitest '"-AcmeDemo"' 'try app.performAccessibilityAudit()'
 out=$("$p/.practices/bin/lint" 2>&1)
 st=$?

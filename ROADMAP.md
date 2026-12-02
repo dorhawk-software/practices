@@ -378,6 +378,17 @@ rows are this list's source; the most valuable first.
     (the row a wrapped line touched, 25 Nov 2026).
   - [ ] check-permission-words follows a view to the file that asks for
     the permission, so a bare "Allow" there is found too.
+  - [x] Every shipped language audited for cut-off text: `check-cutoff`
+    reads each language's pictures with macOS's text recognition, and
+    `check-ui-tests` asks for the language from the environment and a
+    script that runs it (Unreleased; three Czech texts cut short on a
+    phone, 2 Dec 2026).
+  - [ ] check-ui-tests checks that the script runs `check-cutoff` for every
+    language the String Catalogs ship, not only for one.
+  - [ ] Text clipped without an ellipsis (cut by its frame, a line hidden
+    below its box) found on the pictures too.
+  - [ ] check-cutoff reads `.strings` files, and Android's and the web's
+    pictures.
 - **Mobile, from a phone in an elevator** (25 Nov 2026: a home screen
   stuck on its placeholder, its glow cut off, and a chart that flickered
   on each tap):

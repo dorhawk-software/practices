@@ -3,6 +3,19 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **Every shipped language is audited for cut-off text**
+  (`mobile/app-review.md`). `check-cutoff RESULT LANGUAGE` reads the
+  pictures of a UI test run with macOS's text recognition, and fails on a
+  line cut short with "…" that the app's own strings don't end in. After
+  this update, an app whose String Catalogs ship more than one language
+  fails `check-ui-tests` until an audited test reads its language from
+  the environment and a script runs `check-cutoff` after each language's
+  run.
+
 ## 1.27.0 (2026-12-02)
 
 ### New
