@@ -78,7 +78,7 @@ gitdir=
 if [ -n "$root" ]; then
     gitdir=$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)
 fi
-# shellcheck disable=SC2329 # called by its name, in gate
+# shellcheck disable=SC2317,SC2329 # called by its name, in gate (SC2317 in shellcheck before 0.10.0, as on CI)
 drawn_files() { "$bin/check-surface" --files; }
 gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed; the findings on stderr otherwise
     local name=$1 list=$2 check=$3 state files out status

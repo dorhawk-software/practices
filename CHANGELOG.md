@@ -16,6 +16,11 @@ newest first, in the kinds common/changelog.md describes.
   the environment and a script runs `check-cutoff` after each language's
   run.
 
+### Fixed
+
+- The kit's own CI passes again: since 1.26.0 its older shellcheck named
+  an excused finding in `claude-hook` SC2317 instead of SC2329.
+
 ## 1.27.0 (2026-12-02)
 
 ### New
