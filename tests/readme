@@ -57,7 +57,9 @@ for script in scripts/*; do
 done
 for script in scripts/*; do
     name=$(basename "$script")
-    [ -f "$script" ] && [ -x "$script" ] && [ "${name%.*}" = "$name" ] || continue
+    if [ ! -f "$script" ] || [ ! -x "$script" ] || [ "${name%.*}" != "$name" ]; then
+        continue
+    fi
     grep -qE "^\\| \`$name\`" guides/how-it-works.md ||
         { echo "guides/how-it-works.md: the table of what runs where has no row for \`$name\`."; fail=1; }
 done
