@@ -51,7 +51,7 @@ def denied(table):
 
 def rust(root, members, findings):
     top = toml(os.path.join(root, "Cargo.toml"))
-    fix = 'paste .practices/templates/rust/Cargo-lints.toml (warnings = "deny")'
+    fix = 'paste .practices/docs/rust/templates/Cargo-lints.toml (warnings = "deny")'
     if "workspace" in top:
         if not denied(top["workspace"].get("lints")):
             findings.append(("rust", "Cargo.toml", f"[workspace.lints.rust] doesn't deny warnings, so a warning passes the build. Fix: {fix} into it."))

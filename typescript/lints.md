@@ -101,7 +101,8 @@ out. A project adopting the limit lists today's bigger files in
 screen and a 2,400-line string table. The same limit holds in Rust
 ([rust/lints.md](../rust/lints.md#size-limits)).
 
-**Apply.** `.practices/bin/check-size` checks `.ts` and `.tsx` files too.
+**Apply.** `.practices/bin/check-size` checks JavaScript and TypeScript files too
+(`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`).
 Seed the allowlist with the measured sizes, and list each file in the
 not-now list as work to split.
 

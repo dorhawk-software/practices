@@ -126,7 +126,10 @@ sometimes edits it.
   `<meta name="viewport" content="width=390">`; a class per component
   (`b-main`, `b-chip`); `aria-hidden="true"` on the page behind an open
   sheet, written in one place; `data-fact="KEY"` on a fact several
-  screens show (visual-craft.md, design-before-build.md).
+  screens show; `data-object="NAME"` on each appearance of one object, so
+  `check-ui` can hold every appearance to one drawing; the spacing and
+  radius scale in `DESIGN.md`'s front matter (`spacing:`, `rounded:`), which
+  `check-scale` reads (visual-craft.md, design-before-build.md).
 - The product speaks as itself or names who acts, never "we" (and in
   Czech, never the -me verb): common/voice.md, checked by `check-voice`.
   A companion's inclusive "we" (it and the person together) stays,

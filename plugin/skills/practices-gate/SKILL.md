@@ -6,8 +6,9 @@ description: Run a project's practices lint gate (.practices/bin/lint) and cover
 # The practices gate
 
 A project with a `.practices/` folder treats every lint as an error. The
-gate is the same everywhere: the Claude Code hook after cargo builds, the
-pre-commit hook, and CI all run `.practices/bin/lint`.
+gate is the same everywhere: the Claude Code hook after cargo builds and
+tests and after npm or npx tests, tsc and ESLint, the pre-commit hook, and
+CI all run `.practices/bin/lint`.
 
 ## Run it
 
@@ -32,6 +33,8 @@ machine.
 | unsafe code | Move it behind a safe function in the crate the project allows it in (UNSAFE_ALLOWED in `.practices/config`). |
 | GPUI clipping (rounded corners) | Round the child that fills each corner with the parent's radius minus its border, and drop `overflow_hidden`. Only when the clip does other work and every corner child rounds itself: `// practices-allow clip: <reason, three words or more>` on the clip's line or the one above. |
 | git hooks | Run `.practices/bin/install-hooks` once in this clone. |
+| warnings are errors | Make the stack it names fail on a warning, as its line says (Cargo's `[workspace.lints]`, `--max-warnings 0`, `SWIFT_TREAT_WARNINGS_AS_ERRORS`, `.treatAllWarnings(as: .error)`, `allWarningsAsErrors`), then fix the warnings that surface. A stack that can't: a `WARNINGS_OFF` line in `.practices/config` with its reason; ask first. |
+| dead code | Delete what nobody calls. What a framework or another project calls: `practices-allow unused: <reason>` on its line. |
 | coverage under a floor | Add tests for the lines it lists. Never lower a floor. When a crate is well over its floor, raise the floor in `.practices/coverage-floors`. |
 | permission buttons | A button before a system permission prompt says "Continue" ("Pokračovat", "Continuar"), never "Allow" or "Turn on"; the line above it says why. A catalog entry no code uses: delete it. A guide step that names a setting: mark it `practices-allow permission: <reason>`. |
 | Xcode targets | A target built for the wrong devices: set `TARGETED_DEVICE_FAMILY` on that target (XcodeGen sets "1,2" on each). A gated framework without its entitlement: add the entitlement to that target, or keep the framework out of its sources. |
@@ -42,7 +45,8 @@ machine.
 
 ## Before handing work back
 
-- The gate passes, and the coverage floors hold when Rust files changed.
+- The gate passes, and the coverage floors hold when Rust, JS/TS or Swift
+  files under a floor changed.
 - If the person runs the app from the build folder, build it last
   (`cargo build`), so what they start is what you changed.
 - Anything decided "not now" is written down in the project (its

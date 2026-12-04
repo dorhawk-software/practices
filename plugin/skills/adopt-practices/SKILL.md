@@ -12,10 +12,14 @@ guides/start-a-rust-project.md). Follow it; this is the order and the
 rules that matter most. A project with a package.json gets the JS/TS
 gate instead of the Rust one: set `NPM_CHECKS`, `NPM_TEST` and
 `SIZE_EXCLUDE` in `.practices/config` (typescript/lints.md, "How
-`.practices/bin/lint` runs it"); the Rust-only steps below (Cargo.toml
-lints, deny.toml, clippy, coverage floors) don't apply. A project in
-another language gets only the language-neutral part, the git hooks
-(privacy and commit messages): start-a-new-project.md step 4.
+`.practices/bin/lint` runs it"), and coverage floors per folder
+(typescript/testing.md); the Rust-only steps below (Cargo.toml lints,
+deny.toml, clippy) don't apply. A project in another language (Swift,
+Kotlin, a website) gets the language-neutral part, the git hooks (privacy
+and commit messages: start-a-new-project.md step 4), and the checks that
+read its code (sizes, simple and typed code, unused code, warnings as
+errors; Swift's coverage floors read an `.xcresult`). Its git hooks don't
+run the lint gate yet: CI does, through `practices-ci.yml`.
 
 ## 1. Get the kit
 
@@ -69,7 +73,9 @@ claude-hook still runs from an ignored `.claude/settings.json`.
 `.github/workflows/ci.yml` calls
 `dorhawk-software/practices/.github/workflows/rust-ci.yml@v1` (the example
 in examples/rust-workspace/.github/workflows/). Add the schedule-driven
-`rust-advisories.yml` and `rust-toolchain-bump.yml`. Install already made
+`rust-advisories.yml` and `rust-toolchain-bump.yml`. Any other stack calls
+`dorhawk-software/practices/.github/workflows/practices-ci.yml@v1`
+instead (it checks out the full history and takes Node from `.nvmrc`). Install already made
 `.github/workflows/practices.yml`, which pulls kit updates weekly as pull
 requests; ask the person to allow GitHub Actions to create pull requests
 in the repository's settings (Settings, Actions, General).

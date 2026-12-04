@@ -6,9 +6,13 @@
 # Git pathspecs left out of every check (vendored code).
 #EXCLUDE=':!vendor'
 
-# Lines of code per Rust file, and per integration test file.
+# Lines of code per source file, and per test file, in every language the
+# kit reads (check-size names which files count as tests).
 #SIZE_CODE=700
 #SIZE_TESTS=1000
+# Files the size limit skips (a regex on paths from the root): generated
+# code nobody edits by hand.
+#SIZE_EXCLUDE='^src/generated/'
 
 # Folders where unsafe code may appear (space separated); empty: nowhere.
 #UNSAFE_ALLOWED='crates/app-os'
@@ -16,11 +20,24 @@
 # The git-ignored list of names never to commit, or "none".
 #PRIVATE_TERMS=dev/private-terms
 
-# Free space to keep on the disk the build folder is on.
+# Free space each disk the builds write to keeps (cargo's build folder,
+# Xcode's DerivedData, Gradle's, node_modules), or a third of the disk where
+# that is less (disk-guard).
 #DISK_FLOOR_GB=300
 
 # Files left out of the coverage share (regex on paths from the root).
 #COVERAGE_EXCLUDE='^crates/app/src/(scenarios/|journey_)'
+# check-coverage for JavaScript and TypeScript, when the test script runs
+# neither Jest nor Vitest: a command that writes coverage-summary.json into
+# $COVERAGE_DIR. For Swift: the .xcresult of the project's last test run.
+#COVERAGE_JS='npm run test:coverage'
+#COVERAGE_XCRESULT='TestResults.xcresult'
+
+# A JavaScript or TypeScript project (a package.json at the root): the npm
+# scripts the lint gate runs after `tsc --noEmit`, and the one the pre-commit
+# hook runs when JS or TS files are committed (empty: none).
+#NPM_CHECKS='lint'
+#NPM_TEST='test'
 
 # The design boards check-ui renders (git pathspecs), git-ignored ones too;
 # empty: none. Leave a folder out with an exclude.
@@ -143,14 +160,22 @@
 #TYPES_BASELINE='.practices/types-baseline'
 #TYPES_OFF=''
 
-# check-unused: what Kotlin and Swift declare and nobody calls
-# (common/simple-code.md), and its ratchet (check-unused --write-baseline).
+# check-unused: what Swift, Kotlin, Rust (pub items) and JS/TS (exports)
+# declare and nobody calls (common/simple-code.md), and its ratchet
+# (check-unused --write-baseline).
 #UNUSED_BASELINE='.practices/unused-baseline'
 #UNUSED_OFF=''
+
+# check-warnings: stacks left out of "a warning fails the build" (rust, js,
+# xcode, swiftpm, kotlin), each with its reason (common/gates.md).
+#WARNINGS_OFF="xcode: React Native's template target warns in its own code"
 
 # check-cost: the project's own checks (CHECK_FILES) are benchmarked before
 # they ship (common/gates.md). Where bench writes what each costs:
 #COSTS=.practices/costs
+# check-proven: the project's own checks (git pathspecs); a commit that adds
+# or changes one says how it was broken once (empty: off).
+#CHECK_FILES=':(glob)scripts/check-*'
 
 # check-scale: every spacing and radius is a step of the scale
 # (ui/design-before-build.md). The file whose front matter declares it

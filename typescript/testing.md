@@ -122,8 +122,9 @@ nobody knew which code no test ran.
 
 **Apply.** `jest --coverage` (or `vitest run --coverage`) once, read the
 share per folder, and set each folder's floor a little under it in
-`.practices/coverage-floors` (`src/app - 81`: a folder, its Linux floor,
-its macOS floor).
+`.practices/coverage-floors` (`src/app 81 81`: a folder, its Linux floor,
+its macOS floor; `-` leaves one system out, and `practices-ci.yml` measures
+on Linux).
 
 **Check.** `check-coverage` runs the project's test script with
 json-summary coverage and fails under a floor; pre-commit runs it in

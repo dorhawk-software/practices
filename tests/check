@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # This repository's own gate: CI's static checks (shellcheck on every
-# script, every relative link, README's map, the plugin's version, every
-# rule classified in ENFORCEMENT.md), then
-# the kit's tests. Quiet when it passes.
+# script, every relative link, every kit name the docs give, every
+# setting in templates/config, README's map and how-it-works' table, the
+# plugin's version, every rule classified in ENFORCEMENT.md), then the
+# kit's tests. Quiet when it passes.
 # The pre-commit hook in .githooks runs it (once per clone:
 # `git config core.hooksPath .githooks`); CI's static job calls
 # `tests/check static`, so the two can't drift.
 #
-#   tests/check          # shellcheck, links, readme, versions, tests/run
+#   tests/check          # shellcheck, links, names, settings, readme, versions, tests/run
 #   tests/check static   # all but tests/run (CI)
 #
 # Until 2026-11-12 these ran only in CI: a commit that failed shellcheck
@@ -23,7 +24,7 @@ run() {
     fi
 }
 run shellcheck -x -P SCRIPTDIR scripts/lib.sh scripts/lint scripts/check-* scripts/claude-hook \
-    scripts/disk-guard scripts/install-hooks hooks/* bin/install tests/run tests/example tests/links tests/check tests/readme tests/versions tests/enforcement \
+    scripts/disk-guard scripts/install-hooks hooks/* bin/install tests/run tests/example tests/links tests/settings tests/check tests/readme tests/versions tests/enforcement \
     .githooks/pre-commit .githooks/commit-msg
 run shellcheck -s sh scripts/prune-caches scripts/sweep-target
 # macOS runs the kit's scripts with its own /bin/bash 3.2, which parses less
@@ -31,12 +32,14 @@ run shellcheck -s sh scripts/prune-caches scripts/sweep-target
 # bash 5 read broke the mutation runner in CI). Parse each script with it too.
 if [ -x /bin/bash ] && /bin/bash -c '[ "${BASH_VERSINFO[0]}" -lt 4 ]'; then
     for f in scripts/lib.sh scripts/lint scripts/check-* scripts/claude-hook scripts/disk-guard scripts/install-hooks \
-        hooks/* bin/install tests/run tests/example tests/links tests/check tests/readme tests/versions tests/enforcement \
+        hooks/* bin/install tests/run tests/example tests/links tests/settings tests/check tests/readme tests/versions tests/enforcement \
         .githooks/pre-commit .githooks/commit-msg; do
         grep -q bash <<<"$(head -1 "$f")" && run /bin/bash -n "$f"
     done
 fi
 run tests/links
+run tests/names
+run tests/settings
 run tests/readme
 run tests/versions
 run tests/enforcement

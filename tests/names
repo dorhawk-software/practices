@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Every name a doc gives the kit is one the kit has: a doc that tells the
+reader to run a script, pass a flag or set a key that was renamed or removed
+sends them nowhere, and tests/links only follows links.
+
+  tests/names
+
+Read in every tracked Markdown file but the changelog (history names what
+was) and FROM-*.md (what another project had), between backticks:
+- a kit script: `.practices/bin/X`, or a whole-word `check-X` (not
+  `git check-ignore`, not another project's `check-X.sh`): scripts/X exists;
+- a flag written after a kit script: the script holds it;
+- a kit path: `.practices/docs/P`, `.practices/hooks/P`, `.practices/bin/P`
+  (no placeholder in it): the file is in the repo, where bin/install
+  copies it from; `.practices/templates/` isn't a folder a project has;
+- a `PRACTICES_*` variable, the kit's own namespace: the kit's code holds it;
+- a setting the doc puts in `.practices/config` (its name in backticks,
+  then a few words, then `.practices/config`): scripts/lib.sh declares it.
+Other names (another project's scripts, Xcode's or Sentry's settings, a
+planned tool) are the reader's world, not the kit's, and aren't read.
+The kit paths are read in the scripts' own messages too: a finding's fix
+names a file the reader opens.
+
+Why: on 4 Dec 2026 a review found guides/how-it-works.md still saying
+disk-guard watched only cargo's builds, hours after it changed; the owner
+asked for doc drift caught by a script, not a review."""
+import os
+import re
+import subprocess
+import sys
+
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+sys.dont_write_bytecode = True
+
+
+def tracked(*spec):
+    out = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', *spec],
+                         capture_output=True, text=True, check=True).stdout
+    return [f for f in out.split('\n') if f and os.path.isfile(f)]
+
+
+SCRIPTS = set(os.listdir('scripts'))
+KEYS = set(re.findall(r'(?m)^([A-Z][A-Z0-9_]+)=', open('scripts/lib.sh', encoding='utf-8').read()))
+CODE = '\n'.join(open(f, encoding='utf-8', errors='replace').read()
+                 for f in tracked('scripts', 'hooks', 'actions', '.github', 'bin', 'templates'))
+SCRIPT = re.compile(r'(?:\.practices/bin/([\w.-]+)|(?<![\w./-])(check-[a-z]+(?:-[a-z]+)*)(?![\w.-]))((?:[ \t]+[^`\s|;&]+)*)')
+KIT_PATH = re.compile(r'\.practices/(docs|templates|hooks)/([^\s`)\'"]+)')
+MESSAGE_PATH = re.compile(r'\.practices/(docs|templates|hooks)/([\w./-]+\w)')
+# `KEY` (or `KEY=value`), a few words with no sentence end, then `.practices/config`.
+CONFIG_KEY = re.compile(r'`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)(?:=[^`]*)?`[^`.;:]{0,40}`\.practices/config`')
+PLACEHOLDER = re.compile(r'[<*{]|\b[A-Z]{3,}\b|\.\.\.|…')
+BASE = {'docs': '', 'hooks': 'hooks/'}
+
+
+def kit_path(kind, rest):
+    """What's wrong with a .practices/ path, or None."""
+    if kind == 'templates':
+        return '.practices/templates/ isn\'t a folder a project has (bin/install puts the starters in .practices/docs/templates/, and Rust\'s in .practices/docs/rust/templates/)'
+    path = (BASE[kind] + rest).rstrip('/.:,')
+    if PLACEHOLDER.search(path) or os.path.exists(path):
+        return None
+    return f'it isn\'t in the kit ({path})'
+
+
+def findings(doc):
+    for ln, line in enumerate(open(doc, encoding='utf-8').read().split('\n'), 1):
+        for span in re.findall(r'`([^`\n]+)`', line):
+            for m in SCRIPT.finditer(span):
+                name = m.group(1) or m.group(2)
+                if re.search(r'\bgit[ \t]+$', span[:m.start()]):
+                    continue
+                if name not in SCRIPTS:
+                    yield f'{doc}:{ln}: `{name}` isn\'t a kit script (scripts/{name})'
+                    continue
+                body = open(os.path.join('scripts', name), encoding='utf-8', errors='replace').read()
+                for flag in re.findall(r'(?<![\w-])(--[a-z][\w-]*)', m.group(3)):
+                    if flag not in body:
+                        yield f'{doc}:{ln}: {name} has no {flag}'
+            for m in KIT_PATH.finditer(span):
+                wrong = kit_path(m.group(1), m.group(2))
+                if wrong:
+                    yield f'{doc}:{ln}: .practices/{m.group(1)}/{m.group(2)}: {wrong}'
+            for var in re.findall(r'\bPRACTICES_[A-Z0-9_]+', span):
+                if not re.search(r'\b' + var + r'\b', CODE):
+                    yield f'{doc}:{ln}: no kit code reads {var}'
+        for key in CONFIG_KEY.findall(line):
+            if key not in KEYS and not key.startswith('PRACTICES_'):
+                yield f'{doc}:{ln}: {key} isn\'t a setting scripts/lib.sh declares'
+
+
+def message_findings(script):
+    for ln, line in enumerate(open(script, encoding='utf-8', errors='replace').read().split('\n'), 1):
+        for m in MESSAGE_PATH.finditer(line):
+            wrong = kit_path(m.group(1), m.group(2))
+            if wrong:
+                yield f'{script}:{ln}: .practices/{m.group(1)}/{m.group(2)}: {wrong}'
+
+
+docs = [d for d in tracked('*.md') if d != 'CHANGELOG.md' and not os.path.basename(d).startswith('FROM-')]
+found = [f for d in docs for f in findings(d)] + [f for s in tracked('scripts', 'hooks', 'bin') for f in message_findings(s)]
+for f in found:
+    print(f)
+if found:
+    print(f'\nnames: {len(found)} name{"s" if len(found) > 1 else ""} the kit doesn\'t have. Fix the doc, or the name it means.')
+    sys.exit(1)
+print(f'names: every kit name in {len(docs)} docs resolves')

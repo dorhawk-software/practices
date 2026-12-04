@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""A commit that changes a script looks at the docs that name it: each doc
+naming a changed script, workflow or action between backticks is in the
+commit too, or the message says why none of them needed a change, on a line
+of its own:
+
+  Docs: the others describe when it runs, which is unchanged
+
+  tests/docs-touched MSG_FILE     # the commit-msg hook (.githooks/commit-msg)
+
+It can't tell whether a doc is true; it makes leaving one alone a decision
+someone wrote down. The lines are listed, so the reader goes straight to them.
+The changelog and the roadmap are history and plans, not descriptions, and
+aren't asked for.
+
+Why: on 4 Dec 2026 disk-guard learned Xcode, Gradle and node_modules, and its
+commit updated README.md and the rule's doc, while guides/how-it-works.md
+kept saying it watched only cargo's builds. A review found it hours later."""
+import os
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+os.chdir(subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True, check=True).stdout.strip())
+
+msg = open(sys.argv[1], encoding='utf-8').read()
+said = [ln for ln in msg.split('\n') if not ln.startswith('#')]
+reason = next((m.group(1) for ln in said for m in [re.match(r'Docs:\s*(.*\S)', ln)] if m), None)
+if reason is not None and len(reason.split()) < 3:
+    print(f"docs-touched: 'Docs: {reason}' needs a reason of three words or more.")
+    sys.exit(1)
+
+
+def git(*args):
+    return [x for x in subprocess.run(['git', *args], capture_output=True, text=True, check=True).stdout.split('\n') if x]
+
+
+staged = set(git('diff', '--cached', '--name-only', '--diff-filter=AMR'))
+# What a doc calls a changed script: a script's or hook's name, a workflow's file, an action's folder.
+names = {}
+for f in staged:
+    if re.match(r'(scripts|hooks)/[^/]+$', f) and not f.endswith('.md'):
+        names[os.path.basename(f)] = f
+    elif re.match(r'\.github/workflows/[^/]+\.ya?ml$', f):
+        names[os.path.basename(f)] = f
+    elif re.match(r'actions/[^/]+/action\.ya?ml$', f):
+        names[f.split('/')[1]] = f
+if not names:
+    sys.exit(0)
+docs = [d for d in git('ls-files', '*.md') if d not in ('CHANGELOG.md', 'ROADMAP.md') and not os.path.basename(d).startswith('FROM-')]
+left = {}  # changed file -> ["doc:line", ...] not in this commit
+for doc in docs:
+    if doc in staged:
+        continue
+    for n, line in enumerate(open(doc, encoding='utf-8').read().split('\n'), 1):
+        for span in re.findall(r'`([^`\n]+)`', line):
+            for name, f in names.items():
+                if re.search(r'(?<![\w.-])' + re.escape(name) + r'(?![\w-])', span):
+                    where = f'{doc}:{n}'
+                    if where not in left.setdefault(f, []):
+                        left[f].append(where)
+if not left or reason:
+    sys.exit(0)
+print("docs-touched: this commit changes code that these docs name, and leaves the docs as they were:")
+for f, where in sorted(left.items()):
+    shown = ', '.join(where[:8]) + (f' and {len(where) - 8} more' if len(where) > 8 else '')
+    print(f'  {f}: {shown}')
+print("Read each line. Change what is no longer true, or say why none of them needed it, on a line of its own:")
+print("  Docs: <why, three words or more>")
+sys.exit(1)

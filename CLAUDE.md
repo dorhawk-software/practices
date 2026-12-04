@@ -63,18 +63,35 @@ README.md is the map; read it first.
   `git push -f origin v1 v1.x.y`). `v1` stayed at 1.9.2 through four
   releases, and 1.12.0 was tagged before its CI failed. tests/versions
   fails while `v1` isn't on the newest 1.x tag.
+- **The docs are read against the code before every release** (the owner,
+  2026-12-04: "can the reviewers remarks be made deterministic?"). The
+  scripts catch names that no longer exist (tests/names), settings and
+  scripts the docs leave out (tests/settings, tests/readme) and a script
+  changed without its docs (tests/docs-touched); a statement that is only
+  wrong as a claim ("other languages have no checks yet") needs a reader.
+  Before the release commit, one reviewer with no part in the release
+  reads guides/, plugin/skills/ and the docs the release's changes name
+  against the scripts, and its findings are fixed or written down first.
+  On 2026-12-04 such a review found 18 stale statements after a day of
+  changes whose READMEs and ENFORCEMENT rows were all updated.
 - Commits: the subject is the outcome; the body says why. Co-Authored-By
-  is fine; never a session ID or session link (CI refuses them).
+  is fine; never a session ID or session link (CI refuses them). A commit
+  that changes a script, workflow or action changes the docs that name it,
+  or says why not on a `Docs:` line (tests/docs-touched, the commit-msg
+  hook).
 
 ## Checks
 
 ```sh
-tests/check     # the gate: shellcheck, links, readme, versions, enforcement, tests/run
+tests/check     # the gate: shellcheck, links, names, settings, readme, versions, enforcement, tests/run
 tests/run       # the kit's checks on throwaway projects (minutes)
 tests/run WORD  # only the sections whose "# --- " heading holds WORD (seconds)
 tests/enforcement # ENFORCEMENT.md classifies every rule of every practice
 tests/links     # every relative link in the docs resolves
-tests/readme    # README names every top-level entry, practice, guide and script
+tests/names     # every kit script, flag, path and setting the docs (and the scripts' messages) name exists
+tests/settings  # templates/config lists every setting lib.sh declares, and only those
+tests/readme    # README names every top-level entry, practice, guide and script; how-it-works has a row per command
+tests/docs-touched MSG  # the commit-msg hook: a changed script's docs change too, or `Docs: <why>`
 tests/versions  # the plugin's version is the newest release in CHANGELOG.md
 tests/example   # the kit end to end on examples/rust-workspace (needs Rust)
 ```

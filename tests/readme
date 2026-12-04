@@ -5,7 +5,10 @@
 #     may be named together as FROM-*.md);
 #   - every practice (common/, ui/, rust/, typescript/, mobile/, any
 #     <language>/ with a conventions.md) and every guide, as a link;
-#   - every script the kit ships (scripts/), in the scripts table.
+#   - every script the kit ships (scripts/), in the scripts table;
+# and guides/how-it-works.md's table of what runs where has a row for every
+# command (an executable in scripts/ with no ending): until 2026-12-04 six
+# had none, check-warnings and ci among them.
 # Quiet when it passes. tests/check runs it, so CI and the pre-commit hook
 # do. Added 2026-11-12, after the tree went a release without typescript/
 # and mobile/.
@@ -51,5 +54,11 @@ for script in scripts/*; do
     name=$(basename "$script")
     [ "$name" = lib.sh ] && continue
     grep -qE "^\\| [^|]*\`$name\`" README.md || miss "the scripts table doesn't list \`$name\`."
+done
+for script in scripts/*; do
+    name=$(basename "$script")
+    [ -f "$script" ] && [ -x "$script" ] && [ "${name%.*}" = "$name" ] || continue
+    grep -qE "^\\| \`$name\`" guides/how-it-works.md ||
+        { echo "guides/how-it-works.md: the table of what runs where has no row for \`$name\`."; fail=1; }
 done
 exit $fail

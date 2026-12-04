@@ -88,6 +88,15 @@ newest first, in the kinds common/changelog.md describes.
   `check-ui-tests` read a value into `grep -q` with a here-string, not a
   pipe. Under `pipefail`, `grep -q` leaving at its first match could break
   the pipe and fail a check that should pass; shellcheck 0.12.0 flags it.
+- **`check-warnings` points a Rust project at the right template**:
+  `.practices/docs/rust/templates/Cargo-lints.toml`. Its fix named a
+  `.practices/templates/` folder no project has.
+- **The guides and skills say what the kit does today.** They still said
+  other languages had no checks, coverage floors were Rust's only, there
+  was no CI for TypeScript or websites, and disk-guard watched only cargo's
+  builds. The settings template now lists every setting, with
+  `COVERAGE_JS`, `COVERAGE_XCRESULT`, `WARNINGS_OFF`, `SIZE_EXCLUDE`,
+  `NPM_CHECKS`, `NPM_TEST` and `CHECK_FILES` added.
 
 ## 1.29.0 (2026-12-02)
 

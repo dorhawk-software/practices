@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# templates/config is where a project reads what it can set: it lists every
+# setting scripts/lib.sh declares (commented out, with its default and what
+# it does), and every setting it lists is one a script reads. Until
+# 2026-12-04 seven were missing, three of them added that day
+# (COVERAGE_JS, COVERAGE_XCRESULT, WARNINGS_OFF).
+#
+#   tests/settings
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 2
+fail=0
+declared=$(sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' scripts/lib.sh | grep -vx PRACTICES_BIN)
+listed=$(sed -n 's/^#\{0,1\}[[:space:]]*\([A-Z][A-Z0-9_]*\)=.*/\1/p' templates/config | sort -u)
+for key in $declared; do
+    grep -qx "$key" <<<"$listed" || { echo "templates/config doesn't list $key (scripts/lib.sh declares it): add it, commented out, with its default and what it does."; fail=1; }
+done
+for key in $listed; do
+    grep -rqw -- "$key" scripts hooks || { echo "templates/config lists $key, and no script reads it: remove it, or name the setting the script reads."; fail=1; }
+done
+exit $fail

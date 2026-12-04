@@ -31,8 +31,9 @@ cd "$ROOT" || exit 2
 # Git pathspecs (space separated) left out of every check: vendored code
 # isn't the project's to fix.
 EXCLUDE=':!vendor'
-# Lines of code per Rust source file, and per integration test file
-# (under a tests/ folder). An inline #[cfg(test)] module isn't counted.
+# Lines of code per source file, and per test file, in every language
+# size_files reads (check-size says which files are tests). A Rust file's
+# inline #[cfg(test)] module isn't counted.
 SIZE_CODE=700
 SIZE_TESTS=1000
 # Folders where `unsafe` may appear (space separated); empty: nowhere.
@@ -387,7 +388,7 @@ types_files() {
             END { for (i = 1; i <= n; i++) if (!own[order[i]]) print order[i] }'
 }
 
-# The code check-unused reads: types_files' Kotlin and Swift.
+# The code check-unused reads: types_files' Kotlin, Swift, Rust, JS and TS.
 unused_files() { types_files | grep -E '\.(kts?|swift|rs|[mc]?[jt]sx?)$' || true; }
 
 # The scripts check-scratch reads: the shell, JavaScript and Python files git

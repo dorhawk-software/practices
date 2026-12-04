@@ -12,8 +12,9 @@ built for Linux, Windows and macOS in about a month (564 commits). Every
 written for anyone starting or running a project, and for the people who
 wrote it, the next time they start one.
 
-> Status: phase 1 (Rust). TypeScript/React Native and websites are next;
-> see [ROADMAP.md](ROADMAP.md).
+> Status: the common practices and their checks hold for every stack (Rust,
+> Swift, Kotlin, TypeScript and React Native, websites); Rust has the most
+> setup, and the rest is in [ROADMAP.md](ROADMAP.md).
 
 ## Start here
 
@@ -209,7 +210,7 @@ own extra checks in `.practices/lint.d/`.
 | `check-shots` | a screen shot after a live switch (theme, language, text size) against the same screen after a fresh start: every region that differs, with `--skip-top` for the status bar; with `--only-top PX`, a placeholder against its loaded page over the top band; `shots-diff.mjs` measures |
 | `shots-diff.mjs` | check-shots' measuring half (Node, no packages) |
 | `check-warnings` | a warning fails, read from each stack's settings: Cargo's workspace lints, ESLint's `--max-warnings 0`, Xcode and Swift packages' warnings as errors, Kotlin's `allWarningsAsErrors` |
-| `check-size` | 700 lines per Rust, TS or JS file, 1000 per test file, a shrinking allowlist |
+| `check-size` | 700 lines per source file in every code language, 1000 per test file, a shrinking allowlist |
 | `check-unsafe` | `unsafe` only where the project allows it |
 | `check-gpui-clip` | in a GPUI app, no element that both rounds its corners and clips its children (GPUI clips square); `// practices-allow clip: <reason>` for a clip kept on purpose |
 | `gpui-clip-audit.py` | check-gpui-clip's reading half (python3, no packages): Rust read as builder chains, comments and strings skipped |

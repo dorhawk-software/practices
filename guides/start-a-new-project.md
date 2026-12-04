@@ -127,7 +127,10 @@ checks again on a clean machine
   release needs more.
 - Secrets: `PRIVATE_TERMS` (the same patterns as `dev/private-terms`) so CI
   checks names too. Without it, CI says it skipped the check.
-- The workflow itself comes from your language's page (step 7).
+- The workflow: Rust calls `rust-ci.yml` (its page, step 7); any other
+  stack calls `practices-ci.yml`, which re-checks the pushed commit
+  messages, runs `.practices/bin/lint` and holds the coverage floors
+  against the base branch ([how it works](how-it-works.md)).
 
 ## 6. CHANGELOG.md and not-now.md
 
@@ -161,8 +164,8 @@ next to the code, in the same commit ([common/not-now.md](../common/not-now.md))
 | Language | Its page | What it adds |
 | --- | --- | --- |
 | Rust | [Start a Rust project](start-a-rust-project.md) | workspace, lints as errors, cargo deny, pinned toolchain, coverage floors, file size and unsafe checks, the CI workflows, the Claude Code hook |
-| TypeScript / React Native | [typescript/lints.md](../typescript/lints.md#how-practicesbinlint-runs-it), then [mobile/](../mobile/ci.md) for an app | `tsc --noEmit` and the npm scripts in `NPM_CHECKS` as the gate, the tests on commit, file sizes; no setup page or CI workflow yet ([ROADMAP.md](../ROADMAP.md), phase 7) |
-| Websites | not yet | comes from the dorhawk.software site; see [ROADMAP.md](../ROADMAP.md), phase 7 |
+| TypeScript / React Native | [typescript/lints.md](../typescript/lints.md#how-practicesbinlint-runs-it), then [mobile/](../mobile/ci.md) for an app | `tsc --noEmit` and the npm scripts in `NPM_CHECKS` as the gate, the tests on commit, file sizes, coverage floors per folder, CI from `practices-ci.yml`; no setup page yet ([ROADMAP.md](../ROADMAP.md), phase 7) |
+| Websites | not yet | the common checks (`check-site`, `check-scale`, file sizes) and CI from `practices-ci.yml`; a setup page comes from the dorhawk.software site ([ROADMAP.md](../ROADMAP.md), phase 7) |
 
 For a language with no page yet, steps 1 to 6 still apply whole. Its own
 checks can go in `.practices/lint.d/` until the practices have them

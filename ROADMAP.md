@@ -122,7 +122,10 @@ is the source of everything Rust here; its commit links are in each doc.
   - [x] The kit's gate in a project with a package.json: tsc, the npm
     scripts in `NPM_CHECKS`, the tests on commit, file sizes (1.3.0).
   - [ ] A "start a TypeScript project" guide, like the Rust one.
-  - [ ] Actions `ts-setup`, `ts-lint` and a reusable `ts-ci.yml`.
+  - [x] A reusable CI workflow for TypeScript: `practices-ci.yml`, for any
+    stack but Rust (4 Dec 2026).
+  - [ ] Actions `ts-setup` and `ts-lint`, if a project needs them apart
+    from `practices-ci.yml`.
   - [ ] The changelog check (two languages, store limits, checked after
     folding) as a shared tool, filling phase 2's changelog check.
   - [ ] A reusable mobile release workflow: verify, iOS and Android
@@ -257,8 +260,8 @@ rows are this list's source; the most valuable first.
     unreadable ("No such file"), not checked. check-english reads paths
     unquoted (`core.quotePath=false`); the others should too (found
     2026-11-28).
-  - [ ] `disk-guard` does nothing without a Cargo.toml: Xcode and Gradle
-    builds have no disk floor.
+  - [x] `disk-guard` does nothing without a Cargo.toml: Xcode and Gradle
+    builds have no disk floor (done 4 Dec 2026, "One rule, every stack").
   - [ ] `rust-ci.yml` never re-checks pushed commit messages
     (`--no-verify` gets through); pull request bodies aren't checked.
   - [ ] `actions/rust-lint` puts the private-terms secret in the
@@ -463,8 +466,9 @@ rows are this list's source; the most valuable first.
     colour around an element with a gradient or image background.
 - **TypeScript:**
   - [ ] A shared ESLint flat config (`curly: all`, `no-console`, comments
-    that disable a rule say why, `--max-warnings 0`) and a reusable Node
-    CI workflow that runs `.practices/bin/lint`.
+    that disable a rule say why, `--max-warnings 0`). The reusable CI
+    workflow that runs `.practices/bin/lint` is `practices-ci.yml`
+    (4 Dec 2026).
 - **One rule, every stack** (an audit, 4 Dec 2026). The owner builds
   Swift iPhone apps, Rust desktop apps (GPUI), HTML/CSS/JS sites and
   React Native apps, and asked that "the practices should put whatever is
@@ -487,6 +491,14 @@ rows are this list's source; the most valuable first.
     `practices-ci.yml` runs `.practices/bin/ci` (the pushed commits'
     messages, the lint gate, the coverage floors) on one Linux runner
     (Unreleased).
+  - [ ] The git hooks run the lint gate in every project. Today
+    pre-commit runs it only when Rust files (with a Cargo.toml) or JS/TS
+    files (with a package.json) are committed, and claude-hook only after
+    cargo or npm commands, so in a Swift, Kotlin, Python or plain website
+    project check-size, check-warnings and the rest run only in CI or by
+    hand. Found by a docs review on 4 Dec 2026; the gate takes 10–13 s on
+    an iPhone app's clone, so running it on any staged code file costs
+    that per commit.
   - [ ] CI, the rest: rust-ci.yml re-checks pushed commit messages too
     (it needs a kit with `.practices/bin/ci`, so it waits a release:
     the `@v1` workflow moves before a project's weekly kit update lands);

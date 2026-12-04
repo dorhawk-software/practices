@@ -468,10 +468,10 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | The gate: tsc and ESLint, errors only | partial | tsc --noEmit and NPM_CHECKS in lint (claude-hook, pre-commit, practices-ci.yml); check-warnings fails an ESLint script without --max-warnings 0, and an ESLint config no NPM_CHECKS script runs | A script that reaches ESLint through more than one `npm run` is read one level deep. |
-| How `.practices/bin/lint` runs it | gate | lint (tsc, NPM_CHECKS) via claude-hook and pre-commit; pre-commit runs NPM_TEST | tsc is skipped silently without tsconfig.json, and there is no kit CI for JS/TS. |
+| How `.practices/bin/lint` runs it | gate | lint (tsc, NPM_CHECKS) via claude-hook, pre-commit and practices-ci.yml; pre-commit runs NPM_TEST | tsc is skipped silently without tsconfig.json. |
 | The gate visits every file | todo | - | Compare ESLint's linted files (`eslint --format json .` filePaths) with lib.sh js_files and fail on any tracked .ts/.tsx/.js/.mjs/.cjs not linted; run in lint. |
 | No two names that differ only by case | todo | - | Add `git ls-files \| tr A-Z a-z \| sort \| uniq -d` (non-empty fails) to lint for every project, plus forceConsistentCasingInFileNames via tsc --showConfig. |
-| Size limits | gate | check-size over every code language (size_files: Rust, Swift, Kotlin, Java, Go, Python, Dart, JS/TS, with or without a package.json; minified and vendored code left out) in lint (claude-hook, pre-commit) | No kit CI for JS/TS projects. |
+| Size limits | gate | check-size over every code language (size_files: Rust, Swift, Kotlin, Java, Go, Python, Dart, JS/TS, with or without a package.json; minified and vendored code left out) in lint (claude-hook, pre-commit, practices-ci.yml) | The git hooks run lint only in a project with a Cargo.toml or a package.json; elsewhere it runs in CI or by hand. |
 
 ### [typescript/testing.md](typescript/testing.md)
 
@@ -483,7 +483,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Jest sees only the project's tests | todo | - | Lint could fail when `npx jest --listTests` lists any path under .claude/ or build/native folders, or when `jest --showConfig` moduleFileExtensions doesn't end in json. |
 | Dev scripts are tested too | todo | - | Lint could fail when a file under scripts/ has no matching *.test.* file (by basename). |
 | A timeout is not a fix for slowness | todo | - | Fail when `jest --showConfig` testTimeout exceeds 5000 or setup calls jest.setTimeout, and when pre-commit's NPM_TEST output contains "failed to exit gracefully" / open-handle warnings. |
-| Coverage: measure, then set floors | partial | check-coverage runs the test script measured (Jest or Vitest) against .practices/coverage-floors, in pre-commit in place of the plain test run | The kit ships no TypeScript CI workflow, so the never-lower check against the base branch runs only where a project's own CI calls it. |
+| Coverage: measure, then set floors | partial | check-coverage runs the test script measured (Jest or Vitest) against .practices/coverage-floors, in pre-commit in place of the plain test run, and in practices-ci.yml against the base branch (never lowered) | practices-ci.yml runs on Linux, so a folder with only a macOS floor isn't measured in CI. |
 
 ## Mobile apps (mobile/)
 
