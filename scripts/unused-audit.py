@@ -1,7 +1,9 @@
-"""check-unused's reading half (common/simple-code.md): what Kotlin and Swift code declares and no main code names.
+"""check-unused's reading half (common/simple-code.md): what Kotlin, Swift, Rust, TypeScript and JavaScript code
+declares and no main code names. In Rust, a `pub` item (the compiler finds the rest); in TypeScript and JavaScript, an
+export (tsc and ESLint find the rest).
 
   unused-audit.py --files LIST --also LIST --baseline FILE [--write-baseline]
-  --files: the Kotlin and Swift files, read together, since Swift calls Kotlin and no IDE sees both
+  --files: the source files, read together, since Swift calls Kotlin or Rust and no IDE sees both
   --also: other files that may name a declaration (a manifest, a plist, a build file); they declare nothing
 
 A name counts as used when main code holds it anywhere but at its declarations, so two classes' functions of one name
@@ -18,12 +20,21 @@ import code_scan  # noqa: E402
 RULE = "What nobody calls is deleted"
 DOC = "common/simple-code.md"
 MARK = re.compile(r'practices-allow unused:\s*(.*?)\s*(\*/|-->|$)')
-TEST = re.compile(r'(^|/)\w*[tT]ests?/|(Test|Tests|Spec)\.\w+$')
+TEST = re.compile(r'(^|/)(\w*[tT]ests?|__tests__|benches|e2e)/|(Test|Tests|Spec)\.\w+$|\.(test|spec|stories)\.[mc]?[jt]sx?$')
+# Files whose exports a tool reads, not code: type declarations and configuration.
+SKIPPED = re.compile(r'\.d\.[mc]?ts$|(^|/)[\w.-]+\.config\.[mc]?[jt]s$')
 WORD = re.compile(r'\w+')
 DECLARED = {
     'kotlin': re.compile(r'(?<!:)\b(?:fun|val|var|class|object|interface|typealias)\s+(?:<[^>\n]*>\s*)?(?:[\w<>?,* ]+(?:\.[\w<>?,* ]+)*\.)?(\w+)'),
     'swift': re.compile(r'(?m)^[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:\w+(?:\(set\))?[ \t]+)*?(?:func|var|let|class|struct|enum|actor|protocol|typealias)[ \t]+(\w+)'),
+    # Rust: what a pub item gives the rest of the workspace; rustc's dead_code finds the private ones.
+    'rust': re.compile(r'\bpub(?:\([^)\n]*\))?[ \t]+(?:(?:const|async|unsafe|extern(?:[ \t]+"[^"\n]*")?)[ \t]+)*'
+                       r'(?:fn|struct|enum|trait|type|static|mod|union|const)[ \t]+(\w+)'),
+    # An export with its own name (a default export is imported under any name).
+    'ts': re.compile(r'(?m)^[ \t]*export[ \t]+(?:declare[ \t]+)?(?:async[ \t]+)?(?:abstract[ \t]+)?'
+                     r'(?:const[ \t]+enum|function\*?|class|const|let|var|interface|type|enum|namespace)[ \t]+(\w+)'),
 }
+DECLARED['js'] = DECLARED['ts']
 NOT_NAMES = code_scan.KEYWORDS | {'class', 'interface', 'object', 'companion', 'static', 'final', '_'}
 # Whose declaration something outside the code calls: a supertype, the language, the system.
 CALLED = re.compile(r'\b(override|operator|external|actual|expect)\b')
@@ -37,6 +48,17 @@ WITNESSES = set('body previews makeBody makeUIView updateUIView dismantleUIView 
                 'appendInterpolation appendLiteral animatableData perform placeholder getSnapshot getTimeline '
                 'configurationDisplayName main isDiscoverable openAppWhenRun authenticationPolicy'.split())
 DELEGATE = re.compile(r'\bfunc\s+\w+\s*\(\s*_\s+\w+\s*:')
+# Rust attributes that say nothing about who calls it; any other (#[no_mangle], #[uniffi::export], #[tauri::command]) does.
+PLAIN_RUST = set('derive inline must_use allow expect warn deny deprecated doc cfg cfg_attr track_caller cold '
+                 'non_exhaustive repr serde'.split())
+# Rust's inline tests: a #[cfg(test)] module.
+TEST_MOD = re.compile(r'#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{')
+# What a web framework calls by its name: Next.js, Remix and Expo Router's route exports, a route handler's methods.
+FRAMEWORK = set('getStaticProps getStaticPaths getServerSideProps getInitialProps generateMetadata generateStaticParams '
+                'generateViewport generateImageMetadata generateSitemaps metadata viewport revalidate dynamic dynamicParams '
+                'runtime preferredRegion maxDuration fetchCache config middleware GET POST PUT PATCH DELETE HEAD OPTIONS '
+                'loader action meta links headers handle shouldRevalidate ErrorBoundary HydrateFallback unstable_settings '
+                'onRequest onRequestGet onRequestPost'.split())
 
 
 class Source:
@@ -47,11 +69,28 @@ class Source:
         self.lang = code_scan.LANG[os.path.splitext(path)[1]]
         self.code = code_scan.strip(text, self.lang)
         self.test = bool(TEST.search(path))
+        self.skipped = bool(SKIPPED.search(path))
+        named = code_scan.strip(text, self.lang, True)
+        self.test_words = collections.Counter()
+        if self.lang == 'rust':   # an inline test module is tests: blanked from the main code, its words the tests'
+            for start, end in reversed(self._test_mods()):
+                self.test_words.update(WORD.findall(self.code[start:end]))
+                blank = re.sub(r'[^\n]', ' ', self.code[start:end])
+                self.code, named = self.code[:start] + blank + self.code[end:], named[:start] + blank + named[end:]
         # Kotlin's names as Swift writes them: a clash ends in "_".
-        self.words = collections.Counter(w.rstrip('_') or w for w in WORD.findall(code_scan.strip(text, self.lang, True)))
+        self.words = collections.Counter(w.rstrip('_') or w for w in WORD.findall(named))
         self.words.update(re.findall(r'"(\w+)"', text))        # a name in a string: a key path, a selector
         if self.lang == 'kotlin':
             self.words.update(re.findall(r'\$(\w+)', text))     # "$name"
+        if self.lang == 'rust':
+            self.words.update(re.findall(r'(?<!\{)\{([A-Za-z_]\w*)', text))   # format!("{name}")
+
+    def _test_mods(self):
+        spans = []
+        for m in TEST_MOD.finditer(self.code):
+            if not spans or m.start() >= spans[-1][1]:
+                spans.append((m.start(), code_scan.match_close(self.code, m.end() - 1, '{', '}') + 1))
+        return spans
 
     def declarations(self):
         """(name, line, called): called when something outside the project's code calls it."""
@@ -72,6 +111,15 @@ class Source:
         said = ' '.join(head)
         if CALLED.search(said) or name == 'main':
             return True
+        if self.lang == 'rust':
+            attrs = []
+            for above in reversed(lines[:line - 1]):
+                if not above.strip().startswith('#['):
+                    break
+                attrs += re.findall(r'#\[\s*([\w:]+)', above)
+            return any(a.split('::')[0] not in PLAIN_RUST for a in attrs) or 'extern' in said
+        if self.lang in ('ts', 'js'):
+            return name in FRAMEWORK
         if self.lang == 'kotlin':
             return any(a not in PLAIN for a in re.findall(r'@(?:\w+:)?(\w+)', said))
         return bool(ENTRY.search(said)) or name in WITNESSES or bool(DELEGATE.search(lines[line - 1]) and 'Delegate' in self.code)
@@ -116,9 +164,10 @@ def unused(sources, also):
     main, tests = collections.Counter(), collections.Counter()
     for s in sources:
         (tests if s.test else main).update(s.words)
+        tests.update(s.test_words)
     declared = collections.defaultdict(list)
     for s in sources:
-        if not s.test:
+        if not s.test and not s.skipped:
             for name, line, called in s.declarations():
                 declared[name].append((s, line, called))
     for name in sorted(declared):
@@ -166,7 +215,7 @@ def report(lines, count):
         print("  Called by a framework, the system or another project: mark its line or one of the three above, practices-allow unused: <who calls it>.")
         for line in lines:
             print(f"  - {line}")
-    print(f"\ncheck-unused: {count} Kotlin and Swift files: {len(lines) or 'no'} finding{'' if len(lines) == 1 else 's'}.")
+    print(f"\ncheck-unused: {count} files: {len(lines) or 'no'} finding{'' if len(lines) == 1 else 's'}.")
 
 
 def listed(path):

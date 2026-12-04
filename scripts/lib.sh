@@ -388,7 +388,7 @@ types_files() {
 }
 
 # The code check-unused reads: types_files' Kotlin and Swift.
-unused_files() { types_files | grep -E '\.(kts?|swift)$' || true; }
+unused_files() { types_files | grep -E '\.(kts?|swift|rs|[mc]?[jt]sx?)$' || true; }
 
 # The scripts check-scratch reads: the shell, JavaScript and Python files git
 # knows, by their ending or their first line, without the kit's own.

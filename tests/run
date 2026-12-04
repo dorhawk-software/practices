@@ -2970,6 +2970,43 @@ case $out in *"dead code failed"*) ok ;; *) bad "lint fails while there is dead 
 git -C "$p" add .
 out=$(git -C "$p" commit -qm "Gone" 2>&1) && bad "pre-commit refuses dead code" || case $out in *'[unused]'*) ok ;; *) bad "pre-commit refuses it as dead code" "$out" ;; esac
 
+# Rust: a pub item no crate names; an inline test module is tests. TypeScript: an export nobody imports.
+p=$(project)
+printf 'PRIVATE_TERMS=none\n' >"$p/.practices/config"
+mkdir -p "$p/crates/core/src" "$p/crates/app/src" "$p/web/src/app/api" "$p/web/src/__tests__"
+cat >"$p/crates/core/src/lib.rs" <<'RS'
+pub const RELEASES: &str = "https://example.com/releases/v";
+pub fn link(v: &str) -> String { format!("{RELEASES}{v}") }
+#[uniffi::export]
+pub fn from_swift() -> u8 { 1 }
+#[derive(Debug)]
+pub struct Gone;
+pub fn only_tested() -> u8 { 2 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn it() { assert_eq!(only_tested(), 2); }
+}
+RS
+printf 'fn main() { println!("{}", acme_core::link("1")); }\n' >"$p/crates/app/src/main.rs"
+cat >"$p/web/src/shared.ts" <<'TS'
+export function used(): number { return 1; }
+export function onlyTested(): number { return 2; }
+export const gone = 3;
+export default function Anything() { return null; }
+TS
+printf 'import { used } from "../shared";\nexport async function GET() { return used(); }\nexport const dynamic = "force-static";\n' >"$p/web/src/app/api/route.ts"
+printf 'export interface Declared { a: number }\n' >"$p/web/src/env.d.ts"
+printf 'export const unusedSetting = 1;\n' >"$p/web/vite.config.ts"
+printf 'import { onlyTested } from "../shared";\ntest("it", () => expect(onlyTested()).toBe(2));\n' >"$p/web/src/__tests__/shared.test.ts"
+out=$("$p/.practices/bin/check-unused" 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *'[unused] 4 findings'*) true ;; *) false ;; esac && ok || bad "check-unused finds the four planted Rust and TypeScript names, and only those (exit $st)" "$out"
+for want in 'lib.rs:6 Gone: nothing uses it' 'lib.rs:7 only_tested: only tests use it' 'shared.ts:2 onlyTested: only tests use it' 'shared.ts:3 gone: nothing uses it'; do
+    case $out in *"$want"*) ok ;; *) bad "check-unused finds $want" "$out" ;; esac
+done
+
 # --- What an exclude leaves out is counted (common/gates.md, "An exemption is a line, never a file")
 p=$(project)
 mkdir -p "$p/src" "$p/legacy"

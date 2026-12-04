@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # The dead-code gate (common/simple-code.md, "What nobody calls is
 # deleted"): what Kotlin and Swift code declares (a function, a property, a
-# type) and no main code names. Both languages are read together: Swift
-# calls a Kotlin Multiplatform core, and no IDE sees those calls, so it
-# greys out code in use and says nothing of the rest. The reading is in
+# type), a Rust `pub` item, and a TypeScript or JavaScript export, that no
+# main code names. The languages are read together: Swift calls a Kotlin
+# Multiplatform core or a Rust one, and no IDE sees those calls, so it
+# greys out code in use and says nothing of the rest. In Rust the compiler
+# finds private dead code and an inline #[cfg(test)] module is tests; in
+# TypeScript, tsc and ESLint find the unexported; a route export a web
+# framework calls by its name (generateMetadata, GET, loader), a default
+# export, a .d.ts and a *.config.* file are left out. The reading is in
 # unused-audit.py and code_scan.py, beside this script.
 #
 #   .practices/bin/check-unused                   # every file (unused_files)
@@ -24,7 +29,9 @@
 #
 # Why: the owner saw greyed-out code in the IDE. Both names asked about were
 # called from Swift; two that nobody called were in the same core
-# (2026-12-01).
+# (2026-12-01). Until 1.30 only Kotlin and Swift were read (ROADMAP, "One
+# rule, every stack", 4 Dec 2026): a Rust crate's pub function or a
+# TypeScript export that lost its last caller passed every gate.
 #
 # Needs python3; without it, it fails, never passes.
 
@@ -50,5 +57,6 @@ trap 'rm -rf "$work"' EXIT
 here() { while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done; }
 unused_files | here >"$work/files"
 git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
-    '*.java' '*.m' '*.mm' '*.h' '*.xml' '*.plist' '*.yml' '*.yaml' '*.gradle' '*.pro' '*.storyboard' '*.xib' | here >"$work/also"
+    '*.java' '*.m' '*.mm' '*.h' '*.xml' '*.plist' '*.yml' '*.yaml' '*.gradle' '*.pro' '*.storyboard' '*.xib' \
+    '*.html' '*.vue' '*.svelte' '*.astro' '*.toml' '*.udl' ':(exclude,glob).practices/**' ':(exclude,glob)**/node_modules/**' | here >"$work/also"
 python3 "$PRACTICES_BIN/unused-audit.py" --files "$work/files" --also "$work/also" --baseline "$UNUSED_BASELINE" ${write:+"$write"}

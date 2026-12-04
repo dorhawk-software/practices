@@ -152,7 +152,7 @@ if [ -n "$typed" ] && [ -n "$staged_as_named" ]; then
     if [ -n "$typed" ]; then
         printf '%s\n' "$typed" | tr '\n' '\0' | xargs -0 "$bin/check-types" || exit 1
     fi
-    if grep -qE '\.(kts?|swift)$' <<<"$typed"; then
+    if grep -qE '\.(kts?|swift|rs|[mc]?[jt]sx?)$' <<<"$typed"; then
         "$bin/check-unused" || exit 1
     fi
 fi

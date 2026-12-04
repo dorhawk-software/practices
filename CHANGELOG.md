@@ -7,6 +7,14 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **Dead code in Rust and TypeScript too.** `check-unused` now reads a
+  Rust crate's `pub` items and every TypeScript or JavaScript export,
+  beside Kotlin and Swift, all together: a Rust function only Swift
+  calls counts as used. An inline `#[cfg(test)]` module counts as tests,
+  and a route export a framework calls by its name (`GET`,
+  `generateMetadata`) is left out. A project with dead code records it
+  once with `--write-baseline` and deletes it as it goes.
+
 - **Warnings fail in every stack.** `check-warnings`, in the lint gate,
   reads each stack's own settings: the Cargo workspace denies warnings
   and every crate takes its lints, every script that runs ESLint passes

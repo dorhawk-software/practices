@@ -210,10 +210,17 @@ Swift had nothing.
 6. A library, whose callers are elsewhere, sets `UNUSED_OFF` with that
    reason.
 
-**Check.** `check-unused` reads every Kotlin and Swift file together, with
-the manifests, plists and build files that may name a declaration. It
-leaves out what something else calls: overrides, operators, annotated
-Kotlin, `@main` and `@objc`, Swift's own protocols and delegates. It runs
+**Check.** `check-unused` reads every Kotlin, Swift, Rust, TypeScript and
+JavaScript file together, with the manifests, plists, build files and
+pages that may name a declaration. In Rust it reads `pub` items (the
+compiler finds the private ones), and an inline `#[cfg(test)]` module is
+tests; in TypeScript and JavaScript it reads exports (tsc and ESLint find
+the rest). It leaves out what something else calls: overrides,
+operators, annotated Kotlin, `@main` and `@objc`, Swift's own protocols
+and delegates, a Rust item with an attribute such as `#[no_mangle]` or
+`#[uniffi::export]`, a route export a web framework calls by its name
+(`generateMetadata`, `GET`, `loader`), default exports, `.d.ts` and
+`*.config.*` files. It runs
 in lint, in claude-hook before the turn ends (not after each edit: a
 function is often written before its caller) and in pre-commit. It reads
 names, so two declarations of one name hide each other; the reviewer

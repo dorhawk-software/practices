@@ -503,8 +503,12 @@ rows are this list's source; the most valuable first.
     reads Cargo's `[workspace.lints]`, ESLint's `--max-warnings 0`,
     Xcode's and Swift packages' warnings as errors, and Kotlin's
     `allWarningsAsErrors` (Unreleased).
-  - [ ] check-unused reads TypeScript and Rust: an export nobody imports,
-    a `pub` item no crate of the workspace names.
+  - [x] check-unused reads TypeScript and Rust: an export nobody imports,
+    a `pub` item no crate of the workspace names (Unreleased).
+  - [ ] check-unused knows App Intents: an iPhone app's AppShortcutsProvider
+    and SetFocusFilterIntent members (appShortcuts, displayRepresentation,
+    makeConfiguration…) are called by the system, and read as dead today
+    (11 findings on an app's clone, 4 Dec 2026).
   - [ ] Escapes counted in one place, for every language:
     `check-unsafe`'s rule (Rust's `unsafe`) beside TypeScript's `any`,
     `@ts-ignore` and `as unknown as`, and Swift's force unwraps and
