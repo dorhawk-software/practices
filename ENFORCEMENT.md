@@ -249,7 +249,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A guard test per incident, proven able to fail | review | - | Which incidents need a guard is judgement; the self-test is the project's own. |
 | Golden fixtures written by the old code | todo | - | A project check that each schema version in code has a fixture with a recorded source commit that exists in history. |
 | Two implementations, one known answer | todo | - | A project test that the fallback opens every device-captured vector byte for byte; nothing in the kit. |
-| Coverage floors only rise | partial | check-coverage floors for Rust (cargo-llvm-cov), JavaScript and TypeScript (Jest or Vitest json-summary, or COVERAGE_JS) and Swift (an .xcresult, read with xccov): pre-commit on Rust or JS/TS changes, CI rust-coverage refuses a floor lowered against the base | Swift is measured only where the project's test script passes its .xcresult (no kit iOS CI); Kotlin isn't read; a folder well over its floor is only advised, not failed. |
+| Coverage floors only rise | partial | check-coverage floors for Rust (cargo-llvm-cov), JavaScript and TypeScript (Jest or Vitest json-summary, or COVERAGE_JS) and Swift (an .xcresult, read with xccov): pre-commit on Rust or JS/TS changes, CI rust-coverage and practices-ci.yml refuse a floor lowered against the base | Swift is measured only where the project's test script passes its .xcresult (no kit iOS CI); Kotlin isn't read; a folder well over its floor is only advised, not failed. |
 
 ### [common/voice.md](common/voice.md)
 

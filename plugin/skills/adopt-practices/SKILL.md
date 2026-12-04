@@ -1,6 +1,6 @@
 ---
 name: adopt-practices
-description: Bring the dorhawk-software/practices kit into a Rust, TypeScript or JavaScript project, or update it - install .practices (lint gate, size, privacy, unsafe, coverage checks, git hooks), copy the starting templates, measure today's coverage and big files so the limits apply from now on, and wire CI to the reusable workflow. Use when the person asks to adopt, set up, install or update "the practices" in a project, or starts a new project.
+description: Bring the dorhawk-software/practices kit into any project (Rust, Swift, Kotlin, TypeScript, JavaScript, a website), or update it - install .practices (lint gate, size, privacy, unsafe, coverage checks, git hooks), copy the starting templates, measure today's coverage and big files so the limits apply from now on, and wire CI to the reusable workflow. Use when the person asks to adopt, set up, install or update "the practices" in a project, or starts a new project.
 ---
 
 # Adopt the practices in a project
@@ -58,6 +58,14 @@ improve:
 - Coverage: run `.practices/bin/check-coverage` with each crate's floor at
   0, read the measured shares, and set each floor to its share.
 - Fix every other clippy, deny and machete finding: they're cheap.
+- The ratchets: where a check finds what the project already has, record
+  it once and let it only fall: `.practices/bin/check-unsafe
+  --write-baseline` (escapes: force unwraps, `!!`, `as unknown as`),
+  `check-unused --write-baseline`, `check-scale --write-baseline`,
+  `check-english --write-baseline`. Read the findings first: fix what's
+  cheap, then record the rest.
+- A stack whose warnings can't fail yet: `WARNINGS_OFF="<stack>: <why>"`
+  in `.practices/config`, with a line in the not-now list.
 
 ## 4. Hooks and CI
 

@@ -106,7 +106,8 @@ newest first, in the kinds common/changelog.md describes.
   beside them. A website, a desktop app or a Rust project now loads them
   too. After this update `.practices/rules.md` changes in every project:
   the lines move to new sections, and where two rules said the same they
-  became one, so the list is seven lines shorter. Where each went:
+  became one (seven merged into others). Most projects' lists still grow,
+  as they now load the moved rules: a Rust project's from 248 to 270 lines. Where each went:
   - `ui/behaviour.md`, new: no layout jumps; text takes its container's
     width; a control fades as one piece; the largest text size and
     reduced motion; every screen fits the smallest window at the largest
@@ -148,11 +149,13 @@ newest first, in the kinds common/changelog.md describes.
   The pre-commit hook now runs the lint gate when Swift, Kotlin, Java, Go,
   Python or Dart code, or a site's JavaScript without a package.json, is
   committed, and the Claude Code hook after `xcodebuild`, `swift build` or
-  `swift test`, Gradle, `go test` and pytest. Before, those projects got
-  file sizes, warnings as errors and unused code only in CI. After this
+  `swift test`, Gradle, `go test` and pytest. Before, those projects ran
+  file sizes and warnings as errors only by hand (unused code already ran
+  on Swift and Kotlin commits); the new `practices-ci.yml` runs them in CI. After this
   update their commits run the gate (about 10 to 13 seconds on an iPhone
   app), and may find what CI hasn't run yet.
-- **The hooks no longer fail at random under a newer shellcheck's race**:
+- **The hooks no longer fail at random under pipefail's race, which
+  shellcheck 0.12.0 now flags**:
   `claude-hook`, the pre-commit hook, `lib.sh`, `check-size` and
   `check-ui-tests` read a value into `grep -q` with a here-string, not a
   pipe. Under `pipefail`, `grep -q` leaving at its first match could break

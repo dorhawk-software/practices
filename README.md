@@ -29,8 +29,8 @@ wrote it, the next time they start one.
 | See what's planned and what's missing | [ROADMAP.md](ROADMAP.md) |
 
 Any project gets the git hooks that keep private names and session links
-out of its commits; a Rust workspace also gets the lint gate and coverage
-floors. The short version for a Rust workspace:
+out of its commits, and the lint gate on the code it commits; a Rust,
+JavaScript, TypeScript or Swift project also gets coverage floors. The short version for a Rust workspace:
 
 ```sh
 git clone https://github.com/dorhawk-software/practices
@@ -143,10 +143,10 @@ CLAUDE.md          how agents work on this repository
 
 `bin/install` puts the scripts in the project's `.practices/bin/`. The
 same files then run in four places:
-- Claude Code's hook, after every cargo build and every edit to a design
-  board, where findings go back to the agent to fix;
-- Claude Code's Stop hook, so an agent can't end its turn while a board
-  it changed fails;
+- Claude Code's hook, after a build or a test run in any stack and after
+  edits, where findings go back to the agent to fix;
+- Claude Code's Stop hook, so an agent can't end its turn while a gate
+  fails;
 - the git hooks, before every commit;
 - CI.
 

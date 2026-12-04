@@ -45,10 +45,12 @@ pre-commit hook runs when Rust files are committed. A project with a
 `package.json` gets the JavaScript and TypeScript part: `tsc --noEmit`,
 the npm scripts in `NPM_CHECKS` and the tests in `NPM_TEST`, run when JS
 or TS files are committed ([typescript/lints.md](../typescript/lints.md)).
-The checks that read code, not a build, read every language the kit knows
-(Rust, Swift, Kotlin, Java, Go, Python, JavaScript, TypeScript; Dart for
-file sizes): file sizes, simple and typed code, unused code, warnings as
-errors. Swift and JS/TS folders get coverage floors too, and a project in
+The checks that read code, not a build, each name the languages they
+read: file sizes every language the kit knows (Rust, Swift, Kotlin, Java,
+Go, Python, JavaScript, TypeScript, Dart); escapes Rust, Swift, Kotlin,
+JavaScript and TypeScript; unused code Swift, Kotlin, Rust, JavaScript
+and TypeScript; warnings as errors Rust, Xcode, SwiftPM, Kotlin and
+JavaScript. Swift and JS/TS folders get coverage floors too, and a project in
 any language but Rust gets CI from `practices-ci.yml`. The pre-commit hook
 runs the lint gate whenever code in any of these languages is committed,
 and `claude-hook` after a build or a test run in any of these stacks.
@@ -94,7 +96,7 @@ and release.
 
 After `bin/install`, a new agent session in the project has:
 1. **Every rule, every session.** CLAUDE.md loads `.practices/rules.md`:
-   a line per rule of the stacks the project holds (about 250 lines, 12–13k characters, in December 2026), each group naming its
+   a line per rule of the stacks the project holds (about 270 rules, 13–14k characters, in December 2026), each group naming its
    file in `.practices/docs/`.
 2. **The detail when the task needs it.** The skills in `.claude/skills/`
    (`practices-ui-design`, `practices-testing`, `practices-commits`,
@@ -119,7 +121,7 @@ also in `rules.md`.
 | `check-english` | names in English ([common/english-code.md](../common/english-code.md)): no letter outside ASCII in an identifier or a path; with `.practices/foreign-words`, no listed word in an identifier, a path or a key-shaped string (`akce.title`), a translation's value read as copy; an exception is marked `practices-allow english: reason`; the ratchet `.practices/english-baseline` (`--write-baseline`) | lint, Claude hook (edits, Stop), pre-commit |
 | `check-simple` | functions under their ceilings, with early returns, taking what they read ([common/simple-code.md](../common/simple-code.md)); an exception is marked `practices-allow simple: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-types` | types that say what they hold ([common/typed-code.md](../common/typed-code.md)); an outside format's files are listed in `.practices/types-boundary`, an exception is marked `practices-allow types: reason` | lint, Claude hook (edits, Stop), pre-commit |
-| `check-unused` | declarations nobody calls ([common/simple-code.md](../common/simple-code.md)): Swift and Kotlin, Rust's `pub` items, JS and TS exports, every language read together; what a framework or another project calls is marked `practices-allow unused:` with its reason, and `.practices/unused-baseline` holds the known ones | lint, Claude hook on Stop |
+| `check-unused` | declarations nobody calls ([common/simple-code.md](../common/simple-code.md)): Swift and Kotlin, Rust's `pub` items, JS and TS exports, every language read together; what a framework or another project calls is marked `practices-allow unused:` with its reason, and `.practices/unused-baseline` holds the known ones | lint, Claude hook on Stop, pre-commit |
 | `check-scratch` | what scripts write ([common/scratch.md](../common/scratch.md)); an exception is marked `practices-allow scratch: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-cost` | a changed check was benchmarked (`bench`), within its ceilings, and a model is asked only metered ([common/gates.md](../common/gates.md#a-check-is-benchmarked-before-it-ships)); an exception is marked `practices-allow cost: reason` | lint, pre-commit |
 | `check-contracts` | no guard against what the called code rules out ([common/simple-code.md](../common/simple-code.md#trust-the-contract)): the languages' redundant-condition rules on, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed | lint (CI: the first layer only), Claude hook (Stop), pre-commit |
@@ -133,7 +135,7 @@ also in `rules.md`.
 | `check-cutoff` | the pictures of each language's UI test run: no line cut short with "…" that the app's own strings don't end in ([ui/behaviour.md](../ui/behaviour.md#every-shipped-language-is-audited-for-cut-off-text)); macOS's text recognition reads them, `--allow` lists text iOS cuts itself | the project's own script, after each language's UI tests |
 | `check-scale` | every spacing, padding and radius in Swift and CSS a step of the scale in `DESIGN.md` ([ui/design-before-build.md](../ui/design-before-build.md#every-spacing-and-radius-is-a-step-of-the-one-scale)), and SwiftUI corners concentric ([ui/visual-craft.md](../ui/visual-craft.md#a-rounded-shape-inside-another-is-concentric)); ratchet `.practices/scale-baseline`; marked `practices-allow scale|concentric: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-motion` | no selection animated in Swift, so the old and the new choice never cross-fade ([ui/visual-craft.md](../ui/visual-craft.md#a-selection-switches-at-once)), and no screen swapped on a page, step or route state with nothing animating it ([ui/behaviour.md](../ui/behaviour.md#a-change-of-place-moves-in-the-direction-of-travel)); a deliberate one is marked `practices-allow motion: reason` | lint, Claude hook (edits, Stop), pre-commit |
-| `check-asked` | the agent's last message asks nothing in prose that belonged in the question dialog ([agent working rules](../common/agent-working-rules.md#feedback-is-asked-in-a-questionnaire)); read from the session's transcript when the turn ends |
+| `check-asked` | the agent's last message asks nothing in prose that belonged in the question dialog ([agent working rules](../common/agent-working-rules.md#feedback-is-asked-in-a-questionnaire)); read from the session's transcript | claude-hook, when the turn ends |
 | `check-views` | SwiftUI views: no joined line that may wrap at its separator, no alike buttons stacked loose ([ui/visual-craft.md](../ui/visual-craft.md#a-joined-line-breaks-between-its-parts)), no edge swipe as the only way back ([ui/visual-craft.md](../ui/visual-craft.md#a-way-back-is-a-button-you-can-see)), no button that asks the person to load ([common/it-just-works.md](../common/it-just-works.md#the-app-loads-it-by-itself)), no menu built from data ([ui/pickers.md](../ui/pickers.md#a-time-turns-on-a-wheel-a-menu-holds-a-handful)), no stripe down one side of a box ([ui/visual-craft.md](../ui/visual-craft.md#a-box-has-no-stripe-down-one-side)); no Screen Time app name whose height nothing fixes ([ui/visual-craft.md](../ui/visual-craft.md#a-row-is-as-tall-as-what-it-holds)); no ground-coloured ring stroked over a fill ([ui/visual-craft.md](../ui/visual-craft.md#no-background-leaks-at-a-rings-edge)); no scroll ending with its own number above the tab bar ([ui/visual-craft.md](../ui/visual-craft.md#every-scrolling-screen-ends-the-same-distance-above-the-tab-bar)); no text field a tap outside doesn't leave ([ui/behaviour.md](../ui/behaviour.md#a-tap-outside-a-field-ends-typing)); a deliberate one is marked `practices-allow join|stack|menu|stripe|back|load|stretch|tap|ring|end: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-size` | 700 lines per source file and 1000 per test file, in every language the kit reads; the shrinking allowlist | lint |
 | `check-unsafe` | what the compiler can't check only where it's listed ([common/typed-code.md](../common/typed-code.md#an-escape-stays-where-it-is-listed)): Rust's `unsafe` in `UNSAFE_ALLOWED`; Swift's force unwraps, `try!`, `as!` and unsafe memory, Kotlin's `!!`, `as unknown as` and `@ts-` comments there too, or marked `practices-allow unsafe:` with a reason; `.practices/unsafe-baseline` holds the known ones | lint |
@@ -370,7 +372,7 @@ changed, `check-page` on each proposal page that changed, `check-voice` on
 each copy file that changed, and `check-copy` on
 each board or copy file that changed, and on any that failed before. A
 change to copy or code runs `check-permission-words`; one to Swift runs
-`check-motion` and `check-views`; one to an Xcode
+`check-motion` and `check-views`; one to Swift or CSS runs `check-scale`; one to an Xcode
 project, an entitlements file, Swift or a test script runs `check-xcode`
 and `check-ui-tests`; any file that changed or was added runs
 `check-english` on its path and names; code that changed runs `check-simple` and `check-types`, and `check-unused` before the turn ends;

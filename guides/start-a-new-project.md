@@ -98,9 +98,11 @@ git clone https://github.com/dorhawk-software/practices ~/src/practices
 - **commit-msg:** no session IDs or session links, and no private names, in
   the message (`check-commit-msg`;
   [common/commits.md](../common/commits.md)).
-- Neither runs a compiler or needs more than git and bash. When Rust files
-  are committed, pre-commit also runs the Rust gate; when JavaScript or
-  TypeScript files are, the JS/TS gate and the tests (step 7).
+- Neither runs a compiler or needs more than git and bash. Pre-commit
+  also runs the checks of the files committed (boards, copy, code), and
+  the lint gate when code is: the Rust gate for Rust files, the JS/TS gate
+  and the tests for JavaScript or TypeScript (step 7), and the gate for
+  Swift, Kotlin, Java, Go, Python or Dart.
 - Commit `.practices/` whole, with `.claude/skills/` and
   `.github/workflows/practices.yml`; `install-hooks` runs once per clone
   ([how it works](how-it-works.md)).

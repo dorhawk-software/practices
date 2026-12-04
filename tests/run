@@ -712,6 +712,14 @@ git -C "$p" add app.js jsconfig.json
 out=$(nocargo git -C "$p" commit -q -m "Count" 2>&1) && bad "pre-commit runs the lint gate on a site's JavaScript with no package.json: a 720-line file went through" ||
     { grep -q "file sizes" <<<"$out" && ok || bad "pre-commit refused the site's JavaScript, but not for its size" "$out"; }
 git -C "$p" reset -q --hard
+# Escapes are counted in every stack, through lint: until 1.30's review
+# (4 Dec 2026) lint ran check-unsafe only beside Cargo.toml.
+printf 'let a = b!\n' >"$p/main.swift"
+git -C "$p" add main.swift
+out=$(nocargo git -C "$p" commit -q -m "Unwrap" 2>&1) && bad "lint runs check-unsafe in a project without Rust: a force unwrap went through" ||
+    { grep -q "unsafe code failed" <<<"$out" && grep -q "main.swift:1 force unwrap" <<<"$out" && ok ||
+        bad "lint refused the Swift file, but not for its force unwrap" "$out"; }
+git -C "$p" reset -q --hard
 
 # --- a JavaScript/TypeScript project: the gate, sizes, the hooks
 p=$(project)
