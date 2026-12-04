@@ -3,6 +3,20 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **A ratchet for boards and copy** (`common/gates.md`, "A ratchet for a
+  rule you can't meet yet"). A board or copy file that newer rules fail,
+  such as an archived proposal page, no longer has to be rewritten or
+  left out of the checks. `check-ui --write-baseline` and
+  `check-copy --write-baseline` hold today's findings per file and rule,
+  in `.practices/ui-baseline` and `.practices/copy-baseline`. A count may
+  only fall: one more fails and lists them all, one fewer asks you to
+  lower it. Every run says how many findings it holds, and `--held`
+  lists each one with its fix, so the debt stays in sight.
+
 ## 1.30.0 (2026-12-04)
 
 ### New

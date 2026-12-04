@@ -3,17 +3,17 @@
 scripts/check-asked	d1496c05b3fcba18	2026-12-02	1124	1.2	1.3	0	0	0	0	0	-	1d5b64a4
 scripts/check-bands	8ddf5d37537f1354	2026-12-01	854	0.1	0.1	0	0	0	0	0	-	75d1fb59
 scripts/check-contracts	d8943b68428d4c94	2026-12-04	950	10.0	0.6	1	0	4	11902	48643	-	9e44939f
-scripts/check-copy	240f917555ecf564	2026-12-02	1124	0.4	0.4	0	0	0	0	0	-	06c8eff6
+scripts/check-copy	2b718ea55a2914ed	2026-12-04	102	0.1	0.1	0	0	0	0	0	-	8cb8724a
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
 scripts/check-coverage	0f752264ddd5d1e2	2026-12-04	950	0.0	0.0	0	0	0	0	0	-	2de00a04
 scripts/check-cutoff	ff38c1b3f51e1cbd	2026-12-04	382	0.4	0.4	0	0	0	0	0	-	4397eefe
 scripts/check-motion	0172c55be414218b	2026-12-04	1125	0.2	0.2	0	0	0	0	0	-	8a6be7ad
-scripts/check-page	dd2a256b0e2972d1	2026-12-02	1124	1.3	0.9	0	0	0	0	0	-	4da59410
+scripts/check-page	60d25825fe363578	2026-12-04	102	10.2	10.3	0	0	0	0	0	measured on another project: on this one v1.30.0 takes 10.4 s then 10.2 s	27ae235d
 scripts/check-scale	9a303a7f18f23d07	2026-12-02	940	0.4	0.4	0	0	0	0	0	-	d732ba0d
 scripts/check-shots	ca7dcd35d95eec1e	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	82f17472
 scripts/check-size	27deb84330214939	2026-12-04	950	0.6	0.6	0	0	0	0	0	-	27e18ef4
 scripts/check-surface	b3ae6d3194d35bb2	2026-12-01	1123	0.0	0.0	0	0	0	0	0	-	cb1bf030
-scripts/check-ui	56a02a07a4278293	2026-12-04	950	7.7	7.4	0	0	0	0	0	-	31fead22
+scripts/check-ui	a47ad66c7016b33a	2026-12-04	102	13.1	13.4	0	0	0	0	0	measured on another project: on this one v1.30.0 takes 13.2 s then 13.0 s	c12de953
 scripts/check-ui-tests	364f20af95b9252a	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	561ec90b
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	dfe0a735b54d88ac	2026-12-04	950	0.4	0.4	0	0	0	0	0	-	dda63f8a

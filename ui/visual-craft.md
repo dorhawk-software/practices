@@ -19,7 +19,11 @@ edit to a board and before the agent's turn ends (claude-hook), before
 each commit (pre-commit), and in CI. Its findings go back to the agent,
 grouped by rule, each with its fix. A deliberate exception is marked in
 the board, `data-allow="rule: the reason"`, and a mark without a reason
-is a finding too. What it checks, and what is still a reviewer's, is in
+is a finding too. Boards that newer rules fail, such as an archived
+proposal page, can be held by a ratchet: `check-ui --write-baseline`
+writes `.practices/ui-baseline`, a count per board and rule that may only
+fall. Every run says how many findings it holds, and `check-ui --held`
+lists each one with its fix. What it checks, and what is still a reviewer's, is in
 [ENFORCEMENT.md](../ENFORCEMENT.md). A board drawn at a fixed width (a
 390 px phone) says so, `<meta name="viewport" content="width=390">` or a
 `canvas.json` beside it, and renders at that width only. A board with no

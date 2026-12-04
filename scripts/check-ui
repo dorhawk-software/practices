@@ -23,6 +23,8 @@
 #
 #   .practices/bin/check-ui            # every board (UI_BOARDS), git-ignored ones too
 #   .practices/bin/check-ui FILE...    # just these
+#   .practices/bin/check-ui --write-baseline  # the ratchet, from every board as it is today
+#   .practices/bin/check-ui --held     # what the ratchet holds, each finding with its fix
 #
 # A deliberate exception is marked in the board, with its reason:
 #   <div class="list" data-allow="clip: the list scrolls, drawn mid-scroll">
@@ -34,6 +36,15 @@
 # measured on every edit (claude-hook), every commit (pre-commit) and in
 # CI, and its findings go back to the agent to fix.
 #
+# Boards that newer rules fail, such as an archived proposal page that
+# records a decision already built, keep a ratchet: UI_BASELINE
+# (.practices/ui-baseline, "path<TAB>rule<TAB>count" per line). A board's
+# findings for a rule are held while their count is at most its line's;
+# a count may only fall, and is lowered as it does. Every run that holds
+# any says how many, and --held lists each with its fix (ratchet.mjs).
+# Why: an iPhone app's update to the kit failed two archived pages, 165
+# findings (4 Dec 2026), and the owner asked how held debt stays in sight.
+#
 # Needs Node 18+ and Chrome or Chromium; without them it fails, never
 # passes. Settings in .practices/config: UI_BOARDS, UI_WIDTHS, UI_THEMES,
 # UI_TARGETS, UI_STATES, UI_CHROME (see lib.sh).
@@ -41,7 +52,16 @@
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
-if [ $# -gt 0 ]; then
+# The ratchet (here, not in lib.sh, as check-scale's: the checks that hash lib.sh keep their benchmarks).
+UI_BASELINE=${UI_BASELINE-.practices/ui-baseline}
+ratchet=
+case ${1:-} in
+--write-baseline | --held)
+    ratchet=${1#--}
+    shift
+    ;;
+esac
+if [ $# -gt 0 ] && [ "$ratchet" != write-baseline ]; then
     boards=$(printf '%s\n' "$@")
 else
     boards=$(ui_boards)
@@ -91,4 +111,5 @@ $boards
 EOF
 
 nice -n 10 node "$PRACTICES_BIN/ui-audit.mjs" --chrome "$chrome" --root "$UI_ROOT" --supplied "$UI_SUPPLIED" --widths "$UI_WIDTHS" \
-    --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" --scale "$scale" "${list[@]}"
+    --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" --scale "$scale" \
+    --ratchet "$ratchet" --baseline "$UI_BASELINE" "${list[@]}"

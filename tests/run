@@ -1048,6 +1048,50 @@ printf 'SCALE_OFF=\n' >>"$p/.practices/config"
 printf -- '---\nspacing:\n  card: "a lot"\n---\n' >"$p/DESIGN.md"
 expect 1 "check-ui fails when it can't read the scale" "$p/.practices/bin/check-ui" design/scale-ok.html
 rm "$p/DESIGN.md" "$p"/design/scale*.html
+# --- check-ui ratchet: a board's findings held per rule while their count doesn't rise; every run says what it holds, --held lists it (common/gates.md)
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/ui/scale/DESIGN.md" "$p/DESIGN.md"
+held_board() { # CLASS...: a board with a paragraph per class, each padded off the scale (vertically, so their text lines up)
+    printf '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>held</title>\n<style>body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#fff;color:#222;margin:24px}p{margin:0}.a{padding:10px 0}.b{padding:12px 0}.c{padding:14px 0}</style></head>\n<body>'
+    for c in "$@"; do printf '<p class="%s">Row %s</p>' "$c" "$c"; done
+    printf '</body></html>\n'
+}
+held_board a b >"$p/design/held.html"
+out=$(cd "$p" && .practices/bin/check-ui --write-baseline 2>&1) &&
+    grep -q 'check-ui: wrote .practices/ui-baseline, 2 findings on 1 board' <<<"$out" &&
+    grep -qxF "$(printf 'design/held.html\tscale\t2')" "$p/.practices/ui-baseline" && ok ||
+    bad "check-ui --write-baseline holds today's findings, a line per board and rule" "$out $(cat "$p/.practices/ui-baseline" 2>&1)"
+out=$(cd "$p" && .practices/bin/check-ui 2>&1) &&
+    grep -q 'check-ui: 2 findings held on 1 board (.practices/ui-baseline); list them with check-ui --held.' <<<"$out" &&
+    ! grep -q '^\[scale\]' <<<"$out" && ok || bad "check-ui passes a board its baseline holds, and says how many it holds" "$out"
+out=$(cd "$p" && .practices/bin/check-ui --held 2>&1) &&
+    grep -q '^\[scale\] 2 findings' <<<"$out" && grep -q 'padding of 10 px' <<<"$out" && grep -q 'padding of 12 px' <<<"$out" &&
+    grep -q '^  Fix: ' <<<"$out" && ok || bad "check-ui --held lists each held finding with its fix, and passes" "$out"
+held_board a b c >"$p/design/held.html"
+out=$(cd "$p" && .practices/bin/check-ui design/held.html 2>&1)
+[ $? = 1 ] && grep -q 'design/held.html \[scale\]: 3 findings, more than the 2 .practices/ui-baseline allows' <<<"$out" &&
+    grep -q 'padding of 10 px' <<<"$out" && grep -q 'padding of 14 px' <<<"$out" && ok ||
+    bad "check-ui fails one finding more than the baseline holds, and lists them all" "$out"
+held_board a >"$p/design/held.html"
+out=$(cd "$p" && .practices/bin/check-ui design/held.html 2>&1)
+[ $? = 1 ] && grep -q 'design/held.html \[scale\]: down to 1: lower its number in .practices/ui-baseline to 1.' <<<"$out" && ok ||
+    bad "check-ui fails one finding fewer, asking to lower the baseline" "$out"
+held_board a b >"$p/design/held.html"
+held_board a >"$p/design/other.html"
+out=$(cd "$p" && .practices/bin/check-ui design/held.html design/other.html 2>&1)
+[ $? = 1 ] && grep -q 'design/other.html, .*padding of 10 px' <<<"$out" && ! grep -q 'design/held.html, ' <<<"$out" &&
+    grep -q '2 findings held on 1 board' <<<"$out" && ok || bad "check-ui checks a board the baseline doesn't name in full, beside one it holds" "$out"
+rm "$p/design/other.html" "$p/.practices/ui-baseline"
+# The hooks check a board that failed until it passes: a board the baseline holds passes, so it leaves the list.
+ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+out=$(ev PostToolUse Edit | "$p/.practices/bin/claude-hook" 2>&1)
+[ $? = 2 ] && grep -qxF design/held.html "$p/.git/practices-ui.failing" && ok || bad "claude-hook lists a board that fails as failing" "$out"
+(cd "$p" && .practices/bin/check-ui --write-baseline >/dev/null 2>&1)
+out=$(ev PostToolUse Read | "$p/.practices/bin/claude-hook" 2>&1) &&
+    [ ! -f "$p/.git/practices-ui.failing" ] && ok || bad "claude-hook drops a board its baseline holds from the failing list" "$out"
+rm -f "$p/DESIGN.md" "$p/design/held.html" "$p/.practices/ui-baseline" "$p/.git/practices-ui.failing"
+
 # --- check-ui flow: a flow's steps keep their places, across boards (ui/visual-craft.md)
 mkdir -p "$p/flow"
 cp "$here"/tests/flow/step-1.html "$here"/tests/flow/step-2.html "$here"/tests/flow/step-3.html "$p/flow/"
@@ -1263,6 +1307,39 @@ git -C "$p" commit -qm "Board" >/dev/null 2>&1 && bad "pre-commit refuses copy t
 cp "$here/tests/copy/clean/design/board.html" "$p/design/board.html"
 git -C "$p" add design/board.html
 git -C "$p" commit -qm "Board" >/dev/null 2>&1 && ok || bad "pre-commit lets copy that keeps its grammar through"
+
+# --- check-copy ratchet: copy held per file and rule while its count doesn't rise; every run says what it holds, --held lists it (common/gates.md)
+p=$(project)
+mkdir -p "$p/design"
+copy_board() { # LINE...: a Czech board, a paragraph per line from its second line on
+    printf '<!doctype html><html lang="cs"><head><meta charset="utf-8"><title>Den</title></head><body>\n'
+    for l in "$@"; do printf '<p>%s</p>\n' "$l"; done
+    printf '</body></html>\n'
+}
+copy_board 'Krok 1 z&nbsp;7' 'Krok 2 z&nbsp;7' >"$p/design/archive.html"
+out=$(cd "$p" && .practices/bin/check-copy --write-baseline 2>&1) &&
+    grep -qxF "$(printf 'design/archive.html\tz-s-number\t2')" "$p/.practices/copy-baseline" && ok ||
+    bad "check-copy --write-baseline holds today's findings, a line per file and rule" "$out $(cat "$p/.practices/copy-baseline" 2>&1)"
+out=$(cd "$p" && .practices/bin/check-copy 2>&1) &&
+    grep -q 'check-copy: 2 findings held on 1 file (.practices/copy-baseline); list them with check-copy --held.' <<<"$out" && ok ||
+    bad "check-copy passes copy its baseline holds, and says how many it holds" "$out"
+out=$(cd "$p" && .practices/bin/check-copy --held 2>&1) &&
+    grep -q '^\[z-s-number\] 2 findings' <<<"$out" && grep -q 'design/archive.html:3 "z.*is "ze' <<<"$out" &&
+    grep -q '^  Fix: ' <<<"$out" && ok || bad "check-copy --held lists each held finding with its fix, and passes" "$out"
+copy_board 'Krok 1 z&nbsp;7' 'Krok 2 z&nbsp;7' 'Krok 3 z&nbsp;7' >"$p/design/archive.html"
+out=$(cd "$p" && .practices/bin/check-copy design/archive.html 2>&1)
+[ $? = 1 ] && grep -q 'design/archive.html \[z-s-number\]: 3 findings, more than the 2 .practices/copy-baseline allows' <<<"$out" &&
+    grep -q 'archive.html:4 "z' <<<"$out" && ok || bad "check-copy fails one finding more than the baseline holds, and lists them all" "$out"
+copy_board 'Krok 1 z&nbsp;7' >"$p/design/archive.html"
+out=$(cd "$p" && .practices/bin/check-copy 2>&1)
+[ $? = 1 ] && grep -q 'design/archive.html \[z-s-number\]: down to 1: lower its number in .practices/copy-baseline to 1.' <<<"$out" && ok ||
+    bad "check-copy fails one finding fewer, asking to lower the baseline" "$out"
+copy_board 'Krok 1 z&nbsp;7' 'Krok 2 z&nbsp;7' >"$p/design/archive.html"
+copy_board 'Krok 1 z&nbsp;7' >"$p/design/new.html"
+out=$(cd "$p" && .practices/bin/check-copy 2>&1)
+[ $? = 1 ] && grep -q 'design/new.html:2 "z' <<<"$out" && ! grep -q 'design/archive.html:' <<<"$out" &&
+    grep -q '2 findings held on 1 file' <<<"$out" && ok || bad "check-copy checks a file the baseline doesn't name in full, beside one it holds" "$out"
+rm -f "$p/design/archive.html" "$p/.practices/copy-baseline"
 
 # --- check-voice: every "we" in the copy, in each language and format it
 # reads; nothing in comments, keys, or the person's own words.

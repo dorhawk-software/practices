@@ -349,6 +349,13 @@ rows are this list's source; the most valuable first.
   - [ ] check-simple counts findings per file: a new finding beside a
     fixed one keeps the count, and slips past the ratchet. Key them by
     function (check-contracts keys them by line since 1.22.0).
+  - [x] A ratchet for check-ui and check-copy, per board or file and
+    rule, its held findings counted on every run and listed by `--held`
+    (Unreleased).
+  - [ ] check-ui's and check-copy's ratchets count findings per file and
+    rule: a new finding beside a fixed one keeps the count. Key them by
+    the finding (element and value, or line) once those keys survive an
+    edit.
   - [ ] check-simple reads an early return only at the body's end: a
     loop whose body is one big `if`, and `if … else continue`, pass.
   - [ ] The kit's own scripts meet check-simple (`english-audit.py`'s

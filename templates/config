@@ -195,6 +195,12 @@
 #SCALE_BASELINE='.practices/scale-baseline'
 #SCALE_OFF=''
 
+# check-ui and check-copy: the ratchets for boards and copy that newer rules
+# fail (an archived proposal page), a count per file and rule that may only
+# fall; written by --write-baseline, listed by --held (common/gates.md).
+#UI_BASELINE='.practices/ui-baseline'
+#COPY_BASELINE='.practices/copy-baseline'
+
 # check-scratch: scripts remove what they write (common/scratch.md).
 #SCRATCH_OFF=''
 

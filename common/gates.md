@@ -420,12 +420,29 @@ error.
 
 **Why.** Obálka's design lint started with a baseline and reached zero the
 same day. Failing on a fall keeps the baseline honest: a fix that isn't
-recorded would let the count climb back.
+recorded would let the count climb back. On 2026-12-04 an iPhone app took
+the kit from 1.24.4 to 1.30.0, and two archived proposal pages failed:
+165 `check-ui` findings and one `check-copy` finding. The only ways out
+were rewriting the record of a built decision, or leaving it unchecked.
+The owner chose a ratchet, and asked: "how will I know which stuff still
+needs fixing if we ratchet?"
 
 **Apply.** The size allowlist (`.practices/size-allowlist`) is the same
-idea for file lengths. Use it for any countable rule.
+idea for file lengths. Use it for any countable rule. The kit's checks
+keep theirs per file: `check-scale`, `check-unsafe`, `check-unused` and
+`check-english`. `check-ui` and `check-copy` keep theirs per board or
+file and rule, in `.practices/ui-baseline` and `.practices/copy-baseline`.
+Each is written once with `--write-baseline`, after reading the findings.
+A held finding is still debt: fix it when you touch its file, then lower
+the count.
 
-**Check.** Fix one finding: the gate asks you to lower the baseline.
+**Check.** Fix one finding: the gate asks you to lower the baseline. Add
+one: it fails, and lists every finding of that rule in that file. Every
+`check-ui` and `check-copy` run that holds findings says how many, in one
+line ("check-ui: 165 findings held on 2 boards"). `check-ui --held` and
+`check-copy --held` print each held finding with its fix. They run where
+each check runs: claude-hook, pre-commit and lint; tests/run proves each
+case.
 
 ## A size limit is met by splitting, never by trimming
 
