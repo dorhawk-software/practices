@@ -630,7 +630,7 @@ for f in "$here"/tests/ui/*.html; do
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
     status=$?
     case $name in
-    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok)
+    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok)
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
@@ -642,6 +642,16 @@ for f in "$here"/tests/ui/*.html; do
     esac
     rm "$p/design/$name.html"
 done
+# The designer's card (28 px over 14 px of padding), a tile 8 px around a 4 px picture with 20 px corners,
+# and a chip padded 4 by 6 under a 10 px corner: each named, with what to use.
+cp "$here/tests/ui/concentric.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/concentric.html 2>&1)
+status=$?
+[ $status = 1 ] && grep -q 'div.pact .*the 28 px radius is more than the 14 px between the edge and the content' <<<"$out" &&
+    grep -q "div.tile.*isn't div.thumb's 4 px plus the 8 px between them: use 12 px outside" <<<"$out" &&
+    grep -q 'span.chip .*6 px in horizontally but 4 px vertically' <<<"$out" && ok ||
+    bad "check-ui names the card, the tile and the chip whose corners aren't concentric" "$out"
+rm "$p/design/concentric.html"
 # --- check-ui scale: every margin, padding, gap and radius a board computes is a step of DESIGN.md's scale (ui/design-before-build.md)
 p=$(project)
 mkdir -p "$p/design"

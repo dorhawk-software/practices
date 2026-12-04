@@ -604,8 +604,15 @@ inner + padding within 1 pt. Without one, the radius minus the padding
 must be at most 1, or a radius step of the scale (an inner shape there
 may be out of sight). Different paddings on the two axes under a corner
 are a finding. Named values are followed to their declaration. Marked
-`practices-allow concentric: <the reason>`. An inner shape in another
-view, a value known only at run time, and boards: review, at the
+`practices-allow concentric: <the reason>`. On the boards, `check-ui`
+(concentric) reads every rounded box that paints its edge, at every
+width: under each corner, the nearest painted shape inside it, or the
+content's own text and pictures, wherever their corner falls under the
+curve. Outer must be inner + inset within 1 px; around content, at most
+the inset plus 1; the box's own paddings on the two axes within 1 px.
+A box that clips what lies flush with its edge, a pill and the island
+pass; marked `data-allow="concentric: <the reason>"`. An inner shape in
+another view and a value known only at run time: review, at the
 screenshot gate.
 
 ## No background leaks at a ring's edge

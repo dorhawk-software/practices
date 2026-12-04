@@ -22,6 +22,14 @@ newest first, in the kinds common/changelog.md describes.
   the same proportions, and corners scaled with its size. The drawing
   most appearances share is the object's; mark one meant to differ
   `data-allow="object: <the reason>"`.
+- **Rounded corners are concentric on the boards too** (`ui/visual-craft.md`,
+  "A rounded shape inside another is concentric"). `check-ui`
+  (concentric) measures every rounded box at every width: its radius is
+  the inner shape's plus the space between them, around text at most the
+  padding, and the padding is the same on both axes where the curve
+  reaches the content. After this update, boards with a big corner over
+  a small padding, or chips padded 4 by 6, get findings; fix them or mark
+  them `data-allow="concentric: <the reason>"`.
 
 ### Fixed
 

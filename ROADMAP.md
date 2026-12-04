@@ -444,6 +444,9 @@ rows are this list's source; the most valuable first.
     ring and end (Unreleased).
   - [x] check-ui loads `DESIGN.md`'s scale and flags every computed
     margin, padding, gap and radius off it on the boards (Unreleased).
+  - [x] check-ui concentric: a rounded box against the shape or content
+    under each corner on the boards, and its padding even under the
+    curve (Unreleased).
   - [ ] check-scale reads Kotlin and Compose (`.padding(12.dp)`,
     `RoundedCornerShape(8.dp)`), GPUI (`px(12.)`) and JS style objects.
   - [ ] A column of numbers measured on the boards (`check-ui`): one
