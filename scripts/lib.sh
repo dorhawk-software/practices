@@ -41,7 +41,8 @@ UNSAFE_ALLOWED=''
 # their hosts and addresses), one PCRE pattern per line. "none" says the
 # project has no such names: the check then passes on purpose.
 PRIVATE_TERMS=dev/private-terms
-# The disk the build folder is on keeps at least this many GB free.
+# Each disk the builds write to keeps at least this many GB free (or a third
+# of the disk, where that is less: disk-guard).
 DISK_FLOOR_GB=300
 # Files (a regex on paths relative to the root) left out of the coverage
 # share: test harness code that only runs outside `cargo test`.

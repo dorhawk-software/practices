@@ -491,8 +491,9 @@ rows are this list's source; the most valuable first.
     the `@v1` workflow moves before a project's weekly kit update lands);
     an npm cache saved by main only, once a project's `npm ci` time is
     measured.
-  - [ ] disk-guard guards every build folder it knows (Xcode's
-    DerivedData, Gradle, `node_modules`, `.next`), not only Cargo's.
+  - [x] disk-guard guards every build folder it knows (Xcode's
+    DerivedData, Gradle, `node_modules`, `.next`), not only Cargo's
+    (Unreleased).
   - [ ] A selection switches at once, on the boards: `check-ui` flips
     `aria-selected`/`aria-current` and fails on a transition between the
     two states (the web and every board); readers for React Native

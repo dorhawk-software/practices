@@ -7,6 +7,13 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **The disk floor guards every build**, not only Rust's. `disk-guard`
+  now watches the disks that Xcode's DerivedData, Gradle and
+  `node_modules` fill, wherever they are (a DerivedData link to another
+  disk is followed), and names their biggest folders when a disk runs
+  low. A disk smaller than three times the floor gets a third of itself
+  as its floor, so a small laptop isn't stopped after every command.
+
 - **CI for any language**, not only Rust. `practices-ci.yml` runs the
   kit's gate on one Linux runner for a TypeScript app, a website or an
   iPhone app: the pushed commits' messages, the lint gate and the

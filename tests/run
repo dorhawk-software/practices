@@ -127,7 +127,8 @@ project() { # a fresh git project with the kit in it
     git -C "$p" config user.name t
     "$here/bin/install" "$p" >/dev/null
     # The sections' snippets have no callers; check-unused's own takes the line out.
-    printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
+    # A runner's disk may be small: the disk-guard cases set their own floor.
+    printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\nDISK_FLOOR_GB=1\n' >"$p/.practices/config"
     echo "$p"
 }
 lines() { local i; for ((i = 0; i < $1; i++)); do echo "// $i"; done; }
@@ -279,6 +280,70 @@ out=$(cd "$p" && CI=1 PRACTICES_EVENT=push PRACTICES_BEFORE=$second "$p/.practic
 echo '[package]' >"$p/Cargo.toml"
 out=$(ci)
 [ $? = 2 ] && grep -q 'Fix: call rust-ci.yml' <<<"$out" && ok || bad "ci sends a Rust project to rust-ci.yml" "$out"
+
+# --- disk-guard: every disk the builds write to keeps its floor (until 1.30, only cargo's)
+p=$(project)
+rm -rf "$p/crates"
+mkdir -p "$work/dgshim" "$work/home/Library/Developer/Xcode/DerivedData/Acme-abc" "$p/node_modules/left-pad"
+head -c 2048 /dev/zero >"$work/home/Library/Developer/Xcode/DerivedData/Acme-abc/big"
+# df, faked: FAKE_DF holds "path-prefix free-KB size-KB mount" lines; the longest prefix answers.
+cat >"$work/dgshim/df" <<'FAKE'
+#!/bin/sh
+[ "$1" = -Pk ] || { echo "fake df: $*" >&2; exit 64; }
+line=$(awk -v p="$2" 'index(p, $1) == 1 && length($1) > n { n = length($1); l = $0 } END { print l }' "$FAKE_DF")
+[ -n "$line" ] || { echo "fake df: no disk for $2" >&2; exit 64; }
+set -- $line
+free=$2 size=$3
+shift 3
+echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+echo "/dev/fake $size 0 $free 0% $*"
+FAKE
+cat >"$work/dgshim/uname" <<'FAKE'
+#!/bin/sh
+[ "$1" = -s ] && { echo "${FAKE_UNAME:-Darwin}"; exit 0; }
+exit 64
+FAKE
+printf '#!/bin/sh\n[ "$*" = "read com.apple.dt.Xcode IDECustomDerivedDataLocation" ] || exit 64\nexit 1\n' >"$work/dgshim/defaults"
+chmod +x "$work/dgshim/df" "$work/dgshim/uname" "$work/dgshim/defaults"
+gb() { echo $(($1 * 1048576)); }
+guard() { (cd "$p" && HOME=$work/home PATH="$work/dgshim:$PATH" "$p/.practices/bin/disk-guard" 2>&1); }
+echo '{"name":"acme"}' >"$p/package.json"
+printf 'PRIVATE_TERMS=none\nDISK_FLOOR_GB=300\n' >"$p/.practices/config"
+printf '/ %s %s /\n' "$(gb 100)" "$(gb 1000)" >"$work/df"
+out=$(FAKE_DF=$work/df guard)
+[ $? = 1 ] && grep -q 'disk: 100 GB free on /, under its 300 GB floor' <<<"$out" && grep -q 'node_modules' <<<"$out" && ok ||
+    bad "disk-guard fails a JavaScript project whose disk is under the floor, naming node_modules" "$out"
+printf '/ %s %s /\n' "$(gb 90)" "$(gb 256)" >"$work/df"
+out=$(FAKE_DF=$work/df guard) && ok || bad "a 256 GB disk's floor is a third of it, 85 GB, not 300" "$out"
+mkdir -p "$p/Acme.xcodeproj"
+touch "$p/Acme.xcodeproj/project.pbxproj"
+git -C "$p" add -A
+printf '/ %s %s /\n%s/home/Library/Developer/Xcode/DerivedData %s %s /Volumes/Build Disk\n' "$(gb 500)" "$(gb 1000)" "$work" "$(gb 50)" "$(gb 1000)" >"$work/df"
+out=$(FAKE_DF=$work/df guard)
+[ $? = 1 ] && grep -q 'disk: 50 GB free on /Volumes/Build Disk, under its 300 GB floor' <<<"$out" && grep -q 'Acme-abc' <<<"$out" && ok ||
+    bad "disk-guard fails an Xcode project whose DerivedData disk is under the floor, naming its folders" "$out"
+out=$(FAKE_UNAME=Linux FAKE_DF=$work/df guard) && ok || bad "disk-guard looks for no DerivedData off macOS" "$out"
+printf '/ %s %s /\n' "$(gb 50)" "$(gb 1000)" >"$work/df"
+out=$(FAKE_DF=$work/df guard)
+[ "$(grep -c '^disk: ' <<<"$out")" = 1 ] && ok || bad "a disk two places share is reported once" "$out"
+git -C "$p" rm -rq --cached Acme.xcodeproj package.json
+rm -rf "$p/Acme.xcodeproj" "$p/package.json"
+printf '[package]\nname = "acme"\n' >"$p/Cargo.toml"
+mkdir -p "$p/target/debug/incremental/acme-1"
+# The cargo disk has room again once the incremental caches are gone.
+cat >"$work/dgshim/df-cargo" <<FAKE
+#!/bin/sh
+[ -d "$p/target/debug/incremental" ] && free=$(gb 50) || free=$(gb 400)
+echo "/ \$free $(gb 1000) /" >"$work/df"
+exec "$work/dgshim/df" "\$@"
+FAKE
+chmod +x "$work/dgshim/df-cargo"
+mkdir -p "$work/dgcargo"
+ln -sf "$work/dgshim/df-cargo" "$work/dgcargo/df"
+out=$(cd "$p" && HOME=$work/home FAKE_DF=$work/df PATH="$work/dgcargo:$work/dgshim:$PATH" "$p/.practices/bin/disk-guard" 2>&1) && grep -q 'cleared the incremental caches; 400 GB free on / again' <<<"$out" && [ ! -d "$p/target/debug/incremental" ] && ok ||
+    bad "disk-guard clears cargo's incremental caches under the floor, and passes once there's room" "$out"
+rm "$p/Cargo.toml"
+expect 0 "disk-guard leaves a project with no builds alone" "$p/.practices/bin/disk-guard"
 
 # --- check-unsafe
 p=$(project)
@@ -541,7 +606,6 @@ echo 'export const b = 2;' >"$p/src/b.ts"
 git -C "$p" add src/b.ts
 FAIL_ON='test' expect 1 "pre-commit refuses a commit whose tests fail" npmshim git -C "$p" commit -q -m "Add b"
 git -C "$p" reset -q
-expect 0 "disk-guard leaves a project without Rust alone" "$p/.practices/bin/disk-guard"
 mv "$p/.practices/bin/lint" "$p/.practices/bin/lint.real"
 printf '#!/bin/sh\necho ran >>"%s"\n' "$work/js-lint-runs" >"$p/.practices/bin/lint"
 chmod +x "$p/.practices/bin/lint"
