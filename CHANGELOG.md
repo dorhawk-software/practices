@@ -7,6 +7,16 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **Every stack's escapes stay where they're listed** (`common/typed-code.md`,
+  "An escape stays where it is listed"). `check-unsafe` read only Rust's
+  `unsafe`; it now also finds Swift's force unwraps, `try!`, `as!` and
+  unsafe memory (`Unsafe…Pointer`, `nonisolated(unsafe)`,
+  `@unchecked Sendable`), Kotlin's `!!`, and `as unknown as`,
+  `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error`, outside test code.
+  Each is allowed in a folder `UNSAFE_ALLOWED` names, or on a line marked
+  `practices-allow unsafe: <why it can't fail>`. After this update, a
+  project with escapes runs `check-unsafe --write-baseline` once: the
+  ratchet holds each file's count, and a count may only fall.
 - **Dead code in Rust and TypeScript too.** `check-unused` now reads a
   Rust crate's `pub` items and every TypeScript or JavaScript export,
   beside Kotlin and Swift, all together: a Rust function only Swift

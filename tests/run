@@ -446,6 +446,59 @@ expect 0 "unsafe in the allowed crate passes" "$p/.practices/bin/check-unsafe"
 echo "#![forbid(unsafe_code)]" >"$p/crates/app/src/main.rs"
 expect 0 "forbid(unsafe_code) isn't unsafe code" "$p/.practices/bin/check-unsafe"
 
+# Every stack's escapes (common/typed-code.md, "An escape stays where it is
+# listed"): until 2026-12-04 only Rust's unsafe was read.
+p=$(project)
+uns() { (cd "$p" && .practices/bin/check-unsafe); }
+mkdir -p "$p/App" "$p/AppTests" "$p/android/src" "$p/web" "$p/vendor"
+printf 'let a = b!\n' >"$p/App/A.swift"
+out=$(uns) && bad "check-unsafe fails on a Swift force unwrap" ||
+    { grep -q 'App/A.swift:1 force unwrap' <<<"$out" && grep -q 'Fix: guard let' <<<"$out" && ok || bad "check-unsafe names the force unwrap and its fix" "$out"; }
+printf 'if !flag && x != y { print("wow!") } // x! in a comment\n' >"$p/App/A.swift"
+expect 0 "a negation, != and a ! in a string or comment aren't unwraps" uns
+for c in 'let c = try! load()' 'let d = e as! Foo' 'nonisolated(unsafe) static var s = 0' 'final class B: Bundle, @unchecked Sendable {}' 'var view: UIView!'; do
+    printf '%s\n' "$c" >"$p/App/A.swift"
+    expect 1 "check-unsafe fails on Swift's $c" uns
+done
+printf 'let u = URL(string: "https://example.com")!  // practices-allow unsafe: a literal that always parses\nlet v = w!\n' >"$p/App/A.swift"
+out=$(uns) && bad "a marker excuses its own line only" "$out" ||
+    { grep -q 'A.swift:2 force unwrap' <<<"$out" && ! grep -q 'A.swift:1' <<<"$out" && ok || bad "a marker excuses its own line, not the one below" "$out"; }
+printf '// practices-allow unsafe: set two lines up\nlet v = w!\n' >"$p/App/A.swift"
+expect 0 "a marker on a comment line above excuses the line" uns
+printf 'let v = w!  // practices-allow unsafe: sure\n' >"$p/App/A.swift"
+out=$(uns) && bad "a marker without a reason passes" || { grep -q 'has no reason' <<<"$out" && ok || bad "check-unsafe says the marker needs a reason" "$out"; }
+rm "$p/App/A.swift"
+printf 'let x = try! fixture()!\n' >"$p/AppTests/LoadTests.swift"
+printf 'let a = b!\n' >"$p/vendor/Lib.swift"
+expect 0 "tests and EXCLUDE'd vendor code are left out" uns
+printf 'val a = b!!.c\nval n = !!flag\n' >"$p/android/src/A.kt"
+out=$(uns) && bad "check-unsafe fails on Kotlin's !!" || { grep -q 'A.kt:1 !!' <<<"$out" && ! grep -q 'A.kt:2' <<<"$out" && ok || bad "check-unsafe finds b!! and leaves !!flag" "$out"; }
+rm "$p/android/src/A.kt"
+printf 'const b = c as unknown as Foo;\n' >"$p/web/a.ts"
+expect 1 "check-unsafe fails on as unknown as" uns
+printf '// @ts-ignore\nconst b = 1;\n' >"$p/web/a.ts"
+expect 1 "check-unsafe fails on @ts-ignore" uns
+printf 'const s = "@ts-ignore";\n' >"$p/web/a.ts"
+expect 0 "a @ts- in a string isn't a directive" uns
+rm "$p/web/a.ts"
+printf 'let a = b!\n' >"$p/App/A.swift"
+echo "UNSAFE_ALLOWED='crates/app-os App'" >>"$p/.practices/config"
+expect 0 "an escape in a folder UNSAFE_ALLOWED names passes" uns
+echo "UNSAFE_ALLOWED=''" >>"$p/.practices/config"
+printf 'fn b() { unsafe { std::env::set_var("A", "1") } } // practices-allow unsafe: a test wants it\n' >"$p/crates/app/src/sys.rs"
+expect 1 "a marker doesn't excuse Rust's unsafe" uns
+rm "$p/crates/app/src/sys.rs"
+# The ratchet: today's escapes held, a count only falls.
+printf 'let a = b!\nlet c = d!\n' >"$p/App/A.swift"
+write_baseline() { (cd "$p" && .practices/bin/check-unsafe --write-baseline); }
+expect 0 "check-unsafe --write-baseline holds today's escapes" write_baseline
+grep -q "App/A.swift	force unwrap	2" "$p/.practices/unsafe-baseline" && ok || bad "the ratchet holds the file's count per kind" "$(cat "$p/.practices/unsafe-baseline")"
+expect 0 "escapes the ratchet holds pass" uns
+printf 'let a = b!\nlet c = d!\nlet e = f!\n' >"$p/App/A.swift"
+expect 1 "one more than the ratchet holds fails" uns
+printf 'let a = b!\n' >"$p/App/A.swift"
+out=$(uns) && bad "a count that fell must be lowered" || { grep -q 'force unwrap 2 → 1: lower its count' <<<"$out" && ok || bad "check-unsafe says to lower the count" "$out"; }
+
 # --- check-gpui-clip: rounding and clipping on one GPUI element, whose
 # clip is square (a Settings pane's pictures showed their sidebar's square
 # corners past the picture's rounded ones, 2026-11-18)

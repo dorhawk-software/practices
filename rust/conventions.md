@@ -40,6 +40,7 @@ In a crate: `serde.workspace = true`.
 - Every `unsafe` block lives in one crate (for example `<app>-os`), behind safe functions, each with a `// SAFETY:` comment.
 - Every other crate root says `#![forbid(unsafe_code)]`.
 - `.practices/bin/check-unsafe` also catches what a `cfg` hides from the compiler, as well as tests and build scripts.
+- Rust's case of a rule for every stack: [an escape stays where it is listed](../common/typed-code.md#an-escape-stays-where-it-is-listed).
 
 **Why.** "A review of what could break memory safety is a review of this crate" (asked for 2026-10-14; [91388a7](https://github.com/dorhawk-software/crake/commit/91388a7), [ffff883](https://github.com/dorhawk-software/crake/commit/ffff883)). A crate can't partly override workspace lints, so the attribute plus the grep is the design.
 

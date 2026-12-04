@@ -14,8 +14,12 @@
 # code nobody edits by hand.
 #SIZE_EXCLUDE='^src/generated/'
 
-# Folders where unsafe code may appear (space separated); empty: nowhere.
+# Folders where code may step past its compiler's checks (check-unsafe:
+# Rust's unsafe, Swift's force unwraps and unsafe memory, Kotlin's !!, a
+# @ts- comment), space separated; empty: nowhere. And the ratchet of the
+# escapes there were when the check came in (check-unsafe --write-baseline).
 #UNSAFE_ALLOWED='crates/app-os'
+#UNSAFE_BASELINE='.practices/unsafe-baseline'
 
 # The git-ignored list of names never to commit, or "none".
 #PRIVATE_TERMS=dev/private-terms

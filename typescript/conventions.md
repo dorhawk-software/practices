@@ -31,8 +31,9 @@ if (x) {
 
 **What.** `strict: true` at least. New projects also turn on
 `noUncheckedIndexedAccess` and `forceConsistentCasingInFileNames`. An
-`any` or `@ts-expect-error` carries a comment with its reason and what
-removes it.
+`any` is an untyped value (`check-types`); a `@ts-` comment or an
+`as unknown as` is an escape, allowed only where the project lists it
+(`check-unsafe`, common/typed-code.md).
 
 **Why.** Obálka inherited only `strict` from React Native's base config,
 which sets `forceConsistentCasingInFileNames: false`. A file pair that
@@ -44,10 +45,10 @@ Its UI library's types needed an `any` wrapper, kept with a dated TODO.
 1. Extend the framework's base config, then turn on the flags above.
 2. Don't add the `dom` lib to a React Native project. It type-checks
    globals the phone's engine (Hermes) doesn't have.
-3. Each `any` gets `// any: <why>; remove when <condition>`.
+3. An escape that must stay (a library's wrong types) is marked
+   `// practices-allow unsafe: <the library and its issue>`.
 
-**Check.** `grep -rn ': any\|as any\|@ts-' src` lists only lines with a
-reason.
+**Check.** `check-types` (any) and `check-unsafe` in `lint`.
 
 ## Errors are typed codes; the UI picks the words
 

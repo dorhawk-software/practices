@@ -174,6 +174,7 @@ own extra checks in `.practices/lint.d/`.
 | `types-audit.py` | check-types' reading half (python3, no packages) |
 | `check-unused` | what Kotlin and Swift declare, a Rust `pub` item and a TypeScript or JavaScript export, that no main code names, all read together (Swift calls a Kotlin or Rust core, and no IDE sees it) |
 | `unused-audit.py` | check-unused's reading half (python3, no packages) |
+| `unsafe-audit.py` | check-unsafe's reading half (python3, no packages) |
 | `check-scratch` | scripts that leave temp folders, put big output on the internal disk, or start a Chrome that downloads |
 | `scratch-audit.py` | check-scratch's reading half (python3, no packages) |
 | `bench` | what a check costs: its time, and each model call, turn and token; writes the costs file |
@@ -211,7 +212,7 @@ own extra checks in `.practices/lint.d/`.
 | `shots-diff.mjs` | check-shots' measuring half (Node, no packages) |
 | `check-warnings` | a warning fails, read from each stack's settings: Cargo's workspace lints, ESLint's `--max-warnings 0`, Xcode and Swift packages' warnings as errors, Kotlin's `allWarningsAsErrors` |
 | `check-size` | 700 lines per source file in every code language, 1000 per test file, a shrinking allowlist |
-| `check-unsafe` | `unsafe` only where the project allows it |
+| `check-unsafe` | what the compiler can't check (Rust's `unsafe`, Swift's force unwraps and unsafe memory, Kotlin's `!!`, `as unknown as` and `@ts-` comments) only where the project lists it, with a ratchet |
 | `check-gpui-clip` | in a GPUI app, no element that both rounds its corners and clips its children (GPUI clips square); `// practices-allow clip: <reason>` for a clip kept on purpose |
 | `gpui-clip-audit.py` | check-gpui-clip's reading half (python3, no packages): Rust read as builder chains, comments and strings skipped |
 | `ci` | CI's gate outside Rust (practices-ci.yml): the pushed commits' messages, the lint gate, the coverage floors against the base |

@@ -36,8 +36,12 @@ EXCLUDE=':!vendor'
 # inline #[cfg(test)] module isn't counted.
 SIZE_CODE=700
 SIZE_TESTS=1000
-# Folders where `unsafe` may appear (space separated); empty: nowhere.
+# Folders where code may step past its compiler's checks (check-unsafe:
+# Rust's unsafe, Swift's force unwraps and unsafe memory, Kotlin's !!, a
+# @ts- comment), space separated; empty: nowhere. And the ratchet of the
+# escapes there were when the check came in (check-unsafe --write-baseline).
 UNSAFE_ALLOWED=''
+UNSAFE_BASELINE='.practices/unsafe-baseline'
 # The git-ignored list of names that must never be committed (clients,
 # their hosts and addresses), one PCRE pattern per line. "none" says the
 # project has no such names: the check then passes on purpose.

@@ -522,10 +522,12 @@ rows are this list's source; the most valuable first.
     and SetFocusFilterIntent members (appShortcuts, displayRepresentation,
     makeConfiguration…) are called by the system, and read as dead today
     (11 findings on an app's clone, 4 Dec 2026).
-  - [ ] Escapes counted in one place, for every language:
+  - [x] Escapes counted in one place, for every language:
     `check-unsafe`'s rule (Rust's `unsafe`) beside TypeScript's `any`,
     `@ts-ignore` and `as unknown as`, and Swift's force unwraps and
-    `unsafe…` pointers, each allowed only where the project lists it.
+    `unsafe…` pointers, each allowed only where the project lists it
+    (done 4 Dec 2026: common/typed-code.md, "An escape stays where it is
+    listed"; Kotlin's `!!` too; `any` stays check-types').
   - [ ] UI tests: check-ui-tests' five asks (language pinned, an
     accessibility audit, the smallest window, the largest text, offline)
     read from Playwright and Detox too, and from GPUI's headless window

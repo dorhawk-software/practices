@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 120 partial, 132 todo, 55 review
+Today: 19 gate, 120 partial, 132 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -139,6 +139,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A closed set is an enum | partial | check-types (closed, literal, table, const, order): the declared names, comparisons, tables, constants and map order | A name outside the list and TYPES_CLOSED is missed. TypeScript reads comparisons only of a name declared `string`. |
 | A value has its own type | partial | check-types (id, date, unit, alias, swap, number, text): the declared name against its primitive type, and two parameters in a row of one primitive | A number whose name ends in s reads as a count. A type that only renames its value takes a reader. |
 | A record is not a list or a pair | partial | check-types (pair, list, index, parse) | A list read at position 0 only, and a position held in a variable. |
+| An escape stays where it is listed | gate | check-unsafe in lint (claude-hook, pre-commit, practices-ci.yml, CI rust-lint): Rust's unsafe, Swift's force unwraps, try!, as! and unsafe memory, Kotlin's !!, as unknown as and @ts- comments, outside UNSAFE_ALLOWED, unmarked, past the ratchet | Read by pattern on code with comments and strings blanked: a Swift operator overload named `!` would read as an unwrap. |
 | The boundary is one file, named | partial | check-types: a boundary file's raw values only (never a map, a table, a closed set, a pair); each line has its file, its reason and a raw value that needs it; no exclude hides a file, a marker that covers nothing and a baseline that grew fail | Whether a raw value belongs at the boundary takes a reader. A hand-written file in a folder named build or target is not read. |
 
 ### [common/scratch.md](common/scratch.md)
@@ -398,7 +399,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | One workspace, set once | todo | - | Nothing checks Cargo.toml: a lint step (cargo metadata/toml parse) should fail unless resolver=3, edition 2024, publish=false via [workspace.package] inherited by every member, and every member dependency is `.workspace = true` or a path (no version strings); run in lint (claude-hook, pre-commit, CI); the per-dependency why-comment stays review. |
-| Unsafe code in one crate | partial | check-unsafe in lint (claude-hook, pre-commit, CI rust-lint) | Not checked: `#![forbid(unsafe_code)]` in every crate root outside UNSAFE_ALLOWED (grep lib.rs/main.rs) and `// SAFETY:` comments (clippy::undocumented_unsafe_blocks, not in clippy::all, add to Cargo-lints.toml); also the doc says UNSAFE_PATHS but lib.sh/check-unsafe read UNSAFE_ALLOWED, so following the doc allows nothing. |
+| Unsafe code in one crate | partial | check-unsafe in lint (claude-hook, pre-commit, CI rust-lint) | Not checked: `#![forbid(unsafe_code)]` in every crate root outside UNSAFE_ALLOWED (grep lib.rs/main.rs) and `// SAFETY:` comments (clippy::undocumented_unsafe_blocks, not in clippy::all, add to Cargo-lints.toml). |
 | OS code behind small modules | todo | - | A lint step could fail on `#[cfg(target_os` / `cfg!(target_os` outside `**/sys/**` with a shrink-only allowlist, and on OS-only crates outside [target.'cfg(...)'.dependencies]; rust-ci has no `cargo check --target x86_64-pc-windows-gnu` input; stub quality stays review. |
 | Errors are sentences | review | - | Whether a message reads as a finished sentence a user understands is a wording judgement. |
 | Logs to stderr | todo | - | A grep in lint could require every `tracing_subscriber::fmt()` init to set `.with_writer(std::io::stderr)` and an `is_terminal` ANSI switch, plus clippy::print_stdout in non-CLI crates; the kit checks none of it. |
@@ -444,7 +445,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | cargo deny: advisories, licences, sources | partial | cargo deny check in lint (claude-hook, pre-commit, CI rust-lint); rust-advisories.yml | Nothing checks the project's workflows call rust-advisories.yml daily (grep .github/workflows); the changelog/hotfix part for a security fix is review. |
 | cargo machete: no unused dependencies | gate | cargo machete in lint (claude-hook, pre-commit, CI rust-lint) | - |
 | Size limits | partial | check-size and clippy too_many_lines in lint (claude-hook, pre-commit, CI) | File sizes are gated; the 200-line function limit depends on the project having pasted `too_many_lines = "deny"` and clippy.toml, which nothing verifies (pass `-D clippy::too_many_lines` in lint or check Cargo.toml). |
-| Unsafe in one place | gate | check-unsafe in lint (claude-hook, pre-commit, CI rust-lint) | Doc names UNSAFE_PATHS but the script reads UNSAFE_ALLOWED; fix the doc. |
+| Unsafe in one place | gate | check-unsafe in lint (claude-hook, pre-commit, CI rust-lint) | - |
 | Project-specific steps | partial | lint runs .practices/lint.d/* (claude-hook, pre-commit, CI) | lint silently skips a lint.d file that isn't executable; it should fail on any non-executable regular file there. |
 | Where the gate runs | partial | install-hooks --check in lint (local); claude-hook; pre-commit; commit-msg; rust-ci | Git hooks are verified, but nothing checks .claude/settings.json registers claude-hook (copied only with --templates) or that the project's CI calls rust-ci.yml; pre-commit is skippable with --no-verify, so CI wiring is the real backstop. |
 
