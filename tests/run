@@ -74,6 +74,15 @@ if [ -n "${FAKE_CLAUDE_ANSWER:-}" ]; then answer=$(cat "$FAKE_CLAUDE_ANSWER"); e
 printf '%s\n' "${answer/\"findings\":/\"needed\":[$needed],\"findings\":}"
 FAKE
 chmod +x "$shim/claude"
+# The runner's disk is no test's business: every project here has 900 GB free of 1000.
+# The disk-guard cases put their own df in front of this one.
+cat >"$shim/df" <<'FAKE'
+#!/bin/sh
+case $1 in -P | -Pk) ;; *) echo "fake df: $*" >&2; exit 64 ;; esac
+echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+echo "/dev/fake 1048576000 0 943718400 0% /"
+FAKE
+chmod +x "$shim/df"
 export PATH="$shim:$PATH"
 unset CI PRACTICES_PRIVATE_TERMS PRACTICES_BASE_REF GITHUB_ACTIONS PRACTICES_HOOK PRACTICES_COMMIT FAKE_CLAUDE_ARGS PRACTICES_CONTRACTS_CHILD FAKE_CLAUDE_ANSWER FAKE_CLAUDE_STATUS FAKE_CLAUDE_LOG FAKE_CLAUDE_SKIP
 
@@ -127,8 +136,7 @@ project() { # a fresh git project with the kit in it
     git -C "$p" config user.name t
     "$here/bin/install" "$p" >/dev/null
     # The sections' snippets have no callers; check-unused's own takes the line out.
-    # A runner's disk may be small: the disk-guard cases set their own floor.
-    printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\nDISK_FLOOR_GB=1\n' >"$p/.practices/config"
+    printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
     echo "$p"
 }
 lines() { local i; for ((i = 0; i < $1; i++)); do echo "// $i"; done; }
