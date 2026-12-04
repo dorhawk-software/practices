@@ -53,13 +53,18 @@ def write_baseline(path, findings, tool, what, noun):
 
 def ratchet(findings, allowed, checked, baseline):
     """(shown, held, notes): the findings shown, those the baseline holds, and a note for each count that rose or
-    fell. checked: the files this run read (a count falls only on a file it read)."""
+    fell. checked: the files this run read (a count falls only on a file it read). A line for a file that isn't
+    there any more (deleted, renamed) is a note on every run, whichever files the run read: until 1.30.2's review
+    it was held silently forever, while check-english and the old check-scale asked for it to go."""
     counts, holds, notes = counts_of(findings), set(), []
     for key in sorted(set(counts) | set(allowed)):
         have, may = counts.get(key, 0), allowed.get(key)
         if may is None:
             continue
         file, rule = key
+        if not os.path.isfile(file):
+            notes.append(f"{file} [{rule}]: isn't here any more: remove its line from {baseline}.")
+            continue
         if have > may:
             notes.append(f"{file} [{rule}]: {plural(have, 'finding')}, more than the {may} {baseline} allows: fix the new ones (below).")
             continue

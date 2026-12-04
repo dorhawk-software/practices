@@ -18,7 +18,8 @@ newest first, in the kinds common/changelog.md describes.
   view finding block its first commit. `check-views --write-baseline`
   holds today's findings per file and rule in `.practices/views-baseline`;
   a count may only fall, every run says what it holds, and `--held` lists
-  it.
+  it. A line for a file that was deleted or renamed asks to be removed,
+  in `check-scale`'s baseline too.
 
 ### Changed
 
@@ -44,7 +45,8 @@ newest first, in the kinds common/changelog.md describes.
   type that conforms to `AppIntent`, `AppShortcutsProvider`, `AppEntity`,
   `SetFocusFilterIntent` or their kin, and its `appShortcuts`,
   `displayRepresentation`, `typeDisplayRepresentation`, `perform` or
-  `makeConfiguration`, were "unused": nothing in the app calls them.
+  `makeConfiguration` inside its body, were "unused": nothing in the app
+  calls them.
 - **The surface gate no longer reads the whole project.** Before the
   agent's turn ended, the Claude Code hook hashed every file, ignored
   ones too, instead of `SURFACE_FILES`. It stopped at a Swift package's

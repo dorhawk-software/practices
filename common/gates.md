@@ -446,7 +446,8 @@ one: it fails, and lists every finding of that rule in that file. Every
 `check-ui`, `check-copy`, `check-scale` and `check-views` run that holds
 findings says how many, in one line ("check-ui: 165 findings held on 2
 boards"; the Python checks add the count per rule). `--held` prints each held
-finding with its fix. They run where
+finding with its fix. A line for a file that was deleted or renamed fails
+`check-scale` and `check-views` until it is removed, on every run. They run where
 each check runs: claude-hook, pre-commit and lint; tests/run proves each
 case.
 

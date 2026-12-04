@@ -85,7 +85,12 @@ class Source:
         self.test = bool(TEST.search(path))
         self.skipped = bool(SKIPPED.search(path))
         named = code_scan.strip(text, self.lang, True)
-        self.intents = self.lang == 'swift' and bool(INTENT_TYPES.search(self.code))
+        # The bodies of App Intents conformers: the requirements iOS calls are read as called there, and only there.
+        self.intent_bodies = []
+        for t in (INTENT_TYPES.finditer(self.code) if self.lang == 'swift' else ()):
+            brace = self.code.find('{', t.end())
+            if brace != -1:
+                self.intent_bodies.append((brace, code_scan.match_close(self.code, brace, '{', '}')))
         self.test_words = collections.Counter()
         if self.lang == 'rust':   # an inline test module is tests: blanked from the main code, its words the tests'
             for start, end in reversed(self._test_mods()):
@@ -137,7 +142,9 @@ class Source:
             return name in FRAMEWORK
         if self.lang == 'kotlin':
             return any(a not in PLAIN for a in re.findall(r'@(?:\w+:)?(\w+)', said))
-        if self.intents and (name in INTENT_WITNESSES or INTENT_TYPES.search(lines[line - 1])):
+        if self.lang == 'swift' and INTENT_TYPES.search(lines[line - 1]):
+            return True       # the conformer itself: iOS finds it
+        if name in INTENT_WITNESSES and any(a < m.start(1) < b for a, b in self.intent_bodies):
             return True
         return bool(ENTRY.search(said)) or name in WITNESSES or bool(DELEGATE.search(lines[line - 1]) and 'Delegate' in self.code)
 

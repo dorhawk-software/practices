@@ -256,6 +256,15 @@ Fixes before another project adopts 1.30.1:
   boots it and runs `simctl uninstall` first ("A UI test run starts from a
   removed app"; review until then).
 
+Found by the review before 1.30.2's release, fixed:
+
+- [x] ratchet.py held a baseline line for a deleted or renamed file
+  silently forever; it fails now, on every run (check-scale, check-views).
+- [x] check-unused read an App Intents requirement's name as called on
+  any type in the conformer's file; now only inside the conformer's body.
+- [x] The adopt and gate skills name check-scale's and check-views'
+  ratchets; templates/config's VIEWS_BASELINE sits under its own comment.
+
 ## Next: the design-system rules (the owner's choice, 4 Dec 2026)
 
 From the do's and don'ts of 134 published DESIGN.md analyses

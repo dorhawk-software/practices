@@ -2093,6 +2093,10 @@ printf 'struct Avatars: View {\n    var body: some View {\n        VStack {\n%s\
 out=$("$p/.practices/bin/check-views" 2>&1)
 [ $? = 1 ] && case $out in *'App/Pact.swift [ring]: down to 1: lower its number'*) true ;; *) false ;; esac && ok ||
     bad "check-views asks for its baseline to be lowered once a finding is fixed" "$out"
+printf 'App/Gone.swift\tring\t1\n' >>"$p/.practices/views-baseline"
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] && case $out in *"App/Gone.swift [ring]: isn't here any more: remove its line from .practices/views-baseline."*) true ;; *) false ;; esac && ok ||
+    bad "check-views asks for a deleted file's baseline line to go" "$out"
 
 # --- check-scale: every spacing and radius is a step of the scale (ui/design-before-build.md); corners concentric (ui/visual-craft.md)
 p=$(project)
@@ -2185,6 +2189,11 @@ printf 'App/Card.swift 3\n' >"$p/.practices/scale-baseline"
 out=$("$p/.practices/bin/check-scale" 2>&1)
 [ $? = 1 ] && case $out in *'counts per file'*'check-scale --write-baseline'*) true ;; *) false ;; esac && ok ||
     bad "check-scale refuses a baseline that counts per file only, and says to write it again" "$out"
+cp "$work/scale-baseline" "$p/.practices/scale-baseline"
+printf 'App/Gone.swift\tscale\t3\n' >>"$p/.practices/scale-baseline"
+out=$("$p/.practices/bin/check-scale" App/Card.swift 2>&1)
+[ $? = 1 ] && case $out in *"App/Gone.swift [scale]: isn't here any more: remove its line from .practices/scale-baseline."*) true ;; *) false ;; esac && ok ||
+    bad "check-scale asks for a deleted file's baseline line to go, whichever files it reads" "$out"
 cp "$work/scale-baseline" "$p/.practices/scale-baseline"
 printf '.card { padding: 14px 12px; border-radius: 18px; }\n:root { --radius-card: 22px; }\n.more { gap: 5px; }\n' >"$p/web/site.css"
 out=$("$p/.practices/bin/check-scale" 2>&1)
@@ -3247,12 +3256,15 @@ struct Mode: AppEntity {
 struct QuietFilter: SetFocusFilterIntent {
     func makeConfiguration() {}
 }
+struct Label {
+    var title = "x"
+}
 SWIFT
 printf 'func displayRepresentation() {}\n' >"$p/ios/App/Plain.swift"
 out=$("$p/.practices/bin/check-unused" 2>&1)
 st=$?
-[ $st = 1 ] && case $out in *'[unused] 1 finding'*'Plain.swift:1 displayRepresentation: nothing uses it'*) true ;; *) false ;; esac && ok ||
-    bad "check-unused passes what iOS calls in App Intents conformers, and finds the same name outside one (exit $st)" "$out"
+[ $st = 1 ] && case $out in *'[unused] 3 findings'*'Plain.swift:1 displayRepresentation: nothing uses it'*'Shortcuts.swift:16 Label: nothing uses it'*'Shortcuts.swift:17 title: nothing uses it'*) true ;; *) false ;; esac && ok ||
+    bad "check-unused passes what iOS calls in App Intents conformers, and finds the same names outside their bodies (exit $st)" "$out"
 rm "$p/ios/App/Shortcuts.swift" "$p/ios/App/Plain.swift"
 printf 'class Old {\n    fun gone(): Span = first\n    // gone(), lastCall() in a comment call nothing\n    fun onlyTested(): Span = first\n}\nval first = Old()\n' >"$p/core/src/commonMain/Old.kt"
 printf 'class OldTest { fun old() = Old().onlyTested() }\n' >"$p/core/src/commonTest/OldTest.kt"

@@ -317,9 +317,10 @@ the rest). It leaves out what something else calls: overrides,
 operators, annotated Kotlin, `@main` and `@objc`, Swift's own protocols
 and delegates, App Intents' conformers in a Swift file (an `AppIntent`,
 `AppShortcutsProvider`, `AppEntity`, `SetFocusFilterIntent` and the
-like) and the requirements iOS calls on them (`appShortcuts`,
-`displayRepresentation`, `typeDisplayRepresentation`, `perform`,
-`makeConfiguration`), a Rust item with an attribute such as `#[no_mangle]` or
+like) and the requirements iOS calls on them, inside the conformer's
+own body (`appShortcuts`, `displayRepresentation`,
+`typeDisplayRepresentation`, `perform`, `makeConfiguration`; an
+extension that doesn't restate the conformance isn't read as one), a Rust item with an attribute such as `#[no_mangle]` or
 `#[uniffi::export]`, a route export a web framework calls by its name
 (`generateMetadata`, `GET`, `loader`), default exports, `.d.ts` and
 `*.config.*` files. It runs

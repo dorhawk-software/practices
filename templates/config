@@ -127,13 +127,13 @@
 # the app's own names for a selection state, added to selected…,
 # selection…, highlighted…, …Selection and …Selected (a regex alternation):
 #MOTION_FILES=':(glob)App/**/*.swift'
-# check-views' ratchet: today's findings per file and rule, held while no
-# count rises (check-views --write-baseline; --held lists them).
-#VIEWS_BASELINE='.practices/views-baseline'
 #MOTION_SELECTION='picked\w*|chosen\w*'
 # The app's own names for a state a view swaps screens on, added to page,
 # screen, route, step, destination and names ending in one (a regex):
 #MOTION_PLACES='panel|sheetMode'
+# check-views' ratchet: today's findings per file and rule, held while no
+# count rises (check-views --write-baseline; --held lists them).
+#VIEWS_BASELINE='.practices/views-baseline'
 
 # check-english: code is in English, even when the product isn't. The word
 # list of the product's language (one lowercase word per line; a starter:
