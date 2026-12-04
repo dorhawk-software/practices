@@ -88,7 +88,7 @@ unset CI PRACTICES_PRIVATE_TERMS PRACTICES_BASE_REF GITHUB_ACTIONS PRACTICES_HOO
 
 passed=0 failed=0
 started=$(date +%s)
-limit=${TESTS_SECTION_LIMIT:-240} # check-ui, the slowest: 36 s on a laptop, about 3x that on CI's Mac
+limit=${TESTS_SECTION_LIMIT:-240} # check-ui's boards, split in two: 28 s each on a laptop (4 Dec 2026), about 3x that on CI's Mac
 section() { # NAME: a section starts (inserted at each "# --- " heading, see the top)
     local now
     now=$(date +%s)
@@ -971,7 +971,10 @@ fi
 p=$(project)
 mkdir -p "$p/design"
 expect 0 "check-ui with no boards passes, saying so" "$p/.practices/bin/check-ui"
-for f in "$here"/tests/ui/*.html; do
+# Each board starts Chrome: 98 boards took about 100 s on a laptop and ran
+# over the 240 s limit on CI's Mac (4 Dec 2026), so they run in two sections.
+ui_board() { # FILE: check-ui passes a clean board, and catches a planted fault by its rule
+    local f=$1 name out status rule
     name=$(basename "$f" .html)
     cp "$f" "$p/design/$name.html"
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
@@ -988,7 +991,12 @@ for f in "$here"/tests/ui/*.html; do
             bad "check-ui catches tests/ui/$name.html as [$rule] (exit $status)" "$out" ;;
     esac
     rm "$p/design/$name.html"
-done
+}
+for f in "$here"/tests/ui/[a-l]*.html; do ui_board "$f"; done
+# --- check-ui, the boards from m to z: each catches its planted fault, or passes clean
+for f in "$here"/tests/ui/[m-z]*.html; do ui_board "$f"; done
+[ "$(find "$here/tests/ui" -name '*.html' ! -name '[a-z]*' | wc -l)" -eq 0 ] && ok ||
+    bad "every board in tests/ui starts with a-z, so one of the two sections runs it" "$(find "$here/tests/ui" -name '*.html' ! -name '[a-z]*')"
 # The designer's card (28 px over 14 px of padding), a tile 8 px around a 4 px picture with 20 px corners,
 # and a chip padded 4 by 6 under a 10 px corner: each named, with what to use.
 cp "$here/tests/ui/concentric.html" "$p/design/"
