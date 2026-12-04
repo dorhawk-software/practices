@@ -226,6 +226,28 @@ jobs:
 | --- | --- |
 | `private-terms` | the patterns `check-private` searches for in CI; without it the check says it skipped |
 
+### `practices-ci.yml`
+
+The gate for a project in any language but Rust (a TypeScript app, a
+website, an iPhone app): the pushed commits' messages, the lint gate and
+the coverage floors (`.practices/bin/ci`), on one Linux runner. With a
+`package.json`, Node comes from `.nvmrc` or `.node-version` (else the
+current LTS) and `npm ci` runs first. An iPhone app's build and tests stay
+in its own macOS job or on the Mac: a Mac minute costs ten Linux ones.
+
+```yaml
+jobs:
+  practices:
+    uses: dorhawk-software/practices/.github/workflows/practices-ci.yml@v1
+    secrets:
+      private-terms: ${{ secrets.PRIVATE_TERMS }}
+```
+
+| Input | Default | What it does |
+| --- | --- | --- |
+| `runs-on` | `'"ubuntu-24.04"'` | the runner, as a JSON string |
+| `timeout-minutes` | `20` | the job's limit |
+
 ### `rust-advisories.yml`
 
 `cargo deny check advisories`, on a schedule the project sets (daily is

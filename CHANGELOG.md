@@ -7,6 +7,13 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **CI for any language**, not only Rust. `practices-ci.yml` runs the
+  kit's gate on one Linux runner for a TypeScript app, a website or an
+  iPhone app: the pushed commits' messages, the lint gate and the
+  coverage floors held against the base, so `git commit --no-verify`
+  no longer skips them. With a `package.json`, Node and `npm ci` come
+  first.
+
 - **Coverage floors for JavaScript, TypeScript and Swift**, not only
   Rust. `.practices/coverage-floors` takes any folder; `check-coverage`
   measures it with the tool its files call for: the project's Jest or

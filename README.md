@@ -211,6 +211,7 @@ own extra checks in `.practices/lint.d/`.
 | `check-unsafe` | `unsafe` only where the project allows it |
 | `check-gpui-clip` | in a GPUI app, no element that both rounds its corners and clips its children (GPUI clips square); `// practices-allow clip: <reason>` for a clip kept on purpose |
 | `gpui-clip-audit.py` | check-gpui-clip's reading half (python3, no packages): Rust read as builder chains, comments and strings skipped |
+| `ci` | CI's gate outside Rust (practices-ci.yml): the pushed commits' messages, the lint gate, the coverage floors against the base |
 | `check-coverage` | tests, measured, against per-folder per-OS floors (Rust, JS/TS through Jest or Vitest, Swift through an .xcresult); never lowered |
 | `check-commit-msg` | no session IDs or session links in commit messages; a commit that changes a design board names its before/after page; a commit that changes a check says how it was proven (`check-proven`) |
 | `check-proven` | a commit that adds or changes one of the project's checks (`CHECK_FILES`) has a `Proven:` line: the check broken once, its case seen failing |
@@ -252,6 +253,10 @@ jobs:
     with: { gpui: true }
     secrets: { private-terms: "${{ secrets.PRIVATE_TERMS }}" }
 ```
+
+Any other language (TypeScript, a website, an iPhone app):
+`practices-ci.yml@v1`, the commit messages, the lint gate and the coverage
+floors on one Linux runner.
 
 For Claude Code, the plugin brings skills to adopt the kit, fix what the
 gate finds, and fold in another project:

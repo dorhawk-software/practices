@@ -239,6 +239,47 @@ out=$(cov)
 expect 0 "--needs swift says a Swift floor needs a test result" sh -c "cd '$p' && .practices/bin/check-coverage --needs swift"
 expect 1 "--needs js says no floor needs JavaScript's tests" sh -c "cd '$p' && .practices/bin/check-coverage --needs js"
 
+# --- ci: the gate practices-ci.yml runs, for a project in any language but Rust
+p=$(project)
+rm -rf "$p/crates"
+mkdir -p "$p/.practices/lint.d"
+echo 'export const a = 1;' >"$p/app.ts"
+git -C "$p" add -A
+git -C "$p" commit -qm "Start" --no-verify
+git -C "$p" update-ref refs/remotes/origin/main HEAD
+first=$(git -C "$p" rev-parse HEAD)
+echo 'export const b = 2;' >"$p/b.ts"
+git -C "$p" add -A
+printf 'Add b\n\nClaude-Session: https://claude.ai/code/session_0123456789abcdef0123\n' | git -C "$p" commit -q --no-verify -F -
+ci() { (cd "$p" && CI=1 PRACTICES_EVENT=push PRACTICES_BEFORE=$first "$p/.practices/bin/ci" 2>&1); }
+out=$(ci)
+[ $? = 1 ] && grep -q 'Commit .* (Add b):' <<<"$out" && grep -q 'no session IDs' <<<"$out" && ok ||
+    bad "ci fails on a pushed commit whose message carries a session link, naming the commit" "$out"
+git -C "$p" commit -q --amend --no-verify -m "Add b"
+expect 0 "ci passes a push whose commits, lint and floors are clean" ci
+out=$(cd "$p" && CI=1 PRACTICES_EVENT=push PRACTICES_BEFORE=0000000000000000000000000000000000000000 PRACTICES_DEFAULT=main "$p/.practices/bin/ci" 2>&1) && ok ||
+    bad "ci reads a new branch's commits from the default branch on" "$out"
+out=$(cd "$p" && CI=1 PRACTICES_EVENT=pull_request PRACTICES_PR_BASE=gone "$p/.practices/bin/ci" 2>&1)
+[ $? = 2 ] && grep -q "the base origin/gone isn't in this checkout. Fix: check out with fetch-depth: 0" <<<"$out" && ok ||
+    bad "ci fails, never passes, when the base isn't in the checkout" "$out"
+printf '#!/bin/sh\necho "acme rule broken"; exit 1\n' >"$p/.practices/lint.d/acme"
+chmod +x "$p/.practices/lint.d/acme"
+out=$(ci)
+[ $? = 1 ] && grep -q 'acme rule broken' <<<"$out" && ok || bad "ci runs the lint gate, the project's own checks too" "$out"
+rm "$p/.practices/lint.d/acme"
+printf 'src - 50\n' >"$p/.practices/coverage-floors"
+git -C "$p" add -A
+git -C "$p" commit -qm "Floors" --no-verify
+second=$(git -C "$p" rev-parse HEAD)
+printf 'src - -\n' >"$p/.practices/coverage-floors"
+git -C "$p" add -A
+git -C "$p" commit -qm "Drop the floor" --no-verify
+out=$(cd "$p" && CI=1 PRACTICES_EVENT=push PRACTICES_BEFORE=$second "$p/.practices/bin/ci" 2>&1)
+[ $? = 1 ] && grep -q "floors lowered (macos), against $second" <<<"$out" && ok || bad "ci refuses a coverage floor lowered against the push's base" "$out"
+echo '[package]' >"$p/Cargo.toml"
+out=$(ci)
+[ $? = 2 ] && grep -q 'Fix: call rust-ci.yml' <<<"$out" && ok || bad "ci sends a Rust project to rust-ci.yml" "$out"
+
 # --- check-unsafe
 p=$(project)
 echo 'fn a() {} // unsafe in a comment' >"$p/crates/app/src/lib.rs"

@@ -1,0 +1,78 @@
+# Reusable: the practices' gate in CI for a project in any language but
+# Rust (Rust: rust-ci.yml). The pushed commits' messages, the lint gate,
+# and the coverage floors (.practices/bin/ci), where `git commit
+# --no-verify` can't skip them. A package.json gets Node (from .nvmrc or
+# .node-version, else the current LTS) and `npm ci` first.
+#
+#   jobs:
+#     practices:
+#       uses: dorhawk-software/practices/.github/workflows/practices-ci.yml@v1
+#       secrets: { private-terms: "${{ secrets.PRIVATE_TERMS }}" }
+#
+# One Linux job: the gate reads files, and a Mac minute costs ten Linux
+# ones (common/ci-caching.md, "Private repos: CI minutes are a budget").
+# An iPhone app's build and tests stay in its own macOS job or on the Mac.
+# No npm cache yet: written down in ROADMAP.
+name: Practices CI
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: The runner, as JSON (a label, or a list for a self-hosted runner).
+        type: string
+        default: '"ubuntu-24.04"'
+      timeout-minutes:
+        description: The job's limit (a job's default is 6 hours).
+        type: number
+        default: 20
+    secrets:
+      private-terms:
+        description: The project's private terms, one pattern per line.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - if: hashFiles('package.json') != ''
+        name: Node version
+        id: node
+        shell: bash
+        run: |
+          for f in .nvmrc .node-version; do
+            if [ -f "$f" ]; then echo "file=$f" >>"$GITHUB_OUTPUT"; exit 0; fi
+          done
+          echo "version=lts/*" >>"$GITHUB_OUTPUT"
+      - if: hashFiles('package.json') != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ${{ steps.node.outputs.file }}
+          node-version: ${{ steps.node.outputs.version }}
+      - if: hashFiles('package.json') != ''
+        name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Commit messages, lint gate, coverage floors
+        shell: bash
+        env:
+          PRACTICES_PRIVATE_TERMS: ${{ secrets.private-terms }}
+          PRACTICES_EVENT: ${{ github.event_name }}
+          PRACTICES_BEFORE: ${{ github.event.before }}
+          PRACTICES_PR_BASE: ${{ github.base_ref }}
+          PRACTICES_DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ ! -x .practices/bin/ci ]; then
+            echo "::error::No .practices/bin/ci: install the kit (practices' bin/install), version 1.30 or later."
+            exit 1
+          fi
+          if [ -z "$PRACTICES_PRIVATE_TERMS" ] && ! grep -qs '^PRIVATE_TERMS=none' .practices/config; then
+            echo "::warning::No private terms in this run (a fork, Dependabot, or the secret isn't set): names were not checked."
+          fi
+          .practices/bin/ci

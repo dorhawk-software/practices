@@ -482,9 +482,15 @@ rows are this list's source; the most valuable first.
     (Unreleased).
   - [ ] Coverage, the rest: Kotlin (Kover), and a kit CI step that runs
     an iPhone app's tests with coverage and passes the .xcresult.
-  - [ ] One reusable CI workflow that runs `.practices/bin/lint` in any
-    project, beside the per-stack build jobs; today only `rust-ci.yml`
-    exists, so a TypeScript or iPhone project's gate runs only in hooks.
+  - [x] One reusable CI workflow for any language but Rust:
+    `practices-ci.yml` runs `.practices/bin/ci` (the pushed commits'
+    messages, the lint gate, the coverage floors) on one Linux runner
+    (Unreleased).
+  - [ ] CI, the rest: rust-ci.yml re-checks pushed commit messages too
+    (it needs a kit with `.practices/bin/ci`, so it waits a release:
+    the `@v1` workflow moves before a project's weekly kit update lands);
+    an npm cache saved by main only, once a project's `npm ci` time is
+    measured.
   - [ ] disk-guard guards every build folder it knows (Xcode's
     DerivedData, Gradle, `node_modules`, `.next`), not only Cargo's.
   - [ ] A selection switches at once, on the boards: `check-ui` flips
