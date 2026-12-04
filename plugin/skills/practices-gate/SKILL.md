@@ -55,4 +55,4 @@ machine.
 
 The practices behind each rule, with the incident that taught it:
 https://github.com/dorhawk-software/practices (rust/lints.md,
-rust/coverage.md, common/agent-working-rules.md).
+rust/coverage.md, common/simple-code.md, common/agent-working-rules.md).

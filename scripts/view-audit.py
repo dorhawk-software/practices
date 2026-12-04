@@ -36,7 +36,7 @@ rules. Each finding names its rule.
   Label made from a Screen Time token (Label(token), Label(app.token)),
   not .iconOnly, in a struct that never fixes its height. The system's
   label takes all the height it's offered, and its row with it.
-- tap (mobile/lifecycle.md, "A tap outside a field ends typing"): a
+- tap (ui/behaviour.md, "A tap outside a field ends typing"): a
   TextField, SecureField or TextEditor in a project where nothing ends
   editing on a tap (a UITapGestureRecognizer beside endEditing or
   resignFirstResponder), in a file whose own .onTapGesture doesn't set
@@ -642,7 +642,7 @@ RULES = {
     "stretch": ("A row is as tall as what it holds", "ui/visual-craft.md",
                 "fix the name's height once, where it's drawn: Group { the label, and the demo's stand-in as Text(name).frame(maxHeight: .infinity) }.fixedSize(horizontal: false, vertical: true).",
                 "a sheet's two 58 pt rows were 154 pt tall each on a phone (30 Nov 2026); the demo's text doesn't stretch, so no picture showed it."),
-    "tap": ("A tap outside a field ends typing", "mobile/lifecycle.md",
+    "tap": ("A tap outside a field ends typing", "ui/behaviour.md",
             "end editing once for the whole app: a UITapGestureRecognizer on the window, cancelsTouchesInView = false, recognized beside the others, that calls endEditing(true) unless the touch is in a text field.",
             "an app's name field kept its ring, cursor and keyboard whatever was tapped beside it (1 Dec 2026); the keyboard covered half the step."),
     "ring": ("No background leaks at a ring's edge", "ui/visual-craft.md",

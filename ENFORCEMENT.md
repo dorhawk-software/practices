@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 19 gate, 120 partial, 132 todo, 55 review
+Today: 18 gate, 119 partial, 128 todo, 54 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -49,7 +49,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Written for users, in the product's voice | review | - | Product voice and whether a user would understand the line need a reader (the bold-headline format is covered by the Fixed kinds parser todo). |
 | Fixed kinds | todo | - | No kit script parses CHANGELOG.md: a lint step should refuse any ### heading outside New/Better/Changed/Fixed/Underneath (in that order) and any bullet not shaped `- **headline** body`, run by lint (claude-hook, pre-commit, CI). |
 | Same commit, dependency updates too | todo | - | The doc itself says neither check exists: CI/pre-commit should fail a diff touching Cargo.lock/package-lock.json/Podfile.lock/gradle lockfiles that doesn't touch CHANGELOG's Unreleased section, and fail when a released section differs from its text at that release's tag. |
-| The changelog is the release notes and What's new | todo | - | No kit release workflow: it should build the GitHub release body from the version's section and fail if they differ; the include_str! parse test is the project's own. |
+| The changelog is the release notes and What's new | todo | - | No kit release workflow or script: it should build the GitHub release body from the version's section and fail if they differ, and count each language's store notes (Play 500, Apple 4,000) after folding, stopping before the tag; the include_str! parse test is the project's own. |
 
 ### [common/ci-caching.md](common/ci-caching.md)
 
@@ -60,6 +60,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Caches are saved by main only | partial | actions/rust-setup saves its cache only on the default branch (save-cache: main) | Hand-written actions/cache or actions/cache/save steps are not checked: a workflow lint should require an if: on the default branch for every cache save. |
 | Spend the 10 GB on purpose | partial | actions/rust-setup sets CARGO_PROFILE_DEV_DEBUG=line-tables-only | Total cache size is not measured: the prune-caches job could sum `gh cache list` sizes and fail above a headroom threshold (e.g. 8 GB). |
 | The toolchain version is in the cache key | partial | actions/rust-setup uses Swatinem/rust-cache, whose key includes the rustc version | Hand-written cache keys are unchecked: a workflow lint should require a toolchain-version expression in every actions/cache key. |
+| Toolchains come from the project's own files | todo | - | A workflow lint should refuse a literal rust-toolchain, go-version/node-version/java-version/NDK versions when go.mod/.nvmrc/engines/build.gradle name them, and any @latest tool install. |
 | Prune the caches a newer one replaced | partial | rust-ci.yml's caches job runs actions/prune-caches after check on the default branch | In a project's own workflows nothing verifies the prune job's needs: lists every job that saves a cache. |
 | Sweep target directories you cache by hand | todo | - | sweep-target ships but nothing requires it: a workflow lint should require a sweep-target step before any actions/cache save of a target/ path. |
 | One build per job | partial | rust-ci.yml builds and tests in one job; check-coverage runs extra scripts in the same build | No check on a project's workflows or logs: refuse `cargo test -p`/`cargo build -p` in workflows, or count "Compiling <workspace crate>" once per job log. |
@@ -68,6 +69,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Artifacts are named per attempt | todo | - | A workflow lint should require ${{ github.run_attempt }} in every upload-artifact name that a download-artifact in another job reads. |
 | Secrets reach only the steps that need them | todo | - | A workflow lint should refuse secrets. in workflow/job-level env and in step env of steps that run cargo/npm/gradle; note actions/rust-lint itself puts the private-terms secret in the env of the step that runs cargo clippy (build scripts can read it). |
 | Pin third-party actions by commit | todo | - | No test enforces it in this repo (actionlint doesn't): tests/check should fail on any uses: whose ref isn't a 40-hex SHA except ./ and dorhawk-software/practices; the doc's own grep would match the practices@v1 lines. |
+| A build made as a check publishes nothing | todo | - | Check scripts should export SENTRY_DISABLE_AUTO_UPLOAD=true (lint.d grep) and fail when their build log contains upload lines. |
 
 ### [common/claude-md.md](common/claude-md.md)
 
@@ -104,6 +106,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | An allow-list scrubber, seeded with what the device knows | todo | - | A project test feeding each seeded identifier through the scrubber; nothing in the kit. |
 | Three tiers, three rules | todo | - | Partly mechanical: eslint no-console as an error and a guard that the debug-tier folder imports no network API; nothing in the kit checks either. |
 | Expected refusals aren't reported | todo | - | A project test per refusal code plus one other code still reported; nothing in the kit. |
+| A crash report from the field becomes a test | review | - | Linking a crash-report issue to its test needs judgement. |
 
 ### [common/english-code.md](common/english-code.md)
 
@@ -128,6 +131,9 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Take what you use | partial | check-simple: a parameter whose every use reads the same one member (a Java getter, a property elsewhere), in Java, Kotlin, Swift, JS/TS, Rust, Go and Python; the language's own values and overrides left out | Two members read from a big object pass; a protocol requirement Swift doesn't mark as override needs the marker. The reviewer judges the rest. |
 | Return early | partial | check-simple: a body whose last statement is an `if` holding most of it (5 lines or more), or that ends in `if … else return/throw` | An early-return shape in the middle of a body (a loop's wrapped body, `if … else continue`) isn't read yet. |
 | Functions stay under the ceilings | gate | check-simple, in lint, claude-hook after each edit and before the turn ends, and pre-commit: complexity (SIMPLE_CCN, 10), nesting (SIMPLE_NESTING, 3), lines of code (SIMPLE_LINES, 60), parameters (SIMPLE_PARAMS, 4) per function, in main code and tests; a ratchet (SIMPLE_BASELINE) | - |
+| Files stay under the size limit | partial | check-size over every code language (Rust, Swift, Kotlin, Java, Go, Python, Dart, JS/TS; minified, vendored and generated code left out; a size-allowlist that only shrinks) in lint (claude-hook after any stack's build or tests, pre-commit when code in these languages is committed, CI rust-lint and practices-ci.yml) | The line at the top of each module saying what it is (Rust's `//!`) is unchecked. |
+| Magic numbers have names | todo | - | The kit ships no literal linter (Crake's lint-literals is project-local in lint.d); ship it as a lint step that fails on numeric literals other than 0/1/2 outside const/static/enum/tests without `// literal:`, Rust first; other languages have nothing. |
+| Errors are written for people | review | - | Whether a message reads as a finished sentence a person understands, whether a string is user-facing, and whether each flow offers a retry or a way back, need reading the flow. |
 | What nobody calls is deleted | partial | check-unused, in lint, claude-hook before the turn ends, and pre-commit: each function, property and type that Kotlin and Swift declare, each Rust pub item and each TypeScript or JavaScript export, that no main code names, all read together (an inline #[cfg(test)] module is tests); a ratchet (UNUSED_BASELINE) | It reads names: two declarations of one name hide each other, and so does a function that calls only itself. Enum entries, one-line constructor parameters, a struct's pub fields and Java aren't read; App Intents' members the system calls (appShortcuts, displayRepresentation) aren't known yet. |
 | Simple, not spaghetti | review | - | Whether a unit has one job, and whether a split decoupled it, takes a reader. |
 
@@ -159,7 +165,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A rule a machine can check runs where the agent can't skip it | partial | check-hooks (pre-commit) fails when .claude/settings.json stops running claude-hook after edits or on Stop; tests/enforcement fails when a rule here goes unclassified | The todo rows in this file: each is a check still to build. |
 | A check is benchmarked before it ships | partial | check-cost, in pre-commit, lint and this repository's tests/check: a check in CHECK_FILES changed without its benchmark (bench writes it), a ceiling passed, a model call that can't be metered | Whether the project measured is a fair one, and how often a machine runs the check, are review. Without CHECK_FILES only the model calls are read. |
 | A new check is broken once, then trusted | partial | check-proven, run by check-commit-msg (the commit-msg hook): a commit that adds or changes a file in CHECK_FILES carries a Proven: line of three words or more; this repository's own commit-msg hook sets CHECK_FILES to the kit's scripts and hooks | Whether the break was really tried and failed on the check's own case is review. CI's pushed-commit check doesn't know a commit's files, so a commit made with --no-verify isn't asked. A lint for a stored mutation suite (a mutants list, a SHARD) was left out: once the kit's list was gone it would match only unrelated words. |
-| A rule is an error, or it's off with a reason | partial | check-warnings in lint (claude-hook, pre-commit, CI): Cargo's workspace denies warnings and every crate takes its lints; ESLint scripts pass --max-warnings 0 and the gate runs one; every Xcode target and Package.swift builds Swift with warnings as errors; Gradle sets allWarningsAsErrors; a stack left out needs WARNINGS_OFF with its reason | An ESLint config's "warn" levels aren't read (--max-warnings 0 makes them fail instead); reasons on #[allow]/eslint-disable aren't checked; Android lint's warningsAsErrors isn't read. |
+| A rule is an error, or it's off with a reason | partial | check-warnings in lint (claude-hook, pre-commit, CI): Cargo's workspace denies warnings and every crate takes its lints; ESLint scripts pass --max-warnings 0 and the gate runs one; every Xcode target and Package.swift builds Swift with warnings as errors; Gradle sets allWarningsAsErrors; a stack left out needs WARNINGS_OFF with its reason | An ESLint config's "warn" levels aren't read (--max-warnings 0 makes them fail instead); the count and reason beside a rule turned off, and the reasons on #[allow]/eslint-disable, aren't checked (ship @eslint-community/eslint-comments/require-description); Android lint's warningsAsErrors isn't read. |
 | The gate visits every file | partial | check-ui and check-page read git-ignored boards and pages too; check-size and check-private walk git ls-files; clippy --all-targets and cargo fmt --all | No check that tsc/eslint's file list matches git ls-files for JS/TS; .rs files outside any module tree aren't seen by fmt/clippy; shell scripts in projects aren't linted at all. |
 | A page is measured with its style | gate | check-ui (pre-commit, claude-hook, lint) and check-page (lint), the rule `missing`: a stylesheet, script or font that didn't load fails the page, and nothing else is reported on it | - |
 | An exemption is a line, never a file | partial | check-types: boundary kinds, stale lines and markers, counts in its last line, no growing baseline; tests/run plants each kind behind the boundary; check-simple, check-english and check-site say how many files an exclude left out, and where | check-simple, check-english and check-site leave whole paths out and count them; check-size (SIZE_EXCLUDE) and the other checks' file lists don't count theirs. |
@@ -215,6 +221,8 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | One command from Unreleased to the tag | todo | - | No shared release.sh: clean tree equal to origin/main, non-empty Unreleased, kinds only, version set everywhere, resumable; all deterministic. |
 | The workflow re-checks, then publishes in safe order | todo | - | No shared release workflow: notes job checks a dated section, version files equal the tag and CI passed; a workflow lint for concurrency release with cancel-in-progress: false. |
 | A rehearsal that publishes nothing | todo | - | A workflow lint should require every publishing step in release.yml (gh release create, store uploads) to be gated on github.event_name == 'push'. |
+| Build numbers come from the CI run | todo | - | A workflow lint should require build numbers from github.run_number (Android run_number*100+run_attempt) and a comment next to the workflow's name. |
+| Check the artefact before the store or registry sees it | partial | check-ios-artefact: an .ipa or .xcarchive's device families and each binary's entitlements (claude-hook after the agent archives) | Bitcode (otool -l \| grep __LLVM), per-architecture native symbols, Android .aab files, a Windows .exe that names VCRUNTIME140, and a release workflow that runs it before upload. |
 | Slow external steps get honest timeouts | review | - | The limit's multiple and whether the failure message tells slow from refused need judgement (timeout presence is covered by the CI time-limits check). |
 | Dependencies: the platform's packages, or bundle and own the updates | review | - | Whether bundled software is provided by the platform's package manager is a packaging judgement. |
 
@@ -231,7 +239,13 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | No retries for flaky tests | todo | - | A lint.d grep should refuse retry options in workflows and test config (nextest retries, --retries, jest retryTimes, retry actions, rerun-failed). |
 | A stuck renderer is asked once more; a failed comparison never is | review | - | Telling a renderer that gave no answer from a comparison that failed needs reading the gate's code; the forced-hang proof is read in the commit. |
 | Real-machine bugs become tests | review | - | Linking a person's bug report to its test needs judgement. |
+| A feature is done once it is walked in the real app | review | - | A walk in the real app is done by a person. |
 | Fakes refuse what they weren't told | review | - | Whether a fake is permissive is shown by mutating a project's tests; the kit can't detect fakes generically. |
+| No real network in tests | todo | - | For Jest, the kit could ship a Jest setup file (or check that a setupFiles entry from `jest --showConfig` assigns a throwing global.fetch) and a canary test calling fetch that must fail. |
+| Platform code behind an interface, with a test double | todo | - | Rust: a lint step could fail on `#[cfg(target_os` / `cfg!(target_os` outside `**/sys/**` with a shrink-only allowlist, and on OS-only crates outside [target.'cfg(...)'.dependencies]; rust-ci has no `cargo check --target x86_64-pc-windows-gnu` input. TypeScript: ESLint no-restricted-imports / import/no-restricted-paths forbidding services/ from importing screens/ and app/; not shipped. Stub quality stays review. |
+| A timeout is not a fix for slowness | todo | - | Fail when `jest --showConfig` testTimeout exceeds 5000 or setup calls jest.setTimeout, and when pre-commit's NPM_TEST output contains "failed to exit gracefully" / open-handle warnings. |
+| UI tests pin the app's language | partial | check-ui-tests (lint, claude-hook, pre-commit): each Swift file that launches XCUIApplication() names a UITEST_LANGUAGE argument | Espresso, Detox, Maestro and Playwright tests aren't read. |
+| The service's test environment, never production | partial | check-private refuses test-account IDs, but only if the project lists them in dev/private-terms | Nothing requires the IDs to be listed or that test passwords come from env; the test-account banner and per-account environment are project tests. |
 | A guard test per incident, proven able to fail | review | - | Which incidents need a guard is judgement; the self-test is the project's own. |
 | Golden fixtures written by the old code | todo | - | A project check that each schema version in code has a fixture with a recorded source commit that exists in history. |
 | Two implementations, one known answer | todo | - | A project test that the fallback opens every device-captured vector byte for byte; nothing in the kit. |
@@ -252,11 +266,29 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | --- | --- | --- | --- |
 | What belongs here | partial | tests/readme (kit's own gate, links each ui page from README.md) | Still unchecked: a doc lint that every '## ' rule has What/Why/Apply/Check paragraphs and its Why links or dates an incident. |
 
+### [ui/behaviour.md](ui/behaviour.md)
+
+| Rule | Status | Enforced by | Still to check |
+| --- | --- | --- | --- |
+| No layout jumps | review | - | Seeing that nothing moves while a screen loads needs a person watching it. |
+| Text takes its container's width | review | - | Only a walk on the platform that measures text short (Android, for React Native) proves it; a clipped last word needs a person reading the screen. |
+| A control fades as one piece | todo | - | A lint could flag opacity on a React Native container with children lacking needsOffscreenAlphaCompositing; the colour match on each platform stays review. |
+| The largest text size and reduced motion | partial | check-ui-tests: an iOS project's UI test run sets a large text size on an iPhone SE simulator (lint, claude-hook, pre-commit) | Still mechanical and unchecked: render tests at the largest font scale, a lint for fixed height on text containers and for animations not reading useReducedMotion or prefers-reduced-motion, and a 44 pt touch-target check; Android, the web and GPUI aren't read; the walk stays human. |
+| Every screen fits the smallest window at the largest text size | partial | check-ui-tests (lint, claude-hook, pre-commit): an iOS test run names an iPhone SE simulator and sets a large text size | That the run happens (no kit iOS CI), that every screen is reached with its main button asserted on screen, dark mode, and the smallest window on Android, the web and the desktop, aren't checked. |
+| An accessibility audit runs on every screen, the first-run ones too | partial | check-ui-tests: some XCUITest calls performAccessibilityAudit, and each file that does keeps a picture (XCTAttachment(screenshot:)) | Whether the pictures were looked at is review; spacing (text against its container's edges) isn't measured by any check; Espresso, Detox, Playwright and GPUI's window tests aren't read (ROADMAP.md). |
+| Every screen state is audited before it's built | partial | check-ui-tests (lint, claude-hook, pre-commit): every UITEST_STATES switch in the app's Swift is passed by an audited test, allowed with a reason, or listed in the UITEST_STATES_BASELINE ratchet | States chosen by a value or an environment variable need the app's own UITEST_STATES; Kotlin, GPUI's switches and the web aren't read. |
+| Every shipped language is audited for cut-off text | partial | check-cutoff (the project's script, after each language's UI tests): each picture the run kept, read by macOS's text recognition, has no line ending in "…" or "..." that the app's own strings in that language don't end in, `--allow` lines with a reason for text iOS cuts itself; check-ui-tests (lint, claude-hook, pre-commit): when a String Catalog has languages beyond its source, an audited test reads its language from the environment (UITEST_LANGUAGE_ENV) and a script runs check-cutoff | That the script runs every shipped language is review; text clipped without an ellipsis (cut by a frame, a line hidden below its box) isn't seen; .strings files, Android and the web aren't read; check-cutoff needs macOS, so a Linux CI can't run it. |
+| A live switch draws what a fresh start draws | partial | check-shots: two shots of each screen, fresh and live, compared pixel for pixel outside the status bar | Shooting the screens needs the project's own walk (adb, simctl); nothing runs it on its own. |
+| A tap outside a field ends typing | partial | check-views tap: in Swift (MOTION_FILES), a TextField, SecureField or TextEditor in a project with no UITapGestureRecognizer beside endEditing or resignFirstResponder, in a file whose .onTapGesture doesn't clear its @FocusState; practices-allow tap (lint, claude-hook, Stop, pre-commit) | That the tap really reaches it: a UI test. UIKit's UITextField, Kotlin, Compose, React Native and the web: review. |
+| A cold-start tap is queued, not lost | todo | - | A device e2e flow (kill the app, open a notification/link, assert the screen) run before releases; nothing in the kit. |
+| The first screen never waits on the network | partial | check-ui-tests: some Swift UI test file matches UITEST_OFFLINE (default: a launch argument ending in Offline) (lint, claude-hook, Stop, pre-commit) | That the app honours it (every request of its own fails at once), that the test asserts the first screen's content, request timeouts, and Espresso, Detox and Maestro tests: review. |
+
 ### [ui/consent.md](ui/consent.md)
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | Two equal answers, no guilt | todo | - | On boards marking the consent pair (data-consent), assert both buttons have equal bounding boxes (within 1 px) and equal text contrast, neither has checked/aria-pressed/aria-selected/selected style on load, the 'no' label matches no guilt pattern list, and a sibling text names what is sent and where to change it (contrast-4.5 only gives the floor, not the equality). |
+| Explain before the permission prompt, and ask once | partial | check-permission-words: the button before the prompt says Continue, never "Turn on" or "Allow" (lint, claude-hook, pre-commit) | Whether the explanation is clear and asked at the right moment needs a person; "no prompt at launch" is mechanical and unchecked. |
 
 ### [ui/design-before-build.md](ui/design-before-build.md)
 
@@ -400,12 +432,8 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | --- | --- | --- | --- |
 | One workspace, set once | todo | - | Nothing checks Cargo.toml: a lint step (cargo metadata/toml parse) should fail unless resolver=3, edition 2024, publish=false via [workspace.package] inherited by every member, and every member dependency is `.workspace = true` or a path (no version strings); run in lint (claude-hook, pre-commit, CI); the per-dependency why-comment stays review. |
 | Unsafe code in one crate | partial | check-unsafe in lint (claude-hook, pre-commit, CI rust-lint) | Not checked: `#![forbid(unsafe_code)]` in every crate root outside UNSAFE_ALLOWED (grep lib.rs/main.rs) and `// SAFETY:` comments (clippy::undocumented_unsafe_blocks, not in clippy::all, add to Cargo-lints.toml). |
-| OS code behind small modules | todo | - | A lint step could fail on `#[cfg(target_os` / `cfg!(target_os` outside `**/sys/**` with a shrink-only allowlist, and on OS-only crates outside [target.'cfg(...)'.dependencies]; rust-ci has no `cargo check --target x86_64-pc-windows-gnu` input; stub quality stays review. |
-| Errors are sentences | review | - | Whether a message reads as a finished sentence a user understands is a wording judgement. |
 | Logs to stderr | todo | - | A grep in lint could require every `tracing_subscriber::fmt()` init to set `.with_writer(std::io::stderr)` and an `is_terminal` ANSI switch, plus clippy::print_stdout in non-CLI crates; the kit checks none of it. |
 | Config refuses what it doesn't know | todo | - | A lint step could fail on any `#[derive(..Deserialize..)]` struct in config modules without `#[serde(deny_unknown_fields)]` (allowlist for wire types); the prose test is project-written. |
-| Small files and functions | partial | check-size and clippy::too_many_lines in lint (claude-hook, pre-commit, CI) | The `//!` first line per module is unchecked (grep: first non-blank line of each .rs starts with `//!`), and too_many_lines (pedantic) only fires if the project pasted Cargo-lints.toml, which nothing verifies. |
-| Magic numbers have names | todo | - | The kit ships no literal linter (Crake's lint-literals is project-local in lint.d); ship it as a lint step that fails on numeric literals other than 0/1/2 outside const/static/enum/tests without `// literal:`. |
 | Windows: the C runtime linked in | todo | - | Lint could grep .cargo/config.toml for `+crt-static` on both *-pc-windows-msvc targets, and a kit Windows CI job could fail when a built .exe contains `VCRUNTIME140`; the kit has neither. |
 | Measure before claiming numbers | todo | - | check-commit-msg could refuse a message matching faster/speed up/quicker/perf with no number and unit (ms, %, fps, s) in it; soundness of the measurement stays review. |
 
@@ -444,7 +472,6 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Lint for every target OS | todo | - | lint and rust-ci run clippy for the host only; rust-ci needs a clippy-targets input running `cargo clippy --workspace --all-targets --target x86_64-pc-windows-gnu` (rust-setup already takes targets) and a macOS job. |
 | cargo deny: advisories, licences, sources | partial | cargo deny check in lint (claude-hook, pre-commit, CI rust-lint); rust-advisories.yml | Nothing checks the project's workflows call rust-advisories.yml daily (grep .github/workflows); the changelog/hotfix part for a security fix is review. |
 | cargo machete: no unused dependencies | gate | cargo machete in lint (claude-hook, pre-commit, CI rust-lint) | - |
-| Size limits | partial | check-size and clippy too_many_lines in lint (claude-hook, pre-commit, CI) | File sizes are gated; the 200-line function limit depends on the project having pasted `too_many_lines = "deny"` and clippy.toml, which nothing verifies (pass `-D clippy::too_many_lines` in lint or check Cargo.toml). |
 | Unsafe in one place | gate | check-unsafe in lint (claude-hook, pre-commit, CI rust-lint) | - |
 | Project-specific steps | partial | lint runs .practices/lint.d/* (claude-hook, pre-commit, CI) | lint silently skips a lint.d file that isn't executable; it should fail on any non-executable regular file there. |
 | Where the gate runs | partial | install-hooks --check in lint (local); claude-hook; pre-commit; commit-msg; rust-ci | Git hooks are verified, but nothing checks .claude/settings.json registers claude-hook (copied only with --templates) or that the project's CI calls rust-ci.yml; pre-commit is skippable with --no-verify, so CI wiring is the real backstop. |
@@ -457,11 +484,8 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | --- | --- | --- | --- |
 | Braces around every body | todo | - | The kit ships no ESLint config; ship a shared flat config with `curly: ['error', 'all']` that the project's `lint` script (NPM_CHECKS) runs. |
 | Strict types, and every escape counted | partial | tsc --noEmit in lint (claude-hook, pre-commit) | Nothing checks `tsc --showConfig` has strict, noUncheckedIndexedAccess and forceConsistentCasingInFileNames true, or that each any/@ts-expect-error has a reason (@typescript-eslint/no-explicit-any, ban-ts-comment allow-with-description). |
-| Errors are typed codes; the UI picks the words | review | - | Whether a string is user-facing and whether each flow offers a retry needs reading the flow. |
 | No direct console calls in the app | todo | - | ESLint `no-console: error` for src/ with the logger file excepted (or a grep `console\.` in src outside the logger in lint); not shipped. |
 | Heavy modules load lazily, with `require` | todo | - | Lint could grep `import(` in src (or ESLint no-restricted-syntax on ImportExpression) and fail; which modules count as heavy stays review. |
-| Every disabled lint rule has a counted reason | todo | - | Ship @eslint-community/eslint-comments/require-description, run ESLint with --max-warnings 0, and fail when `eslint --print-config` has any rule at severity warn/1. |
-| Platform code behind an interface, with a test double | todo | - | ESLint no-restricted-imports / import/no-restricted-paths forbidding services/ from importing screens/ and app/ (paths in project config); not shipped. |
 | Patched dependencies: why, when to remove, pinned exactly | todo | - | A lint step (jq on package.json) could fail when a patches/<pkg>+<ver>.patch package isn't pinned exactly to <ver>, postinstall lacks `patch-package --error-on-fail`, or docs/engineering has no row for <pkg>. |
 
 ### [typescript/lints.md](typescript/lints.md)
@@ -472,7 +496,6 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | How `.practices/bin/lint` runs it | gate | lint (tsc, NPM_CHECKS) via claude-hook, pre-commit and practices-ci.yml; pre-commit runs NPM_TEST | tsc is skipped silently without tsconfig.json. |
 | The gate visits every file | todo | - | Compare ESLint's linted files (`eslint --format json .` filePaths) with lib.sh js_files and fail on any tracked .ts/.tsx/.js/.mjs/.cjs not linted; run in lint. |
 | No two names that differ only by case | todo | - | Add `git ls-files \| tr A-Z a-z \| sort \| uniq -d` (non-empty fails) to lint for every project, plus forceConsistentCasingInFileNames via tsc --showConfig. |
-| Size limits | gate | check-size over every code language (size_files: Rust, Swift, Kotlin, Java, Go, Python, Dart, JS/TS, with or without a package.json; minified and vendored code left out) in lint (claude-hook after any stack's build or tests, pre-commit when code in any of these languages is committed, practices-ci.yml) | - |
 
 ### [typescript/testing.md](typescript/testing.md)
 
@@ -480,10 +503,8 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | --- | --- | --- | --- |
 | Native modules faked as in-memory stores | review | - | Whether a mock behaves like a tiny real module is a fidelity judgement. |
 | Fakes refuse what they weren't told | review | - | How each fake handles unconfigured calls is design inside project test code, not a pattern a script can recognise. |
-| No real network in tests | todo | - | Kit could ship a Jest setup file (or check that a setupFiles entry from `jest --showConfig` assigns a throwing global.fetch) and a canary test calling fetch that must fail. |
 | Jest sees only the project's tests | todo | - | Lint could fail when `npx jest --listTests` lists any path under .claude/ or build/native folders, or when `jest --showConfig` moduleFileExtensions doesn't end in json. |
 | Dev scripts are tested too | todo | - | Lint could fail when a file under scripts/ has no matching *.test.* file (by basename). |
-| A timeout is not a fix for slowness | todo | - | Fail when `jest --showConfig` testTimeout exceeds 5000 or setup calls jest.setTimeout, and when pre-commit's NPM_TEST output contains "failed to exit gracefully" / open-handle warnings. |
 | Coverage: measure, then set floors | partial | check-coverage runs the test script measured (Jest or Vitest) against .practices/coverage-floors, in pre-commit in place of the plain test run, and in practices-ci.yml against the base branch (never lowered) | practices-ci.yml runs on Linux, so a folder with only a macOS floor isn't measured in CI. |
 
 ## Mobile apps (mobile/)
@@ -496,12 +517,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Every binary carries the entitlements its frameworks need | partial | check-xcode (lint, claude-hook after edits and on Stop, pre-commit): each shipped target's imports and linked frameworks against its entitlements file; check-ios-artefact (claude-hook after the agent's `xcodebuild archive` or `-exportArchive`, and before the agent's upload: `-exportArchive` to `upload`, `altool --upload-app`/`--upload-package`, `iTMSTransporter -m upload`): each bundle's `otool -L`, through embedded frameworks, against its signature | An upload by hand, by CI or by fastlane isn't checked (phase 2's release script); the table knows five frameworks for certain, the rest need ENTITLED_FRAMEWORKS. |
 | The app is built for the devices it declares | gate | check-xcode: TARGETED_DEVICE_FAMILY of each shipped target, per configuration, against DEVICE_FAMILY or the project level (lint, claude-hook, pre-commit); check-ios-artefact: UIDeviceFamily of each bundle | - |
 | A button that leads to a permission prompt says Continue | partial | check-permission-words (lint, claude-hook after edits and on Stop, pre-commit): a grant verb and a permission as a whole string, anywhere; a bare grant verb in a file that asks the OS for a permission | A bare "Allow" in a view whose permission request is in another file isn't found; languages past en, cs, es and vi need PERMISSION_VERBS and PERMISSION_NOUNS; whether other words lead to a prompt, and the Settings link after a refusal, are review. |
-| Every screen fits a small iPhone at a large text size | partial | check-ui-tests (lint, claude-hook, pre-commit): a test run names an iPhone SE simulator and sets a large text size | That the run happens (no kit iOS CI), that every screen is reached with its main button asserted on screen, and dark mode, aren't checked. |
-| Xcode's accessibility audit runs on every screen, the first-run ones too | partial | check-ui-tests: some UI test calls performAccessibilityAudit, and each file that does keeps a picture (XCTAttachment(screenshot:)) | Whether the pictures were looked at is review; spacing (text against its container's edges) isn't measured by any check. |
 | An audit exception names its element | partial | check-ui-tests (lint, claude-hook, pre-commit): an audit closure line that returns true on the audit type alone; a line that excuses a run in another language names no type and passes, as the rule allows | An exception that names an element too broadly (a label that matches every row), and a language line that excuses the source language too, are review. |
-| Every screen state is audited before it's built | partial | check-ui-tests (lint, claude-hook, pre-commit): every UITEST_STATES switch in the app's Swift is passed by an audited test, allowed with a reason, or listed in the UITEST_STATES_BASELINE ratchet | States chosen by a value or an environment variable need the app's own UITEST_STATES; Kotlin and the web aren't read. |
-| UI tests pin the app's language | partial | check-ui-tests: each Swift file that launches XCUIApplication() names a UITEST_LANGUAGE argument | Espresso, Detox and Maestro tests aren't read. |
-| Every shipped language is audited for cut-off text | partial | check-cutoff (the project's script, after each language's UI tests): each picture the run kept, read by macOS's text recognition, has no line ending in "…" or "..." that the app's own strings in that language don't end in, `--allow` lines with a reason for text iOS cuts itself; check-ui-tests (lint, claude-hook, pre-commit): when a String Catalog has languages beyond its source, an audited test reads its language from the environment (UITEST_LANGUAGE_ENV) and a script runs check-cutoff | That the script runs every shipped language is review; text clipped without an ellipsis (cut by a frame, a line hidden below its box) isn't seen; .strings files, Android and the web aren't read; check-cutoff needs macOS, so a Linux CI can't run it. |
 
 ### [mobile/ci.md](mobile/ci.md)
 
@@ -510,21 +526,14 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Public: every platform on every push. Private: before every release | todo | - | No kit mobile CI workflow: a reusable one should build iOS/Android on push (public) and a release check should require a green iOS and Android build on the tagged commit. |
 | A compile check: device SDK, Debug, unsigned | todo | - | A reusable mobile workflow with xcodebuild -destination generic/platform=iOS Debug CODE_SIGNING_ALLOWED=NO, plus a workflow lint that the iOS job's env holds no secrets. |
 | Pin the runner image and Xcode, with the reason | todo | - | A workflow lint should refuse macos-latest for mobile jobs and require DEVELOPER_DIR defined exactly once with a comment (one grep). |
-| Toolchains come from the project's own files | todo | - | A workflow lint should refuse literal go-version/node-version/java-version/NDK versions when go.mod/.nvmrc/engines/build.gradle name them, and any @latest tool install. |
 | The local gate builds every platform before a tag | todo | - | The kit ships no release script: it should run xcodebuild and ./gradlew assembleRelease plus the artefact check before tagging and stop on failure. |
-| A build made as a check publishes nothing | todo | - | Check scripts should export SENTRY_DISABLE_AUTO_UPLOAD=true (lint.d grep) and fail when their build log contains upload lines. |
 
 ### [mobile/devices.md](mobile/devices.md)
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | Never test on a device that holds real data | todo | - | A PreToolUse Bash hook should refuse adb/emulator/simctl wipe, reset or test commands that name a device outside a DEMO_DEVICES list in .practices/config. |
-| The service's test environment, never production | partial | check-private refuses test-account IDs, but only if the project lists them in dev/private-terms | Nothing requires the IDs to be listed or that test passwords come from env; the test-account banner and per-account environment are project tests. |
-| A feature is done once it is walked on a device | review | - | A device walk is done by a person. |
 | What the system draws is tried where the system draws it | partial | check-ui island: a board's data-island=expanded is 160 pt at most, nothing under the camera. check-ui-tests: an app with a DynamicIslandExpandedRegion has a UI test that holds it open and measures it, a run on an iPhone with an island, and a marked board. check-surface: SURFACE_TESTS passed on these SURFACE_FILES (Stop, pre-commit); check-ui and check-ui-tests also in claude-hook | A state added without its test, words cut short inside the surface, a home screen widget, Android's notification: review. |
-| A live switch draws what a fresh start draws | partial | check-shots: two shots of each screen, fresh and live, compared pixel for pixel outside the status bar | Shooting the screens needs the project's own walk (adb, simctl); nothing runs it on its own. |
-| A crash report from the field becomes a test | review | - | Linking a crash-report issue to its test needs judgement. |
-| Expected refusals from the OS aren't reported | todo | - | A project test per refusal code plus one other code still reported; nothing in the kit. |
 | Config that native tools rewrite is held by tests | todo | - | The kit could ship a lint.d check for known keys (ITSAppUsesNonExemptEncryption in Info.plist, allowBackup with dataExtractionRules); otherwise project tests. |
 
 ### [mobile/lifecycle.md](mobile/lifecycle.md)
@@ -534,27 +543,16 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Modals close when the app goes to the background | todo | - | An eslint rule or lint.d grep requiring every Modal/Sheet/Dialog to use useCloseOnBackground; the app-switcher look stays a walk. |
 | The privacy cover lives where the OS calls it | todo | - | A lint.d check that the SceneDelegate implements sceneWillResignActive and sceneDidBecomeActive when Info.plist declares a scene manifest; the walk after Xcode upgrades stays human. |
 | An action with no idempotency key runs once | review | - | Which actions the server can't de-duplicate is domain knowledge; the double-call test is project-written. |
-| Explain before the permission prompt, and ask once | partial | check-permission-words: the button before the prompt says Continue, never "Turn on" or "Allow" (lint, claude-hook, pre-commit) | Whether the explanation is clear and asked at the right moment needs a person; "no prompt at launch" is mechanical and unchecked. |
-| A cold-start tap is queued, not lost | todo | - | A device e2e flow (kill the app, open a notification/link, assert the screen) run before releases; nothing in the kit. |
-| No layout jumps | review | - | Seeing that nothing moves while a screen loads needs a person watching it. |
-| The largest text size and Reduce Motion | partial | check-ui-tests: an iOS project's UI test run sets a large text size on an iPhone SE simulator | Still mechanical and unchecked: render tests at the largest font scale, a lint for fixed height on text containers and for animations not reading useReducedMotion, and a 44 pt touch-target check; the walk stays human. |
-| Text takes its container's width | review | - | The doc says only an Android walk proves it; a clipped last word needs a person reading the device screen. |
 | Every string names its face, checked on Android | todo | - | An eslint no-restricted-imports rule could refuse the UI kit's Button/Input/Text outside the theme module; the Android letter-shape comparison stays review. |
-| A control fades as one piece | todo | - | A lint could flag opacity on a container with children lacking needsOffscreenAlphaCompositing; the colour match on Android stays review. |
-| A tap outside a field ends typing | partial | check-views tap: in Swift (MOTION_FILES), a TextField, SecureField or TextEditor in a project with no UITapGestureRecognizer beside endEditing or resignFirstResponder, in a file whose .onTapGesture doesn't clear its @FocusState; practices-allow tap (lint, claude-hook, Stop, pre-commit) | That the tap really reaches it: a UI test. UIKit's UITextField, Kotlin, Compose and React Native: review. |
-| The first screen never waits on the network | partial | check-ui-tests: some Swift UI test file matches UITEST_OFFLINE (default: a launch argument ending in Offline) (lint, claude-hook, Stop, pre-commit) | That the app honours it (every request of its own fails at once), that the test asserts the first screen's content, request timeouts, and Espresso, Detox and Maestro tests: review. |
 
 ### [mobile/releases.md](mobile/releases.md)
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | The version comes from the tag; native files are never edited | todo | - | No kit check: CI should refuse version edits in ios/*.xcodeproj and android/app/build.gradle (placeholders 1.0/1) and the release workflow should refuse a tag that disagrees with package.json. |
-| Build numbers come from the CI run | todo | - | A workflow lint should require build numbers from github.run_number (Android run_number*100+run_attempt) and a comment next to the workflow's name. |
 | Another build of the same version: `+N` | todo | - | The release script should check every tag it made is in `git ls-remote --tags origin` before computing +N. |
 | Release uploads are never cancelled | todo | - | A workflow lint should refuse cancel-in-progress: true in the release workflow (one grep). |
 | A store whose secrets are missing is skipped, by name | todo | - | A workflow lint should require `if: steps.ready.outputs.ready == 'true'` on every upload step of each store job. |
 | Signing in a throwaway keychain | todo | - | A workflow lint should require an if: always() cleanup step deleting the keychain/keystore whenever security create-keychain or a keystore decode appears. |
-| Check the artefact before the store sees it | partial | check-ios-artefact: an .ipa or .xcarchive's device families and each binary's entitlements (claude-hook after the agent archives) | Bitcode (otool -l \| grep __LLVM), per-architecture native symbols, Android .aab files, and a release workflow that runs it before upload. |
-| Store notes come from the changelog, limits checked after folding | todo | - | The release script should count each language's final notes (Play 500, Apple 4,000) after folding and stop before tagging. |
 | Every release goes to TestFlight testers; promotion is by hand | todo | - | A workflow lint should refuse any step that submits for App Review or promotes on Play; the owner's phone use stays human. |
 | Google Play: the first release is manual | review | - | The Play listing's state is a fact a person records from the Play Console. |

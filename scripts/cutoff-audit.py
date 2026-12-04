@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check-cutoff's judging half: text cut short with "…" in the screens a UI
-test photographed, in one language (mobile/app-review.md, "Every shipped
+test photographed, in one language (ui/behaviour.md, "Every shipped
 language is audited for cut-off text").
 
     cutoff-audit.py [--allow FILE] [--lines FILE] PICTURES LANGUAGE CATALOG...
@@ -208,7 +208,7 @@ def audit(o: argparse.Namespace) -> int:
         print(f"check-cutoff: {n} screen{'' if n == 1 else 's'} in {language}: no text cut off.")
         return 0
     print(f"[cutoff] {len(findings)} finding(s) on {n} screens in {language}. Rule: Every shipped language is audited "
-          "for cut-off text (.practices/docs/mobile/app-review.md).")
+          "for cut-off text (.practices/docs/ui/behaviour.md).")
     for f in findings:
         print(f"  - {f}. {FIX}")
     print('  Text iOS cuts itself, which the app can\'t change (a notification\'s app name), goes in an --allow file: '

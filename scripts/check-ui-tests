@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The UI-test gate: an iOS app's UI tests run where App Review looks
-# (mobile/app-review.md). In a project with XCUITest files (Swift that
+# (ui/behaviour.md, common/testing.md, mobile/app-review.md). In a project with XCUITest files (Swift that
 # uses XCUIApplication):
 #   - each file that launches the app pins its language
 #     (-AppleLanguages, -AppleLocale, or the app's own switch: UITEST_LANGUAGE);
@@ -14,7 +14,7 @@
 #     -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL;
 #   - some UI test launches the app offline (a launch argument matching
 #     UITEST_OFFLINE, any "-...Offline" by default), which the app honours
-#     by stubbing its own networking (mobile/lifecycle.md);
+#     by stubbing its own networking (ui/behaviour.md);
 #   - an audit exception names its element: a closure line that returns
 #     true on the audit type alone (`if issue.auditType == .textClipped {
 #     return true }`, `case .contrast: return true`) turns a whole check off;
@@ -131,7 +131,7 @@ if ! git grep --untracked -q -E -e 'content_size[[:space:]]+(extra-extra-large|e
     findings+=("no test run sets a large text size. Fix: xcrun simctl ui <device> content_size extra-extra-large before the run, or launch with -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL. Why: the reviewer's larger text pushed a Continue button off screen.")
 fi
 if ! printf '%s\n' "$tests" | tr '\n' '\0' | xargs -0 grep -lE -e "$UITEST_OFFLINE" >/dev/null 2>&1; then
-    findings+=("no UI test launches the app offline (no match of UITEST_OFFLINE, $UITEST_OFFLINE). Fix: a test launches with app.launchArguments += [\"-AcmeOffline\"], the app then fails every request of its own at once, and the test asserts the first screen's content. Name the app's own switch in UITEST_OFFLINE. Why: the first screen never waits on the network (.practices/docs/mobile/lifecycle.md).")
+    findings+=("no UI test launches the app offline (no match of UITEST_OFFLINE, $UITEST_OFFLINE). Fix: a test launches with app.launchArguments += [\"-AcmeOffline\"], the app then fails every request of its own at once, and the test asserts the first screen's content. Name the app's own switch in UITEST_OFFLINE. Why: the first screen never waits on the network (.practices/docs/ui/behaviour.md).")
 fi
 audited=$(printf '%s\n' "$tests" | tr '\n' '\0' | xargs -0 grep -l 'performAccessibilityAudit' 2>/dev/null)
 if [ -n "$audited" ]; then
@@ -217,7 +217,7 @@ if [ -n "$stale" ]; then
     findings+=("$UITEST_STATES_BASELINE lists states that no longer need it:$stale. Fix: delete their lines; at zero, delete the file. Why: a baseline that isn't lowered lets the count climb back (common/gates.md).")
 fi
 if [ ${#findings[@]} -gt 0 ]; then
-    echo "[ui-tests] ${#findings[@]} finding(s). Rules: Every screen fits a small iPhone at a large text size; Xcode's accessibility audit runs on every screen; An audit exception names its element; Every screen state is audited before it's built; UI tests pin the app's language; Every shipped language is audited for cut-off text (.practices/docs/mobile/app-review.md); A row is as tall as what it holds (.practices/docs/ui/visual-craft.md); The first screen never waits on the network (.practices/docs/mobile/lifecycle.md); What the system draws is tried where the system draws it (.practices/docs/mobile/devices.md)."
+    echo "[ui-tests] ${#findings[@]} finding(s). Rules: Every screen fits the smallest window at the largest text size; An accessibility audit runs on every screen; Every screen state is audited before it's built; Every shipped language is audited for cut-off text; The first screen never waits on the network (.practices/docs/ui/behaviour.md); UI tests pin the app's language (.practices/docs/common/testing.md); An audit exception names its element (.practices/docs/mobile/app-review.md); A row is as tall as what it holds (.practices/docs/ui/visual-craft.md); What the system draws is tried where the system draws it (.practices/docs/mobile/devices.md)."
     printf '  - %s\n' "${findings[@]}"
     exit 1
 fi

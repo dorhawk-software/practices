@@ -14,7 +14,10 @@ The practices are in `.practices/docs/`, this project's copy, pinned to its kit 
 2. `ui/visual-craft.md`: the drawing rules, each with a check.
 3. `ui/design-before-build.md`: variants on the design canvas, the owner
    picks, build one to one, keep canvas and code in sync.
-4. When they apply: `ui/keyboard-shortcuts.md`, `ui/window-buttons.md`,
+4. `ui/behaviour.md`: how a screen behaves on every platform (no layout
+   jumps, the largest text size and the smallest window, an audit of
+   every screen and state, a live switch, never waiting on the network).
+5. When they apply: `ui/keyboard-shortcuts.md`, `ui/window-buttons.md`,
    `ui/drag-and-drop.md`, `ui/pickers.md`, `ui/consent.md`,
    `ui/feedback.md`,
    and for GPUI apps `rust/gpui.md`.

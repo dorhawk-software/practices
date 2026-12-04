@@ -91,6 +91,50 @@ newest first, in the kinds common/changelog.md describes.
   row's name 2 px right. Line them up, or mark one meant to stand apart
   `data-allow="near: <the reason>"`.
 
+### Changed
+
+- **Thirty-four rules hold on every platform, so every stack gets them.** Rules
+  first learned on a phone, in Rust or in TypeScript now live in
+  `common/` and `ui/`, written for any platform, with each platform's how
+  beside them. A website, a desktop app or a Rust project now loads them
+  too. After this update `.practices/rules.md` changes in every project:
+  the lines move to new sections, and where two rules said the same they
+  became one, so the list is seven lines shorter. Where each went:
+  - `ui/behaviour.md`, new: no layout jumps; text takes its container's
+    width; a control fades as one piece; the largest text size and
+    reduced motion; every screen fits the smallest window at the largest
+    text size; an accessibility audit runs on every screen; every screen
+    state is audited before it's built; every shipped language is
+    audited for cut-off text; a live switch draws what a fresh start
+    draws; a tap outside a field ends typing; a cold-start tap is
+    queued; the first screen never waits on the network.
+  - `ui/consent.md`: explain before the permission prompt, and ask once.
+  - `common/testing.md`: the service's test environment; a feature is
+    done once it is walked in the real app; UI tests pin the app's
+    language; no real network in tests; a timeout is not a fix for
+    slowness; platform code behind an interface, with a test double
+    (Rust's `sys/` modules and TypeScript's interfaces, one rule).
+  - `common/crash-reports.md`: a crash report from the field becomes a
+    test. Mobile's copy of expected refusals is folded into the common
+    rule.
+  - `common/ci-caching.md`: toolchains come from the project's own files;
+    a build made as a check publishes nothing.
+  - `common/releases.md`: build numbers come from the CI run; the
+    artefact is checked before the store or registry sees it.
+  - `common/changelog.md`: store notes come from the changelog, with
+    each store's limit checked after folding, in "The changelog is the
+    release notes and What's new".
+  - `common/simple-code.md`: errors are written for people (Rust's
+    sentences and TypeScript's typed codes, one rule); magic numbers
+    have names; files stay under the size limit (Rust's and
+    TypeScript's size limits, one rule).
+  - `common/gates.md`: TypeScript's counted reason for a disabled lint
+    rule is part of "A rule is an error, or it's off with a reason".
+
+  The checks' messages name the new places: `check-ui-tests`,
+  `check-views` (tap), `check-cutoff` and `check-shots` now point at
+  `ui/behaviour.md` and `common/testing.md`.
+
 ### Fixed
 
 - **The gate runs in every project, not only Rust and JavaScript ones.**

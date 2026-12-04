@@ -817,7 +817,8 @@ echo ours >"$p/.claude/skills/practices-testing/SKILL.md"
 out=$("$here/bin/install" "$p")
 grep -qxF '@.practices/rules.md' "$p/CLAUDE.md" && grep -q 'Our rules.' "$p/CLAUDE.md" && ok ||
     bad "install adds the line that loads rules.md and keeps CLAUDE.md" "$(cat "$p/CLAUDE.md")"
-grep -q '^- Red before green$' "$p/.practices/rules.md" && grep -q 'identity-pass.md' "$p/.practices/rules.md" && ok ||
+grep -q '^- Red before green$' "$p/.practices/rules.md" && grep -q 'identity-pass.md' "$p/.practices/rules.md" &&
+    grep -q '^- No layout jumps$' "$p/.practices/rules.md" && ok ||
     bad "rules.md lists every practice's rules" "$(cat "$p/.practices/rules.md")"
 ! grep -q 'rust/conventions.md' "$p/.practices/rules.md" && ok || bad "rules.md leaves Rust out of a project without Cargo.toml"
 ! grep -qx -e '- Unreleased' "$p/.practices/rules.md" && ok || bad "rules.md skips headings inside code examples"
@@ -847,13 +848,13 @@ echo "# ours" >"$p/.github/workflows/practices.yml"
 "$here/bin/install" "$p" >/dev/null
 [ "$(cat "$p/.github/workflows/practices.yml")" = "# ours" ] && ok || bad "install keeps the project's update workflow"
 
-# --- check-shots: a live switch draws what a fresh start draws (mobile/devices.md)
+# --- check-shots: a live switch draws what a fresh start draws (ui/behaviour.md)
 p=$(project)
 node "$here/tests/shots/make.mjs" "$work/shots"
 shots="$p/.practices/bin/check-shots"
 expect 0 "check-shots passes two identical screens" "$shots" "$work/shots/same/fresh" "$work/shots/same/live"
 out=$("$shots" "$work/shots/glyph/fresh" "$work/shots/glyph/live" 2>&1)
-[ $? = 1 ] && grep -q 'switcher.png: 7×21 px differ at 60,40' <<<"$out" && ok ||
+[ $? = 1 ] && grep -q 'switcher.png: 7×21 px differ at 60,40' <<<"$out" && grep -qF '(.practices/docs/ui/behaviour.md)' <<<"$out" && ok ||
     bad "check-shots finds the lost glyph and says where" "$out"
 expect 1 "check-shots finds a status bar that differs unless told to skip it" "$shots" "$work/shots/clock/fresh" "$work/shots/clock/live"
 expect 0 "check-shots skips the status bar it is told to" "$shots" --skip-top 12 "$work/shots/clock/fresh" "$work/shots/clock/live"
@@ -904,7 +905,7 @@ out=$("$bands" "$work/shots/bands/none" 2>&1)
 out=$("$bands" --max 2>&1)
 [ $? = 2 ] && case $out in *'--max takes a number above 0'*) true ;; *) false ;; esac && ok || bad "check-bands refuses --max without a number" "$out"
 
-# --- check-cutoff: every shipped language is audited for cut-off text (mobile/app-review.md)
+# --- check-cutoff: every shipped language is audited for cut-off text (ui/behaviour.md)
 p=$(project)
 cutoff="$p/.practices/bin/check-cutoff"
 judge="$p/.practices/bin/cutoff-audit.py"
@@ -931,7 +932,7 @@ touch "$work/cutoff/export/A.png" "$work/cutoff/export/E.png" "$work/cutoff/expo
 # What text recognition read: a cut button, then what isn't a cut.
 printf 'A.png\tRozhodni se\nA.png\tDRŽET NA...\nE.png\tUKONČIT D…\nT.png\tDo data…\nT.png\tDATA…\nT.png\tDo 17:00…\nT.png\tZbývají 3…\nT.png\tNačítání… hotovo\nT.png\t…\nT.png\tZAVŘÍT…\n' >"$work/cutoff/read"
 out=$(python3 "$judge" --lines "$work/cutoff/read" "$work/cutoff/export" cs "$p/App/Localizable.xcstrings" 2>&1)
-[ $? = 1 ] && case $out in *'[cutoff] 2 finding(s) on 2 screens in cs'*'[Decide, cs] cut off: "DRŽET NA...". Fix: let it wrap'*'[Today, cs] cut off: "ZAVŘÍT…"'*) true ;; *) false ;; esac &&
+[ $? = 1 ] && case $out in *'[cutoff] 2 finding(s) on 2 screens in cs'*'(.practices/docs/ui/behaviour.md)'*'[Decide, cs] cut off: "DRŽET NA...". Fix: let it wrap'*'[Today, cs] cut off: "ZAVŘÍT…"'*) true ;; *) false ;; esac &&
     case $out in *UKONČIT* | *'"Do data'* | *DATA…\"* | *17:00* | *Zbývají* | *Načítání*) false ;; *) true ;; esac && ok ||
     bad "check-cutoff finds a cut button and a stale string's ellipsis, not the app's own ellipses, XCTest's pictures or one mid-line" "$out"
 printf '# iOS draws these itself\nToday | ZAVŘÍT… | the system draws it itself\n' >"$work/cutoff/allow"
@@ -1853,13 +1854,13 @@ bundle "$app/PlugIns/Widget.appex" Widget "1" yes /System/Library/Frameworks/Man
 pre "xcodebuild -exportArchive -archivePath build/Acme.xcarchive -exportPath build/export -exportOptionsPlist upload.plist" | artefact "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok ||
     bad "claude-hook lets a clean archive be uploaded"
 
-# --- check-views tap: a tap outside a field ends typing (mobile/lifecycle.md)
+# --- check-views tap: a tap outside a field ends typing (ui/behaviour.md)
 p=$(project)
 mkdir -p "$p/App"
 # shellcheck disable=SC2016 # SwiftUI's own $
 printf 'struct Name: View {\n    @FocusState private var focused: Bool\n    var body: some View {\n        TextField("", text: $name)\n            .focused($focused)\n    }\n}\n' >"$p/App/Name.swift"
 out=$("$p/.practices/bin/check-views" 2>&1)
-[ $? = 1 ] && case $out in *'[tap] 1 finding. Rule: A tap outside a field ends typing'*'Name.swift:4 a TextField'*) true ;; *) false ;; esac && ok ||
+[ $? = 1 ] && case $out in *'[tap] 1 finding. Rule: A tap outside a field ends typing (.practices/docs/ui/behaviour.md)'*'Name.swift:4 a TextField'*) true ;; *) false ;; esac && ok ||
     bad "check-views finds a field a tap outside doesn't leave" "$out"
 # shellcheck disable=SC2016 # SwiftUI's own $
 printf 'struct Name: View {\n    @FocusState private var focused: Bool\n    var body: some View {\n        VStack { TextField("", text: $name).focused($focused) }\n            .onTapGesture { focused = false }\n    }\n}\n' >"$p/App/Name.swift"
@@ -2085,7 +2086,7 @@ out=$("$p/.practices/bin/check-ui-tests" 2>&1)
 case $out in *'no board draws the island held open'*) bad "check-ui-tests passes a marked board" "$out" ;; *) ok ;; esac
 
 # --- check-ui-tests: XCUITests pin the language, run the accessibility audit,
-# and run on an iPhone SE at a large text size (mobile/app-review.md)
+# and run on an iPhone SE at a large text size (ui/behaviour.md, common/testing.md)
 p=$(project)
 expect 0 "check-ui-tests with no UI tests passes, saying so" "$p/.practices/bin/check-ui-tests"
 mkdir -p "$p/UITests" "$p/scripts"
@@ -2103,7 +2104,7 @@ printf '.practices/bin/check-bands build/shots\n' >"$p/scripts/shots.sh"
 expect 0 "check-ui-tests passes tests in a pinned language, audited, offline, on an iPhone SE at a large size" "$p/.practices/bin/check-ui-tests"
 mv "$p/UITests/OfflineTests.swift" "$work/OfflineTests.swift"
 out=$("$p/.practices/bin/check-ui-tests" 2>&1)
-[ $? = 1 ] && case $out in *'no UI test launches the app offline'*'mobile/lifecycle.md'*) true ;; *) false ;; esac && ok ||
+[ $? = 1 ] && case $out in *'no UI test launches the app offline'*'ui/behaviour.md'*) true ;; *) false ;; esac && ok ||
     bad "check-ui-tests finds no UI test that launches the app offline" "$out"
 uitest '"-AppleLanguages", "(en)", "-AcmeNoNetwork"' 'try app.performAccessibilityAudit()'
 echo "UITEST_OFFLINE='-AcmeNoNetwork'" >>"$p/.practices/config"

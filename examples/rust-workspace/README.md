@@ -17,9 +17,9 @@ it fails here first.
 | --- | --- | --- |
 | [Cargo.toml](Cargo.toml) | A workspace: resolver 3, edition 2024, `[workspace.package]` the crates inherit, `publish = false`, every lint an error | [rust/conventions.md](../../rust/conventions.md), [rust/lints.md](../../rust/lints.md) |
 | [crates/hello/Cargo.toml](crates/hello/Cargo.toml) | A crate inheriting the workspace's settings and lints | [rust/conventions.md](../../rust/conventions.md) |
-| [crates/hello/src/lib.rs](crates/hello/src/lib.rs) | `#![forbid(unsafe_code)]`; numbers with names (`MAX_CHEERS`); a `//!` line saying what the module is; logic in the library so tests reach it; an inline `#[cfg(test)] mod tests` (not counted by the size check) | [rust/conventions.md](../../rust/conventions.md) |
+| [crates/hello/src/lib.rs](crates/hello/src/lib.rs) | `#![forbid(unsafe_code)]`; numbers with names (`MAX_CHEERS`); a `//!` line saying what the module is; logic in the library so tests reach it; an inline `#[cfg(test)] mod tests` (not counted by the size check) | [rust/conventions.md](../../rust/conventions.md), [common/simple-code.md](../../common/simple-code.md) |
 | [crates/hello/src/main.rs](crates/hello/src/main.rs) | A `main` that only calls the library: the few lines no test runs | [rust/coverage.md](../../rust/coverage.md) |
-| [clippy.toml](clippy.toml) | At most 200 lines per function | [rust/lints.md](../../rust/lints.md) |
+| [clippy.toml](clippy.toml) | At most 200 lines per function | [common/simple-code.md](../../common/simple-code.md#functions-stay-under-the-ceilings) |
 | [deny.toml](deny.toml) | cargo-deny with the permissive licence list (this example is MIT) | [rust/lints.md](../../rust/lints.md) |
 | [rust-toolchain.toml](rust-toolchain.toml) | The exact Rust release, pinned | [rust/lints.md](../../rust/lints.md) |
 | [.gitignore](.gitignore) | `CLAUDE.local.md` and `dev/private-terms` never committed | [common/privacy-public-repos.md](../../common/privacy-public-repos.md) |

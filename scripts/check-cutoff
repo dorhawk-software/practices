@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every shipped language is audited for cut-off text (mobile/app-review.md):
+# Every shipped language is audited for cut-off text (ui/behaviour.md):
 # no screen a UI test photographed shows a line cut short with "…".
 #
 #   .practices/bin/check-cutoff [--allow FILE] RESULT LANGUAGE [CATALOG...]

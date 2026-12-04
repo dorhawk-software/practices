@@ -538,7 +538,7 @@ rows are this list's source; the most valuable first.
   - [ ] check-views' rules that boards can't show (tap, load, stretch,
     end) read from React Native's JSX and the web's code; the visual
     ones (join, stack, menu, stripe, back) are already on the boards.
-  - [ ] Rules filed under one platform that hold on every platform move
+  - [x] Rules filed under one platform that hold on every platform move
     to `common/` or `ui/`, with the platform's how beside them (this
     changes `.practices/rules.md` in every project: a minor version, and
     the changelog says where each went): from `mobile/lifecycle.md`, no
@@ -562,7 +562,9 @@ rows are this list's source; the most valuable first.
     real network in tests, a timeout is not a fix. What stays per
     platform: entitlements, the App Store's devices and TestFlight, the
     privacy cover and modals on backgrounding, Android's string faces,
-    GPUI's clipping, Cargo's workspace, the C runtime on Windows.
+    GPUI's clipping, Cargo's workspace, the C runtime on Windows (done 4
+    Dec 2026: 34 rules moved, seven merged into another, a new
+    `ui/behaviour.md`; CHANGELOG.md lists where each went).
 - **UI:** the next checks for `check-ui`, in phase 7 above.
   - [x] A commit that changes an existing board names its before/after
     page (`check-commit-msg`, 1.6.2).

@@ -196,10 +196,21 @@ comment giving the count of hits and the reason. A disable comment in code
 says why.
 
 **Why.** Warnings are noise: Obálka had 211 that nobody acted on, hiding
-ten stale disables, until an audit on 2026-09-09.
+ten stale disables, until an audit on 2026-09-09. It now runs errors
+only: three rules are off, each with a count (inline styles 91, `void`
+58, bitwise 41).
 
 **Apply.** See [typescript/lints.md](../typescript/lints.md) and
-[rust/lints.md](../rust/lints.md) for each language's settings. In an
+[rust/lints.md](../rust/lints.md) for each language's settings. In
+ESLint, a rule that is off says why and how often it would fire, and
+`eslint-comments/require-description` makes every `eslint-disable` carry
+a `--` description:
+```js
+// Off: 91 inline styles; the design system sets them from tokens (spec 028).
+'react-native/no-inline-styles': 'off',
+```
+In Rust, a lint that must stay uses `#[expect(lint, reason = "…")]`,
+never `#[allow]`. In an
 Xcode project, `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` at the project level
 (`-Wwarning <group>` in `OTHER_SWIFT_FLAGS` keeps one group a warning, with
 its reason beside it); in a Swift package, `.treatAllWarnings(as: .error)`
@@ -212,7 +223,8 @@ with an ESLint config the gate runs one; every Xcode target builds Swift
 with warnings as errors in every configuration; every `Package.swift`
 does too; a Gradle file sets `allWarningsAsErrors`. A stack left out is a
 line in `.practices/config`, `WARNINGS_OFF="xcode: <reason>"`, and every
-run prints it.
+run prints it. That a rule turned off carries its count and reason, and
+that each `eslint-disable` has a description, isn't checked yet.
 
 ## The gate visits every file
 

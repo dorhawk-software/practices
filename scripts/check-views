@@ -15,7 +15,7 @@
 #   that asks the person to load, or the only caller of a load…();
 # - stretch (ui/visual-craft.md, "A row is as tall as what it holds"): a
 #   Label from a Screen Time token whose height nothing fixes.
-# - tap (mobile/lifecycle.md, "A tap outside a field ends typing"): a text
+# - tap (ui/behaviour.md, "A tap outside a field ends typing"): a text
 #   field a tap outside doesn't leave;
 # - ring (ui/visual-craft.md, "No background leaks at a ring's edge"): a
 #   ground-coloured stroke over a filled shape of the same size;

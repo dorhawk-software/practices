@@ -1,0 +1,385 @@
+# How an app behaves, on every platform
+
+What a person sees an app do while it loads, grows its text, switches
+its theme and waits on the network. These rules hold on a phone, in a
+desktop app and on a website. Each Apply gives the how a project has
+already learned on a platform; a platform with no item follows the What.
+The drawing rules are in [visual-craft.md](visual-craft.md). What only
+one platform has stays in [mobile/](../mobile/lifecycle.md) and
+[rust/gpui.md](../rust/gpui.md).
+
+Links point at commits in [Obálka](https://github.com/dorhawk-software/obalka),
+a React Native app. The audit rules come from a private iPhone app, so
+dates stand in for its commits.
+
+## No layout jumps
+
+**What.** Nothing moves when something appears late: a spinner, a sync
+line, a badge, an error. Its space is reserved from the start, and a state
+change keeps the same size.
+
+**Why.** The owner strongly dislikes content that shifts. Reported on
+2026-06-16: a sync spinner changed a row's height and moved its text.
+Obálka's constitution made it a hard rule.
+
+**Apply.**
+1. Give late elements a fixed-height slot, shown or not.
+2. Prefer a text status of constant line height ("Updating…" / "Updated
+   just now") to a spinner.
+3. Keep selected and unselected, loading and loaded, the same size.
+
+**Check.** Watch each screen while it loads: nothing below the first
+element moves. No script checks it; it is review.
+
+## Text takes its container's width
+
+**What.** A line of text beside something else, or centred, is given the
+width it may use. It is never left sized to its own words.
+
+**Why.** React Native on Android measures a Text sized to its own words
+a few pixels narrower than it draws it. The last word wraps onto a
+second line that the box has no room for, and disappears. Obálka lost
+it twice in one day: the empty inbox's centred title read "Ve schránce
+nic" for "Ve schránce nic není"
+([513c75c](https://github.com/dorhawk-software/obalka/commit/513c75c)),
+and a slip's header beside "ISDS" read "DORUČENKA ·" for "Doručenka ·
+fikcí" ([422f75c](https://github.com/dorhawk-software/obalka/commit/422f75c)).
+iOS and every test drew both whole. Upper-casing the string instead of
+`textTransform` did not help: the box stayed short.
+
+**Apply.**
+1. In a row, the text that may grow takes the row's free width; what
+   sits beside it keeps its own size.
+2. A centred line stretches to its column and centres its words, rather
+   than the box being centred.
+3. React Native: `flex: 1` in a row, `alignSelf: 'stretch'` and
+   `textAlign: 'center'` in a column. A test holds the fix: the Text's
+   style has `flex: 1` (or the stretch), and fails without it.
+
+**Check.** Walk each new screen on the platform that measures text this
+way (Android, for React Native) and read every line to its end. A
+screenshot of another platform, or a test, proves nothing here. No
+script checks it.
+
+## A control fades as one piece
+
+**What.** A control dimmed as a whole, such as an unavailable button,
+fades its fill and its words together, as one image.
+
+**Why.** Android applies a view's opacity to each child separately. On
+Obálka's SMS code screen the dimmed Confirm faded its fill, then drew
+its label faded over that faded fill. The label came out grey on grey.
+The browser that drew the design fades the group once, so its label
+stayed bright
+([a35f9dd](https://github.com/dorhawk-software/obalka/commit/a35f9dd)).
+
+**Apply.**
+- Any platform: set the dimmed colours themselves, with no opacity.
+- Android (React Native): give the dimmed container
+  `needsOffscreenAlphaCompositing`, so Android draws it whole before
+  fading it.
+- Web: `opacity` on the container already fades the group once.
+
+**Check.** Crop the dimmed control beside the design at full
+resolution, on each platform the app ships. The label's colour matches.
+No script checks it.
+
+## The largest text size and reduced motion
+
+**What.** Every screen works at the system's largest text size, and every
+animation yields to the system's reduced-motion setting. Touch targets are
+at least 44 pt, with their extra hit area derived from the drawn size.
+
+**Why.** An Obálka design audit (2026-09-09) found nine boxes that clipped
+text at the largest font size. On an iPhone, the top of a digit was cut
+off while Android and every test looked right.
+
+**Apply.**
+- Any platform: a minimum height, never a fixed one, on anything holding
+  text. Every motion has a still frame for reduced motion
+  ([visual-craft.md](visual-craft.md#motion-with-a-reason)).
+- React Native: `minHeight`, not `height`; `useReducedMotion` in every
+  animation; the screen tests rendered at a large font scale.
+- iOS: test in the smallest window at a large text size too
+  ([below](#every-screen-fits-the-smallest-window-at-the-largest-text-size)).
+- Web: every animation yields to `prefers-reduced-motion`.
+- GPUI: the `<APP>_MOTION=off` switch
+  ([rust/gpui.md](../rust/gpui.md#demo-show-and-appearance-switches))
+  lets a test and a walk see the still frames.
+
+**Check.** Turn on the largest text size and reduced motion, and walk every
+screen. `check-ui-tests` fails an iOS project whose UI test run sets no
+large text size; no other platform's tests are read.
+
+## Every screen fits the smallest window at the largest text size
+
+**What.** Every screen works in the smallest window the app can be given,
+at the default text size and at a large one, in light and in dark. Its
+main action is on screen without scrolling: pinned at the bottom, never
+below the fold.
+
+**Why.** On 18 Nov 2026 App Review refused an iPhone app under Guideline
+4: parts of it were "crowded, laid out, or displayed in a way that made
+it difficult to use" on an iPad Air 11-inch (M3). Apple added: "users
+expect apps they download to function on all the devices where they are
+available". An iPhone-only app on an iPad runs in an iPhone SE-sized
+window, 375 × 667 pt. The reviewer had a larger text size and dark mode.
+The onboarding was one VStack that didn't scroll, taller than the window,
+so SwiftUI cut off both ends. The step counter and Continue were off
+screen; app names read "Instag…". The reviewer couldn't go on. The iPad
+simulator on iPadOS 26 opens iPhone apps in a tall, resizable window,
+which hid it. An iPhone SE (3rd generation) simulator showed it at once,
+even at the default text size.
+
+**Apply.**
+1. The smallest window: the smallest phone the app supports, a desktop
+   app's minimum window size, the narrowest browser window the site
+   allows.
+2. Every page scrolls. The main action and the choice sit in a bar
+   pinned at the bottom.
+3. Decoration goes first when a page doesn't fit. Dense rows stack at
+   the large text sizes.
+4. A UI test in the smallest window asserts the main button exists, can
+   be pressed, and lies inside the window, at the large text size too.
+5. iOS (SwiftUI): the smallest window is an iPhone SE's 375 × 667 pt,
+   which an iPhone app also gets on an iPad. The bar is
+   `safeAreaInset(edge: .bottom)`; decoration goes through
+   `ViewThatFits(in: .vertical)`; rows stack from xxLarge up; the test
+   asserts `isHittable`. Never trust the iPad simulator for compatibility
+   mode; use an iPhone SE.
+
+**Check.** `check-ui-tests` (iOS only) fails when no test run names an
+iPhone SE simulator, or none sets a large text size (`xcrun simctl ui
+<device> content_size extra-extra-large`, or the launch argument
+`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL`). It
+runs in lint, claude-hook and pre-commit. That each screen is reached
+and its button asserted, in dark too, is the tests' job and review's.
+Other platforms: review.
+
+## An accessibility audit runs on every screen, the first-run ones too
+
+**What.** A UI test runs the platform's accessibility audit on every
+screen, including onboarding and other screens only a new user sees. It
+keeps a picture of every screen it audits.
+
+**Why.** The audit ran on an iPhone app's tabs, not on its onboarding.
+Once it did, it found fixed-size type and grey text on a gradient there:
+the screens App Review's reviewer saw first.
+
+**Apply.**
+1. Launch the app fresh for the first-run screens, walk each step, and
+   audit each one. Fix what it finds. An exception names the element it
+   excuses and says why
+   ([mobile/app-review.md](../mobile/app-review.md#an-audit-exception-names-its-element)).
+2. The audit doesn't measure spacing, so look at the pictures from the
+   smallest window at the large text size before calling a screen done.
+3. iOS (XCUITest): `performAccessibilityAudit()`. In the helper that
+   audits, `add(XCTAttachment(screenshot: app.screenshot()))` with
+   `lifetime = .keepAlways`.
+
+**Check.** `check-ui-tests` (iOS only) fails when no UI test calls
+`performAccessibilityAudit`, and on a file that audits without
+`XCTAttachment(screenshot:`. Which screens are visited is the next
+rule's check. Whether the pictures were looked at is review. Other
+platforms' audits aren't read yet ([ROADMAP.md](../ROADMAP.md)).
+
+## Every screen state is audited before it's built
+
+**What.** Each state the app can be launched in for a test or a demo (a
+launch argument or a switch read in the app's code) is launched by a UI
+test that runs the audit. The test comes first; then the state is built.
+
+**Why.** On 25 Nov 2026 a new board was built under a demo switch
+(`-AcmeUntracked`) that no audited test passed. Its cramped row and a
+unit off its number reached a phone; the owner found them, not a check.
+The owner: "ideally, you cannot start working on something until it is
+tracked by practices".
+
+**Apply.**
+1. Before building a screen or a state of one, add its switch to an
+   audited test. claude-hook fails as soon as the app's code reads a
+   switch that no audited test passes.
+2. A switch that draws no screen of the app (a marketing render, an icon
+   export) says so: `// practices-allow audit: <reason>` on its line or
+   the one above.
+3. States from before this rule go in `.practices/unaudited-states`, one
+   per line (`-AcmeTour  # why`), a ratchet: the gate fails once a listed
+   state is audited or gone, until its line is deleted.
+4. GPUI: the `<APP>_SHOW` and `<APP>_DEMO` switches
+   ([rust/gpui.md](../rust/gpui.md#demo-show-and-appearance-switches))
+   are such states.
+
+**Check.** `check-ui-tests` reads the app's Swift for `UITEST_STATES`
+(by default `arguments.contains("-Name")`) and fails on a switch that no
+file with `performAccessibilityAudit` passes, unless it's allowed or
+listed in `UITEST_STATES_BASELINE`. It runs in lint, claude-hook and
+pre-commit. States chosen another way (a value after a switch, an
+environment variable) need the app's own pattern in `UITEST_STATES`.
+Kotlin, Rust and the web aren't read.
+
+## Every shipped language is audited for cut-off text
+
+**What.** An app that ships more than one language runs its audited UI
+tests once in each. Each screen's picture is read for text cut short. A
+line that ends in "…" fails, unless the app's own string ends so.
+
+**Why.** On 2 Dec 2026 the owner saw three texts cut short in Czech on
+his iPhone. The Decide sheet's button read "DRŽET NA…", Focus's
+"UKONČIT D…", and the title of the bar above the tabs was cut too. The
+audit ran in English only, where all three fit, and passed. Running
+Xcode's audit in Czech didn't help. Its `.textClipped` means "may be
+clipped at larger Dynamic Type sizes". It flagged 121 whole Czech texts
+and missed the real cuts. Reading the pictures' text did: the first
+Czech run failed on exactly the three. Spanish found two: the bar, and
+"LÍMITE DESDE LAS O…".
+
+**Apply.**
+1. The audited tests read their language from the environment, and the
+   launch helper passes it to the app.
+2. The project's script runs them once per language, then
+   `.practices/bin/check-cutoff RESULT LANGUAGE` on the pictures.
+3. Run them on the phone and window most people use, at the default
+   text size.
+4. A text that ends in "…" on purpose ends so in the app's strings too
+   ("Do data…"). Text the system cuts itself, such as a notification's
+   app name, goes in an `--allow` file with its reason.
+5. A test that finds an element by its source-language label does so in
+   that language's run only.
+6. In another language the audit may excuse every finding, in one line
+   that names the language
+   ([mobile/app-review.md](../mobile/app-review.md#an-audit-exception-names-its-element)).
+7. Fix a cut by letting the text wrap or fit: a shorter translation, a
+   smaller size of the same style, or the buttons stacked.
+8. iOS: the tests read
+   `ProcessInfo.processInfo.environment["ACME_LANGUAGE"] ?? "en"`, and
+   the helper passes `-AppleLanguages (cs)` and `-AppleLocale cs_CZ`.
+   The script runs `TEST_RUNNER_ACME_LANGUAGE=cs xcodebuild test …`:
+   xcodebuild hands a `TEST_RUNNER_` variable to the tests without its
+   prefix. Then `.practices/bin/check-cutoff build/cs.xcresult cs`. Run
+   on a larger iPhone (an iPhone 18 Pro).
+9. SwiftUI: buttons side by side in `ViewThatFits` need an equal-width
+   `Layout`. `ViewThatFits` measured an `HStack` by its labels' summed
+   widths. The `HStack` then gave each button half the row, so the
+   longer label was cut. The `Layout`'s ideal width is the widest label
+   times n, plus the gaps. The buttons then stack as soon as one label
+   doesn't fit its half.
+
+**Check.** `check-cutoff RESULT LANGUAGE` reads each picture the run
+kept, in an `.xcresult` or a folder of PNGs from any platform. It uses
+macOS's text recognition with its corrections off. A line that ends in
+"…" or "..." is a finding, unless a String Catalog string in that
+language ends the same way. An ellipsis mid-line isn't a cut: the
+recognition read Czech's „ as "…". Without macOS it fails, never passes.
+It runs in the project's script after each language's tests.
+`check-ui-tests` (iOS only) fails when a String Catalog has languages
+beyond its source and no audited test reads its language from the
+environment (`UITEST_LANGUAGE_ENV`). It also fails when no script runs
+`check-cutoff`. It runs in lint, claude-hook and pre-commit. That every
+language is run is review, and text clipped without an ellipsis isn't
+seen. Only String Catalogs (`.xcstrings`) are read as the app's strings.
+
+## A live switch draws what a fresh start draws
+
+**What.** A setting that changes the look while the app runs (the
+theme, the language, the text size) is walked both ways: switched inside
+the running app, and from a fresh start in that setting. The same screen
+is the same, pixel for pixel, outside the status bar.
+
+**Why.** In Obálka the "Testovací" pill on a test box read "Testovac"
+after a switch to the dark theme, and was whole after a restart
+(2026-11-16). The owner had seen it two days before it was found. Its box
+kept its size; Android drew the text a hair wider and lost the last
+glyph. Every walk and check until then looked at fresh starts.
+
+**Apply.**
+1. Shoot each screen of the walk after a fresh start in the setting, into
+   one folder. On Android: `adb shell am force-stop`, start the app, and
+   `adb exec-out screencap -p > fresh/NAME.png`. In a GPUI app,
+   `<APP>_APPEARANCE=dark` starts it in the setting
+   ([rust/gpui.md](../rust/gpui.md#demo-show-and-appearance-switches)).
+2. Switch the setting inside the running app (or, with the app following
+   the system, `adb shell cmd uimode night yes`; on an iOS simulator,
+   `xcrun simctl ui booted appearance dark`), and shoot the same screens,
+   with the same names, into a second folder.
+3. Compare them. A difference is a fault the live switch leaves: a
+   measured box, a cached style or face that kept its old value.
+4. A screenshot gate that switches screens in place proves the same with
+   its guard ([design-before-build.md](design-before-build.md#a-screenshot-gate-launches-the-app-once)).
+
+**Check.** `.practices/bin/check-shots --skip-top PX fresh/ live/` lists
+every region that differs (`7×21 px differ at 636,1766`) and fails on
+any; `--skip-top` leaves out the status bar's clock. It reads PNGs from
+any platform. Shooting the screens is the project's own walk.
+
+## A tap outside a field ends typing
+
+**What.** A tap anywhere outside the text field in use ends typing: the
+ring, the cursor and the keyboard go. A tap on a button does its work
+too, with the one press.
+
+**Why.** On 1 Dec 2026 a beta's first step kept its name field
+highlighted whatever was tapped beside it. The keyboard covered half the
+step, and only its return key closed it. SwiftUI's `TextField` does this
+by itself, so every field in the app had it.
+
+**Apply.** Once for the whole app, so no field is forgotten. Moving from
+one field to another keeps the keyboard. A UI test for each field: type,
+tap the screen's picture or title, and the keyboard is gone with the
+text kept.
+- iOS (UIKit, SwiftUI): add a `UITapGestureRecognizer` to the window,
+  `cancelsTouchesInView = false`, recognized beside every other, which
+  calls `endEditing(true)`. Leave out touches in a text field.
+
+**Check.** `check-views` (tap) finds a `TextField`, `SecureField` or
+`TextEditor` in Swift where nothing ends typing. Either the project has
+that recognizer, or the field's own file has an `.onTapGesture` that sets
+its `@FocusState` to false or nil. Mark a field that stays on purpose:
+`// practices-allow tap: <the reason>`. It runs in lint, claude-hook and
+pre-commit. Whether the tap reaches the recognizer is the UI test's.
+React Native and the web aren't read yet ([ROADMAP.md](../ROADMAP.md)).
+
+## A cold-start tap is queued, not lost
+
+**What.** A notification or link that launches the app is held until
+navigation is ready, then handled.
+
+**Why.** On a cold start, the tap arrives before the navigator exists.
+Handled at once, it is lost, and the app opens on its home screen. Obálka
+queues it.
+
+**Apply.** A router that queues the first intent and replays it when the
+navigator reports ready. A desktop app opened by a file or a link holds
+it the same way.
+
+**Check.** Kill the app, tap a notification: the right screen opens. No
+script checks it.
+
+## The first screen never waits on the network
+
+**What.** What the app shows at launch comes from what is on the device.
+Results from the network arrive later and update the screen. Every
+network wait has a deadline, and its end says so in words.
+
+**Why.** The owner, 25 Nov 2026, after an app's home screen stayed on
+its placeholder in an elevator with almost no signal: "this should
+generally not happen in any application so should be a rule and check".
+That app turned out not to wait on the network at launch; its page came
+from another process ([feedback.md](feedback.md#a-placeholder-ends)).
+So this rule comes from the owner's request, not from a network bug. A
+device often says it is online when almost nothing gets through: in a
+lift, on a train, on hotel Wi-Fi behind a sign-in page.
+
+**Apply.**
+1. Draw the first screen from the device's own store. Load the network
+   result after it, and show it when it arrives.
+2. Give every request a timeout of a few seconds, not the system's
+   minute. Purchases, accounts and sync wait in the background.
+3. Honour a launch argument that starts the app offline: every request
+   of the app's own fails at once.
+4. A UI test launches with it and asserts the first screen's content.
+
+**Check.** `check-ui-tests` (iOS only) fails when no UI test launches the
+app offline: no Swift UI test file matches `UITEST_OFFLINE` (by default
+any launch argument ending in `Offline`, such as `"-AcmeOffline"`). It
+runs in lint, claude-hook and pre-commit. That the app really stubs its
+networking, and that the test asserts the first screen, is review.

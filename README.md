@@ -52,22 +52,22 @@ as a pull request the project's own workflow opens.
 | [It just works](common/it-just-works.md) | Install it and it works: the product decides from signals, says why, and can undo; settings are preferences, never workarounds. |
 | [Commits](common/commits.md) | The subject is the outcome; the body says why, with numbers and proof; never a session ID. |
 | [Changelog](common/changelog.md) | Written by hand for users, in five kinds, in the same commit as the change. |
-| [Releases](common/releases.md) | Only a green main is released, by one command; a rehearsal publishes nothing. |
+| [Releases](common/releases.md) | Only a green main is released, by one command; a rehearsal publishes nothing; build numbers from the CI run; the artefact checked before a store or registry sees it. |
 | [The product's voice](common/voice.md) | The product speaks as itself or names who acts, never "we" (a companion's inclusive "we" is marked); each language's grammar checked by its own rules (`check-voice`, `check-copy`). |
 | [Code in English](common/english-code.md) | Every name a developer reads is English (identifiers, files, events, screens, boards, stories, keys, tests), even when the product speaks one other language; the copy stays in its language (`check-english`). |
-| [Simple code](common/simple-code.md) | KISS first, SOLID so it never turns to spaghetti, in main code and tests: trust the contract (no guard against what the callee, its doc or its OpenAPI specification rules out), take what you use, return early, functions under their ceilings |
+| [Simple code](common/simple-code.md) | KISS first, SOLID so it never turns to spaghetti, in main code and tests: trust the contract (no guard against what the callee, its doc or its OpenAPI specification rules out), take what you use, return early, functions under their ceilings, files under 700 lines, numbers with names, errors written for people |
 | [Typed code](common/typed-code.md) | A type says what it holds: no map for a structure, no string for a closed set, no bare number for a time or an ID, no pair or packed string for a record; the outside format is turned into types in one named file (`check-types`). |
 | [What a check writes](common/scratch.md) | Big output goes to one scratch place, the machine's external disk when it has one; a run removes what it wrote; a headless Chrome downloads nothing (`check-scratch`). |
 | [A product's website](common/product-site.md) | The site states its facts (price, system, who it's for) in the text it serves, the same everywhere, and shuts out no answer crawler (`check-site`). |
 | [Someone else's project](common/outside-projects.md) | The identity is the maintainer's; faults first, then two drawn options; account, email and fork agreed before the push; their rules win, and the kit stays out of their repository. |
 | [Not now](common/not-now.md) | Whatever is deferred is written down in the same commit; stubs fail loudly. |
-| [Testing](common/testing.md) | Nothing touches your machine; a journey suite is the regression suite; red before green; no retries, except a renderer that gave no answer, asked once more. |
-| [CI and caching](common/ci-caching.md) | GitHub's 10 GB cache and private repos' minutes are budgets, spent on purpose. |
+| [Testing](common/testing.md) | Nothing touches your machine; a journey suite is the regression suite; red before green; no retries, except a renderer that gave no answer, asked once more; no real network; platform code behind an interface; UI tests in a pinned language; done means walked in the real app. |
+| [CI and caching](common/ci-caching.md) | GitHub's 10 GB cache and private repos' minutes are budgets, spent on purpose; toolchains from the project's own files; a check build publishes nothing. |
 | [CLAUDE.md and docs](common/claude-md.md) | Rules and pointers in CLAUDE.md, detail in docs/engineering, every rule dated. |
 | [Privacy in public repos](common/privacy-public-repos.md) | Made-up names, documentation addresses, and a denylist the hooks refuse. |
 | [Working rules for coding agents](common/agent-working-rules.md) | Low CPU priority, a disk floor, rebuild before "restart", keep going on a plan; one simulator at a time until the machine is measured; no edits to a script while it runs. |
 | [Gates that can fail](common/gates.md) | A canary proves each check works; findings say how to fix them; a subset iterates and only the full run gates; caches keyed by content; each phase timed; a size limit is met by splitting; audit and list licences from what ships. |
-| [Crash reports and logs](common/crash-reports.md) | Consent before the SDK starts; every hook checked in the vendor's code; an allow-list scrubber; expected refusals unreported. |
+| [Crash reports and logs](common/crash-reports.md) | Consent before the SDK starts; every hook checked in the vendor's code; an allow-list scrubber; expected refusals unreported; a crash from the field becomes a test. |
 
 ### UI design ([ui/](ui))
 
@@ -81,34 +81,35 @@ as a pull request the project's own workflow opens.
 | [An identity pass](ui/identity-pass.md) | Research the identity first (audience and their emotional state, job, inspiration, market, facts); then three agreed iterations: the identity, a few parts, the whole app re-audited from an inventory proven complete. |
 | [Visual craft](ui/visual-craft.md) | Tone, not outlines; depth from the product's own concept; one reading only; 8 px between targets; labels on one line; both safe areas in the frame; a sheet's page inert; compact; facts ranked; an 11 px floor; no frame of a resize shows squashed words. |
 | [Dates, times and numbers](ui/pickers.md) | Picked, never typed, with what's derived recomputed; calendars jump to a year and show neighbouring days; suggestions never fence. |
-| [Consent without pressure](ui/consent.md) | Never pre-selected; two equal answers, no guilt; what is sent, said next to them; one tap to change your mind. |
+| [Consent without pressure](ui/consent.md) | Never pre-selected; two equal answers, no guilt; what is sent, said next to them; one tap to change your mind; a permission explained first, asked once. |
+| [How an app behaves](ui/behaviour.md) | On every platform: no layout jumps; the largest text size, reduced motion and the smallest window; an accessibility audit of every screen and state, in every language; a live switch draws what a fresh start draws; the first screen never waits on the network. |
 
 ### Rust ([rust/](rust))
 
 | Practice | In one line | Enforced by |
 | --- | --- | --- |
-| [Lints are errors](rust/lints.md) | Every rustc and clippy lint denied; deny, machete, size and unsafe checks; a pinned toolchain. | `.practices/bin/lint` |
+| [Lints are errors](rust/lints.md) | Every rustc and clippy lint denied; deny, machete and unsafe checks; a pinned toolchain. | `.practices/bin/lint` |
 | [Coverage floors](rust/coverage.md) | A floor per crate and OS that only rises; under it, the lines no test ran. | `.practices/bin/check-coverage` |
-| [Code conventions](rust/conventions.md) | One workspace; unsafe in one crate; OS code behind small modules; errors as sentences. | review, `check-unsafe`, `check-size` |
+| [Code conventions](rust/conventions.md) | One workspace; unsafe in one crate; logs to stderr; config that refuses unknown keys; the C runtime linked in on Windows. | review, `check-unsafe` |
 | [GPUI desktop apps](rust/gpui.md) | Headless window tests, a journey kit, demo switches, frame timing, macOS window buttons, rounded corners GPUI doesn't clip, a patched GPUI kept current. | tests, CI, `check-gpui-clip` |
 
 ### TypeScript ([typescript/](typescript))
 
 | Practice | In one line | Enforced by |
 | --- | --- | --- |
-| [Lints are errors](typescript/lints.md) | tsc and ESLint, errors only, every file visited; no names that clash by case; 700-line files. | `.practices/bin/lint` |
-| [Testing with Jest](typescript/testing.md) | Native modules as in-memory fakes; fakes refuse unset calls; no real network; coverage measured. | tests |
-| [Code conventions](typescript/conventions.md) | Braces always; strict types; errors as typed codes; no direct console; patches with a reason, pinned. | ESLint, review |
+| [Lints are errors](typescript/lints.md) | tsc and ESLint, errors only, every file visited; no names that clash by case. | `.practices/bin/lint` |
+| [Testing with Jest](typescript/testing.md) | Native modules as in-memory fakes; fakes refuse unset calls; Jest sees only the project's tests; coverage measured. | tests |
+| [Code conventions](typescript/conventions.md) | Braces always; strict types; no direct console; heavy modules loaded late; patches with a reason, pinned. | ESLint, review |
 
 ### Mobile apps ([mobile/](mobile))
 
 | Practice | In one line |
 | --- | --- |
-| [Releases and the stores](mobile/releases.md) | Version from the tag, build number from the run; a throwaway signing keychain; the artefact checked; promotion by hand. |
-| [CI for iOS and Android](mobile/ci.md) | Every platform built before every release; Xcode and toolchains pinned from the project's own files. |
-| [Devices and walks](mobile/devices.md) | Never test on a device with real data; done means walked on each platform; field crashes become tests. |
-| [App Review](mobile/app-review.md) | Each rejection becomes a rule and a check before resubmitting; every binary carries the entitlements its frameworks need; one device family; "Continue", never "Allow", before a permission prompt; every screen fits an iPhone SE at large text; UI tests audited and in a pinned language. |
-| [Lifecycle and screens](mobile/lifecycle.md) | Modals close on background; single-flight actions; explain before a permission; no layout jumps; text takes its container's width; every string names its face; a control fades as one piece. |
+| [Releases and the stores](mobile/releases.md) | Version from the tag; `+N` builds; uploads never cancelled; a throwaway signing keychain; promotion by hand. |
+| [CI for iOS and Android](mobile/ci.md) | Every platform built before every release; an unsigned device-SDK compile check; the runner image and Xcode pinned. |
+| [Devices and walks](mobile/devices.md) | Never test on a device with real data; what the system draws is tried where it draws it; config native tools rewrite held by tests. |
+| [App Review](mobile/app-review.md) | Each rejection becomes a rule and a check before resubmitting; every binary carries the entitlements its frameworks need; one device family; "Continue", never "Allow", before a permission prompt; an audit exception names its element. |
+| [Lifecycle and screens](mobile/lifecycle.md) | Modals close on background; the privacy cover where the OS calls it; single-flight actions; every string names its face, checked on Android. |
 
 Coming: `web/` (from the dorhawk.software website). The roadmap lists it.
 

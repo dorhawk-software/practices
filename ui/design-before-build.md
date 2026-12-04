@@ -303,7 +303,7 @@ off, worst 236 levels. Of 59 switched screens, 9 matched their launched
 shots exactly, 44 within 1 level and 6 within 2. The match's findings
 were the same either way: none. `check-shots` compares a live switch
 with a fresh start the same way, without the tolerance
-([mobile/devices.md](../mobile/devices.md#a-live-switch-draws-what-a-fresh-start-draws)).
+([behaviour.md](behaviour.md#a-live-switch-draws-what-a-fresh-start-draws)).
 
 ## Every spacing and radius is a step of the one scale
 
