@@ -207,7 +207,7 @@ cov() { (cd "$p" && PATH="$work/covshim:$PATH" "$p/.practices/bin/check-coverage
 echo 'export const a = 1;' >"$p/src/app/a.ts"
 echo 'export const b = 2;' >"$p/src/app/b.ts"
 printf '{"name":"acme","scripts":{"test":"jest"}}\n' >"$p/package.json"
-printf 'src/app - 80\n' >"$p/.practices/coverage-floors"
+printf 'src/app 80 80\n' >"$p/.practices/coverage-floors"
 git -C "$p" add -A
 printf '{"total":{"lines":{"total":200,"covered":170}},"%s/src/app/a.ts":{"lines":{"total":100,"covered":95}},"%s/src/app/b.ts":{"lines":{"total":100,"covered":75}}}\n' "$root" "$root" >"$work/cov-ok.json"
 printf '{"%s/src/app/a.ts":{"lines":{"total":100,"covered":90}},"%s/src/app/b.ts":{"lines":{"total":100,"covered":40}}}\n' "$root" "$root" >"$work/cov-low.json"
@@ -227,7 +227,7 @@ rm "$p/package.json"
 git -C "$p" rm -rq --cached src
 rm -r "$p/src"
 echo 'struct Engine {}' >"$p/App/Engine.swift"
-printf 'App - 60\n' >"$p/.practices/coverage-floors"
+printf 'App 60 60\n' >"$p/.practices/coverage-floors"
 git -C "$p" add -A
 printf '{"targets":[{"files":[{"path":"%s/App/Engine.swift","executableLines":100,"coveredLines":70}]},{"files":[{"path":"%s/App/Engine.swift","executableLines":100,"coveredLines":40}]}]}\n' "$root" "$root" >"$work/Run.xcresult"
 out=$(cov --xcresult "$work/Run.xcresult") && ok || bad "check-coverage reads a Swift test run's result, a file in two targets by its better run" "$out"
