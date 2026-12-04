@@ -7,6 +7,13 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **Warnings fail in every stack.** `check-warnings`, in the lint gate,
+  reads each stack's own settings: the Cargo workspace denies warnings
+  and every crate takes its lints, every script that runs ESLint passes
+  `--max-warnings 0`, every Xcode target and Swift package builds with
+  warnings as errors, and Kotlin sets `allWarningsAsErrors`. A stack can
+  be left out only with its reason (`WARNINGS_OFF`), and every run says so.
+
 - **The disk floor guards every build**, not only Rust's. `disk-guard`
   now watches the disks that Xcode's DerivedData, Gradle and
   `node_modules` fill, wherever they are (a DerivedData link to another

@@ -190,6 +190,7 @@ own extra checks in `.practices/lint.d/`.
 | `check-xcode` | each Xcode target that ships: built for the declared device family, and the entitlement for every gated framework its sources import (Family Controls, HealthKit, HomeKit); reads `project.pbxproj`, no Xcode needed |
 | `check-ios-artefact` | a built `.ipa`, `.app` or `.xcarchive`: each bundle's `UIDeviceFamily`, and each binary's linked frameworks (`otool -L`) against its signed entitlements (macOS) |
 | `xcode-audit.py` | check-xcode's and check-ios-artefact's reading half (python3, no packages) |
+| `warnings-audit.py` | check-warnings' reading half (python3, no packages; it reads Xcode projects through xcode-audit.py) |
 | `check-ui-tests` | XCUITests that pin the app's language, run Xcode's accessibility audit (exceptions name their element, each screen keeps its picture) on every screen state the app can be launched in, launch the app offline once, run on an iPhone SE simulator at a large text size, and have their pictures measured by check-bands; an app in more than one language runs them in each (the language from the environment) and reads their pictures with check-cutoff; an app with a Dynamic Island holds it open in a test and measures it |
 | `check-surface` | the tests of what the system draws (the island, the lock screen, a widget: `SURFACE_TESTS`) passed on these very sources (`SURFACE_FILES`); the hooks read a stamp, `--run` runs the tests and stamps |
 | `check-motion` | no selection animated in Swift (`withAnimation` setting it, `.animation(_:value:)` following it), so the old and the new choice never cross-fade; a deliberate slide is marked `practices-allow motion: reason` |
@@ -207,6 +208,7 @@ own extra checks in `.practices/lint.d/`.
 | `bands-audit.mjs` | check-bands' measuring half (Node, no packages) |
 | `check-shots` | a screen shot after a live switch (theme, language, text size) against the same screen after a fresh start: every region that differs, with `--skip-top` for the status bar; with `--only-top PX`, a placeholder against its loaded page over the top band; `shots-diff.mjs` measures |
 | `shots-diff.mjs` | check-shots' measuring half (Node, no packages) |
+| `check-warnings` | a warning fails, read from each stack's settings: Cargo's workspace lints, ESLint's `--max-warnings 0`, Xcode and Swift packages' warnings as errors, Kotlin's `allWarningsAsErrors` |
 | `check-size` | 700 lines per Rust, TS or JS file, 1000 per test file, a shrinking allowlist |
 | `check-unsafe` | `unsafe` only where the project allows it |
 | `check-gpui-clip` | in a GPUI app, no element that both rounds its corners and clips its children (GPUI clips square); `// practices-allow clip: <reason>` for a clip kept on purpose |

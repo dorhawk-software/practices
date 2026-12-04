@@ -199,9 +199,20 @@ says why.
 ten stale disables, until an audit on 2026-09-09.
 
 **Apply.** See [typescript/lints.md](../typescript/lints.md) and
-[rust/lints.md](../rust/lints.md) for each language's settings.
+[rust/lints.md](../rust/lints.md) for each language's settings. In an
+Xcode project, `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` at the project level
+(`-Wwarning <group>` in `OTHER_SWIFT_FLAGS` keeps one group a warning, with
+its reason beside it); in a Swift package, `.treatAllWarnings(as: .error)`
+on each target; in Kotlin, `allWarningsAsErrors = true`.
 
-**Check.** The config has no `warn` level.
+**Check.** `check-warnings`, in the lint gate, reads each stack's settings
+with no build: Cargo's workspace denies `warnings` and every crate takes
+its lints; every script that runs ESLint passes `--max-warnings 0`, and
+with an ESLint config the gate runs one; every Xcode target builds Swift
+with warnings as errors in every configuration; every `Package.swift`
+does too; a Gradle file sets `allWarningsAsErrors`. A stack left out is a
+line in `.practices/config`, `WARNINGS_OFF="xcode: <reason>"`, and every
+run prints it.
 
 ## The gate visits every file
 

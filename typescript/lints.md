@@ -31,6 +31,9 @@ about 11 s (tsc 3 s, ESLint 8 s, measured 2026-11-12 on a laptop).
    check-contracts fails without it).
 
 **Check.** `npx tsc --noEmit && npx eslint . --max-warnings 0` passes.
+`check-warnings` fails a script that runs ESLint without
+`--max-warnings 0`, and an ESLint config that no script in `NPM_CHECKS`
+runs.
 
 ## How `.practices/bin/lint` runs it
 

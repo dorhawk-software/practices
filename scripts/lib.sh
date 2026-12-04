@@ -181,6 +181,10 @@ SCRATCH_OFF=''
 # names nobody calls yet, and a reason, three words or more, to turn it off.
 UNUSED_BASELINE='.practices/unused-baseline'
 UNUSED_OFF=''
+# check-warnings: stacks left out of "warnings fail", each with its reason:
+# "xcode: React Native's template target warns in its own code; ..."
+# (rust, js, xcode, swiftpm, kotlin).
+WARNINGS_OFF=''
 
 # The contracts gate (check-contracts, common/simple-code.md): the model it
 # asks (empty: the claude CLI's own default), its time per call in seconds, how

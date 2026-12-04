@@ -353,6 +353,86 @@ out=$(cd "$p" && HOME=$work/home FAKE_DF=$work/df PATH="$work/dgcargo:$work/dgsh
 rm "$p/Cargo.toml"
 expect 0 "disk-guard leaves a project with no builds alone" "$p/.practices/bin/disk-guard"
 
+# --- check-warnings: a warning fails, in every stack the project holds (until 1.30, unchecked)
+p=$(project)
+rm -rf "$p/crates"
+warn() { (cd "$p" && "$p/.practices/bin/check-warnings" 2>&1); }
+expect 0 "check-warnings leaves a project with no stack's settings alone" warn
+# Rust: the workspace denies warnings, and every crate takes the workspace's lints.
+mkdir -p "$p/crates/acme/src" "$p/crates/globex/src"
+printf '[workspace]\nmembers = ["crates/*"]\nresolver = "2"\n' >"$p/Cargo.toml"
+for c in acme globex; do
+    printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2021"\n' "$c" >"$p/crates/$c/Cargo.toml"
+    : >"$p/crates/$c/src/lib.rs"
+done
+git -C "$p" add -A
+out=$(warn)
+[ $? = 1 ] && grep -q "Cargo.toml: \[workspace.lints.rust\] doesn't deny warnings" <<<"$out" && ok ||
+    bad "check-warnings fails a workspace whose lints don't deny warnings" "$out"
+printf '\n[workspace.lints.rust]\nwarnings = "deny"\n' >>"$p/Cargo.toml"
+printf '\n[lints]\nworkspace = true\n' >>"$p/crates/acme/Cargo.toml"
+printf '\n[lints]\nworkspace = true\n' >>"$p/crates/globex/Cargo.toml"
+expect 0 "check-warnings passes a workspace that denies warnings in every crate" warn
+printf '[package]\nname = "globex"\nversion = "0.1.0"\nedition = "2021"\n' >"$p/crates/globex/Cargo.toml"
+out=$(warn)
+[ $? = 1 ] && grep -q "crates/globex/Cargo.toml: this crate doesn't take the workspace's lints" <<<"$out" && ! grep -q acme <<<"$out" && ok ||
+    bad "check-warnings names the crate that doesn't take the workspace's lints" "$out"
+rm -rf "$p/Cargo.toml" "$p/crates"
+git -C "$p" add -A
+# JavaScript: ESLint passes --max-warnings 0, and the gate runs it.
+printf '{"name":"acme","scripts":{"lint":"eslint src"}}\n' >"$p/package.json"
+echo 'export default [];' >"$p/eslint.config.mjs"
+git -C "$p" add -A
+out=$(warn)
+[ $? = 1 ] && grep -q 'the script "lint" runs ESLint without --max-warnings 0' <<<"$out" && ok ||
+    bad "check-warnings fails an ESLint script that lets warnings pass" "$out"
+printf '{"name":"acme","scripts":{"lint":"npm run eslint","eslint":"eslint src --max-warnings=0"}}\n' >"$p/package.json"
+expect 0 "check-warnings passes ESLint at --max-warnings 0, run through the gate's script" warn
+printf '{"name":"acme","scripts":{"verify":"eslint src --max-warnings 0"}}\n' >"$p/package.json"
+out=$(warn)
+[ $? = 1 ] && grep -q 'no script the gate runs (NPM_CHECKS: lint) runs ESLint' <<<"$out" && ok ||
+    bad "check-warnings fails an ESLint config no gate script runs" "$out"
+rm "$p/package.json" "$p/eslint.config.mjs"
+git -C "$p" add -A
+# Xcode: every target, in every configuration, through the levels that inherit.
+cp -R "$here/tests/xcode/." "$p/"
+git -C "$p" add -A
+expect 0 "check-warnings passes an Xcode project that builds Swift with warnings as errors" warn
+pbx=$p/Acme.xcodeproj/project.pbxproj
+cp "$pbx" "$work/pbx"
+sed -e '/PROJREL/,/name = Release/ s/SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;//' -e '/WDGTREL/,/name = Release/ s/SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;//' "$work/pbx" >"$pbx"
+out=$(warn)
+[ $? = 1 ] && grep -q 'target Widget (Release) builds Swift with warnings that pass' <<<"$out" && ! grep -q 'target Acme' <<<"$out" && ok ||
+    bad "check-warnings names the target and configuration whose Swift warnings pass" "$out"
+# shellcheck disable=SC2016 # Xcode's own $(inherited), written as it is in the project
+sed -e '/PROJREL/,/name = Release/ s/SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;/OTHER_SWIFT_FLAGS = "-warnings-as-errors";/' \
+    -e '/WDGTREL/,/name = Release/ s/SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;/OTHER_SWIFT_FLAGS = "$(inherited) -DACME";/' "$work/pbx" >"$pbx"
+expect 0 "check-warnings follows OTHER_SWIFT_FLAGS through \$(inherited) to the project's -warnings-as-errors" warn
+rm -rf "$p/Acme.xcodeproj" "$p/App" "$p/Shared" "$p/Widget"
+git -C "$p" add -A
+# A Swift package, and Kotlin.
+mkdir -p "$p/Core" "$p/android/app/src"
+printf '// swift-tools-version: 6.2\nimport PackageDescription\nlet package = Package(name: "Core", targets: [.target(name: "Core")])\n' >"$p/Core/Package.swift"
+echo 'class Main' >"$p/android/app/src/Main.kt"
+echo 'plugins { id("org.jetbrains.kotlin.android") }' >"$p/android/app/build.gradle.kts"
+git -C "$p" add -A
+out=$(warn)
+[ $? = 1 ] && grep -q "Core/Package.swift: the package's targets build with warnings that pass" <<<"$out" &&
+    grep -q 'no Gradle file sets allWarningsAsErrors' <<<"$out" && ok ||
+    bad "check-warnings fails a Swift package and a Kotlin build whose warnings pass" "$out"
+printf '// swift-tools-version: 6.2\nimport PackageDescription\nlet package = Package(name: "Core", targets: [.target(name: "Core", swiftSettings: [.treatAllWarnings(as: .error)])])\n' >"$p/Core/Package.swift"
+echo 'kotlin { compilerOptions { allWarningsAsErrors = true } }' >>"$p/android/app/build.gradle.kts"
+expect 0 "check-warnings passes a Swift package and Kotlin that turn warnings into errors" warn
+echo 'kotlin { compilerOptions { allWarningsAsErrors = false } }' >>"$p/android/app/build.gradle.kts"
+out=$(warn)
+[ $? = 1 ] && grep -q 'allWarningsAsErrors is false here' <<<"$out" && ok || bad "check-warnings fails a Gradle file that turns it off" "$out"
+echo 'WARNINGS_OFF="kotlin: off"' >>"$p/.practices/config"
+out=$(warn)
+[ $? = 2 ] && grep -q 'a reason of three words or more' <<<"$out" && ok || bad "check-warnings refuses a stack left out without its reason" "$out"
+echo 'WARNINGS_OFF="kotlin: the template module warns in generated code"' >>"$p/.practices/config"
+out=$(warn) && grep -q 'kotlin is left out: the template module warns' <<<"$out" && ok ||
+    bad "check-warnings leaves a stack out with its reason, and says so" "$out"
+
 # --- check-unsafe
 p=$(project)
 echo 'fn a() {} // unsafe in a comment' >"$p/crates/app/src/lib.rs"
@@ -387,10 +467,14 @@ done
 # The lint gate runs it in a project that uses GPUI, and only there (a
 # stand-in cargo passes the Rust steps).
 mkdir -p "$work/okcargo"
-printf '#!/bin/sh\nexit 0\n' >"$work/okcargo/cargo"
+cat >"$work/okcargo/cargo" <<'FAKE'
+#!/bin/sh
+[ "$1" = metadata ] && echo '{"packages":[]}'
+exit 0
+FAKE
 chmod +x "$work/okcargo/cargo"
 "$p/.practices/bin/install-hooks" >/dev/null
-printf '[workspace]\nmembers = ["crates/*"]\n' >"$p/Cargo.toml"
+printf '[workspace]\nmembers = ["crates/*"]\n\n[workspace.lints.rust]\nwarnings = "deny"\n' >"$p/Cargo.toml"
 printf '[package]\nname = "app"\n' >"$p/crates/app/Cargo.toml"
 expect 0 "lint leaves a Rust project without GPUI alone" env PATH="$work/okcargo:$PATH" "$p/.practices/bin/lint"
 printf '[dependencies]\ngpui-kit.workspace = true\n' >>"$p/crates/app/Cargo.toml"
@@ -561,7 +645,7 @@ expect 1 "the commit-msg hook refuses a session link" nocargo git -C "$p" commit
 # --- a JavaScript/TypeScript project: the gate, sizes, the hooks
 p=$(project)
 rm -rf "$p/crates"
-printf '{"name":"app","scripts":{}}\n' >"$p/package.json"
+printf '{"name":"app","scripts":{"lint":"eslint . --max-warnings 0"}}\n' >"$p/package.json"
 printf '{}\n' >"$p/tsconfig.json"
 # A clean project turns on the rule check-contracts asks for (common/simple-code.md).
 printf "export default [{ rules: { '@typescript-eslint/no-unnecessary-condition': 'error' } }];\n" >"$p/eslint.config.mjs"

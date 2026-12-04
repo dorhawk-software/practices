@@ -244,9 +244,10 @@ rows are this list's source; the most valuable first.
 
 - **Holes in what already runs** (each found by reading the script, not
   its doc):
-  - [ ] `lint` runs clippy without `-D warnings`, and nothing checks that
+  - [x] `lint` runs clippy without `-D warnings`, and nothing checks that
     `[workspace.lints]` and each crate's `[lints] workspace = true` exist:
     a project that never pasted Cargo-lints.toml passes with warnings.
+    `check-warnings` checks both (Unreleased).
   - [ ] Coverage floors: a crate missing from `coverage-floors` is never
     measured, and deleting a crate's line gets past "never lowered".
   - [ ] `lint` skips a `lint.d` file that isn't executable, silently.
@@ -498,9 +499,10 @@ rows are this list's source; the most valuable first.
     `aria-selected`/`aria-current` and fails on a transition between the
     two states (the web and every board); readers for React Native
     (`Animated`, Reanimated) and Compose after it.
-  - [ ] "A rule is an error" verified for every stack: Cargo's
-    `[workspace.lints]` with warnings denied, ESLint rules at error and
-    `--max-warnings 0`, Swift's warnings as errors.
+  - [x] "A rule is an error" verified for every stack: `check-warnings`
+    reads Cargo's `[workspace.lints]`, ESLint's `--max-warnings 0`,
+    Xcode's and Swift packages' warnings as errors, and Kotlin's
+    `allWarningsAsErrors` (Unreleased).
   - [ ] check-unused reads TypeScript and Rust: an export nobody imports,
     a `pub` item no crate of the workspace names.
   - [ ] Escapes counted in one place, for every language:

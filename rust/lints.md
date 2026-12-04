@@ -17,7 +17,7 @@ workspace = true
 ```
 A lint that must stay for a reason uses `#[expect(lint, reason = "…")]`, never `#[allow]`. `expect` fails once the lint no longer fires, so the exception cleans itself up.
 
-**Check.** `.practices/bin/lint` runs `cargo clippy --workspace --all-targets`. A review question for any `#[allow`: why not fix it?
+**Check.** `.practices/bin/lint` runs `cargo clippy --workspace --all-targets`, and `check-warnings` fails when the workspace doesn't deny `warnings` or a crate lacks `[lints] workspace = true`. A review question for any `#[allow`: why not fix it?
 
 ## Pin the toolchain
 
