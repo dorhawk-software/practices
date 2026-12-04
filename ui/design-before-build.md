@@ -346,9 +346,15 @@ at its declaration. Zero and a pill's radius (999 or more) pass. It runs
 in lint, claude-hook after edits and at Stop, and pre-commit. A project
 with many findings holds them in a ratchet
 (`check-scale --write-baseline`, `.practices/scale-baseline`) that only
-falls. Marked `practices-allow scale: <the reason>`. A value computed
-at run time, Kotlin, Compose, GPUI, and JS style objects aren't read;
-boards aren't measured yet (ROADMAP.md).
+falls. Marked `practices-allow scale: <the reason>`. `check-ui` (scale)
+measures the boards: every margin, padding, gap and radius the browser
+computed, at every width. It catches what the source doesn't show: an
+em or a percentage, an inherited value, a framework's or the browser's
+default. Zero, an auto margin and a pill pass. A board with a phone
+frame (`data-frame`) is measured inside the frame only. Marked
+`data-allow="scale: <the reason>"`; `SCALE_OFF` leaves both checks
+out. Kotlin, Compose, GPUI and JS style objects aren't read yet
+(ROADMAP.md).
 
 ## Review a proposal in its place, with fresh eyes
 

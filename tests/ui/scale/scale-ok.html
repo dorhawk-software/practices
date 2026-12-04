@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>scale-ok</title>
+<meta name="viewport" content="width=390">
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#fff;color:#222;margin:13px}
+.page{display:flex;flex-direction:column;gap:13px}
+.phone{width:375px;background:#fafafa;padding:24px 16px}
+.card{background:#f2f2f2;padding:16px;border-radius:8px;margin:0 auto 8px;width:300px}
+h2,p{margin:0}
+.row{display:flex;gap:8px;margin-top:8px}
+button{white-space:nowrap;font:inherit;color:#222;background:#e2e2e2;border:0;border-radius:999px;padding:6px 16px;display:inline-flex;gap:6px;align-items:center}
+button svg{width:12px;height:12px}
+.dot{width:24px;height:24px;border-radius:50%;background:#c33}
+.home{width:134px;height:5px;border-radius:2px;background:#222;margin:24px auto 0}
+.glyph{width:20px;height:20px;background:#ddd;border-radius:5px}
+</style></head>
+<body>
+<!-- The page around the frame spaces by 13 px: the board's own layout, not measured. Inside the frame:
+     steps of the scale, an auto margin, pills and a circle, and one exception with its reason. -->
+<div class="page"><p>Board notes, spaced as the board likes.</p>
+<div class="phone" data-frame="phone"><div class="card"><h2>Today</h2><p>Every value a step.</p>
+<div class="row"><span class="dot"></span><span class="glyph" data-allow="scale: the icon's own geometry, drawn at 20 px"></span>
+<button><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#222"/></svg>Keep it</button></div></div><div class="home" data-home-indicator></div></div></div>
+</body></html>

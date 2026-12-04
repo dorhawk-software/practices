@@ -11,8 +11,10 @@
 # aria-busy="true", that can still be pressed, doesn't end its words in
 # "…", or has nothing moving in it). The measuring is in ui-audit.mjs,
 # beside this script, ui-motion.mjs, ui-join.mjs (a joined line that
-# breaks at its separator) and ui-corner.mjs (a piece of a block rounded
-# where it meets the next piece); the words a button may not say
+# breaks at its separator), ui-corner.mjs (a piece of a block rounded
+# where it meets the next piece) and ui-scale.mjs (a margin, padding, gap
+# or radius off DESIGN.md's scale, the one check-scale reads: SCALE_FILE,
+# SCALE_OFF); the words a button may not say
 # alone are each language's, in copy-rules/<lang>.mjs.
 #
 # A fixed-width board (a 390 px phone) renders at its own width: say it in
@@ -66,6 +68,21 @@ if [ -z "$chrome" ]; then
     done
 fi
 
+# The scale (ui-scale.mjs): the front matter check-scale reads, SCALE_FILE or the
+# first DESIGN.md; none, or SCALE_OFF set, and the boards aren't measured against one.
+scale=
+if [ -z "${SCALE_OFF-}" ]; then
+    scale=${SCALE_FILE-}
+    if [ -z "$scale" ]; then
+        for f in DESIGN.md design/DESIGN.md docs/DESIGN.md; do
+            if [ -f "$f" ]; then
+                scale=$f
+                break
+            fi
+        done
+    fi
+fi
+
 list=()
 while IFS= read -r f; do
     [ -n "$f" ] && list+=("$f")
@@ -74,4 +91,4 @@ $boards
 EOF
 
 nice -n 10 node "$PRACTICES_BIN/ui-audit.mjs" --chrome "$chrome" --root "$UI_ROOT" --supplied "$UI_SUPPLIED" --widths "$UI_WIDTHS" \
-    --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" "${list[@]}"
+    --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" --scale "$scale" "${list[@]}"

@@ -5,6 +5,17 @@ newest first, in the kinds common/changelog.md describes.
 
 ## Unreleased
 
+### New
+
+- **The boards keep the scale too** (`ui/design-before-build.md`, "Every
+  spacing and radius is a step of the one scale"). `check-ui` (scale)
+  measures every margin, padding, gap and corner radius a board computes,
+  at every width, against the steps in `DESIGN.md`'s front matter. It
+  catches what source can't show: an em, a percentage, a browser or
+  framework default. After this update, a project with a scale in
+  `DESIGN.md` gets findings on boards that use other values; fix them,
+  mark them `data-allow="scale: <the reason>"`, or set `SCALE_OFF`.
+
 ### Fixed
 
 - **The hooks no longer fail at random under a newer shellcheck's race**:

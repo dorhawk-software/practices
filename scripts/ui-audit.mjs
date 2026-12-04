@@ -30,11 +30,12 @@ import { familyAudit } from "./ui-family.mjs";
 import { decodePng, pixelContrast } from "./ui-pixels.mjs";
 import { fixedWidth, THEMED } from "./ui-board.mjs";
 import { report } from "./ui-report.mjs";
+import { readScale, scaleAudit } from "./ui-scale.mjs";
 import { loadRules } from "./copy-audit.mjs";
 
 const opts = { widths: "1100 1440", themes: "light dark", targets: "button, a[href], [role=button], input, select, textarea, summary",
   states: "focus hover active pressed", "min-text": "11", gap: "8", halo: "16", chrome: "", root: "", supplied: "",
-  "safe-top": "54", "safe-bottom": "34", "safe-gap": "8", "copy-rules": "",
+  "safe-top": "54", "safe-bottom": "34", "safe-gap": "8", "copy-rules": "", scale: "",
   "mark-stroke": "1", "mark-brand": "10", "mark-small": "24" };
 const files = [];
 const argv = process.argv.slice(2);
@@ -44,6 +45,14 @@ for (let i = 0; i < argv.length; i++) {
 }
 const die = (msg) => { console.error(`check-ui: ${msg}`); process.exit(2); };
 if (!files.length) die("no boards given");
+// The scale every margin, padding, gap and radius is a step of (ui-scale.mjs); none declared, none measured.
+let scale = null;
+if (opts.scale) {
+  const got = readScale(opts.scale);
+  if (got.errors.length) die(`can't read the scale, so it can't judge a spacing or a radius:\n${got.errors.map((e) => "  - " + e).join("\n")}`);
+  if (got.scale.spacing.length || got.scale.radius.length) scale = got.scale;
+  else opts.scale = "";
+}
 if (!opts.chrome || !existsSync(opts.chrome)) die(`no Chrome at "${opts.chrome}". Fix: install Google Chrome or Chromium, or set UI_CHROME in .practices/config.`);
 
 const { send, openPage, load, cleanup } = startChrome(opts.chrome, die);
@@ -53,7 +62,7 @@ function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
   const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "flow", "sheet",
-    "busy", "working", "motion", "squash", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
+    "busy", "working", "motion", "squash", "scale", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
   // Scops' boards had false contrast findings under the scrim (2026-11-16).
@@ -661,6 +670,8 @@ try {
       result.findings.push(...(families.get(file) || families.set(file, await familyAudit(s)).get(file)));
       // Joined lines, a block's corners, stacked buttons and long menus: at every render (ui-each.mjs).
       result.findings.push(...(await eachRender(s, { load: loadWords, retry: retryWords, step: stepWords, back: backWords })));
+      // Every margin, padding, gap and radius a step of the scale, as computed at this width (ui-scale.mjs).
+      if (scale) result.findings.push(...(await scaleAudit(s, scale)));
       // Where each screen of a flow puts its anchors, compared across boards once all are measured (ui-flow.mjs).
       if (!flows.has(file)) flows.set(file, []);
       flows.get(file).push({ render: `${theme} ${width}`, entries: await flowAnchors(s, { step: stepWords }) });

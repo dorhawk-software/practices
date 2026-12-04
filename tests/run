@@ -642,6 +642,31 @@ for f in "$here"/tests/ui/*.html; do
     esac
     rm "$p/design/$name.html"
 done
+# --- check-ui scale: every margin, padding, gap and radius a board computes is a step of DESIGN.md's scale (ui/design-before-build.md)
+p=$(project)
+mkdir -p "$p/design"
+cp "$here"/tests/ui/scale/*.html "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/scale.html 2>&1)
+status=$?
+[ $status = 0 ] && grep -q "Left out: the scale" <<<"$out" && ok ||
+    bad "check-ui with no DESIGN.md measures no scale, and says so" "$out"
+cp "$here/tests/ui/scale/DESIGN.md" "$p/DESIGN.md"
+out=$("$p/.practices/bin/check-ui" design/scale.html 2>&1)
+status=$?
+# An em that computes 17.5 px, the browser's own h2 margins, a 10 px corner: none written as a number check-scale reads.
+[ $status = 1 ] && grep -q "^\[scale\]" <<<"$out" && grep -q "padding of 17.5 px" <<<"$out" && grep -q "h2 .*margin of" <<<"$out" &&
+    grep -q "corner radius of 10 px" <<<"$out" && ! grep -q "Left out: the scale" <<<"$out" && ok ||
+    bad "check-ui catches an em's, the browser's and a literal's values off the scale as [scale] (exit $status)" "$out"
+expect 0 "check-ui passes steps, auto margins, pills, a circle, a marked glyph and the board's own layout outside its frame" \
+    "$p/.practices/bin/check-ui" design/scale-ok.html
+printf 'SCALE_OFF="the boards are redrawn next month"\n' >>"$p/.practices/config"
+out=$("$p/.practices/bin/check-ui" design/scale.html 2>&1)
+status=$?
+[ $status = 0 ] && grep -q "Left out: the scale" <<<"$out" && ok || bad "SCALE_OFF leaves the boards' scale out, and says so" "$out"
+printf 'SCALE_OFF=\n' >>"$p/.practices/config"
+printf -- '---\nspacing:\n  card: "a lot"\n---\n' >"$p/DESIGN.md"
+expect 1 "check-ui fails when it can't read the scale" "$p/.practices/bin/check-ui" design/scale-ok.html
+rm "$p/DESIGN.md" "$p"/design/scale*.html
 # --- check-ui flow: a flow's steps keep their places, across boards (ui/visual-craft.md)
 mkdir -p "$p/flow"
 cp "$here"/tests/flow/step-1.html "$here"/tests/flow/step-2.html "$here"/tests/flow/step-3.html "$p/flow/"

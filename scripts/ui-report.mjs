@@ -38,6 +38,7 @@ export function report({ runs, rendersOf, without, files, opts }) {
   const fewer = runs.length < full ? `; fixed-width boards at their own width, boards with no dark rules in one theme` : "";
   console.log(`\ncheck-ui: ${files.length} board${files.length > 1 ? "s" : ""}, ${runs.length} render${runs.length > 1 ? "s" : ""} (${opts.themes} × ${opts.widths} px${fewer}): ${n ? n + " finding" + (n > 1 ? "s" : "") : "no findings"}.`);
   console.log(`check-ui: contrast measured on ${measured} text runs${skipped ? `; ${skipped} could not be measured` : ""}.`);
+  if (!opts.scale) console.log(`Left out: the scale (no DESIGN.md, or SCALE_OFF): margins, paddings, gaps and radii weren't measured against one.`);
   if (without.size) console.log(`Left out: ${opts.supplied} on ${without.size} board${without.size > 1 ? "s" : ""} (UI_SUPPLIED: the design tool's own).`);
   return n;
 }
