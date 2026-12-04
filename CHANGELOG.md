@@ -7,6 +7,15 @@ newest first, in the kinds common/changelog.md describes.
 
 ### Changed
 
+- **The Dynamic Island is measured against the shape iOS clips it to**
+  (`mobile/devices.md`). iOS clips an expanded island's content 12 pt
+  inside the island, with concentric corners (36 pt on an iPhone 18 Pro,
+  iOS 27.2). An island whose elements all ended above 163 pt still lost
+  a lock's shackle and two characters at its corners. `check-ui-tests` now
+  wants a test that checks each element's corners against that shape
+  (`insetBy(dx: 12, dy: 12)` and a corner radius), and `check-ui` checks a
+  board's `data-island="expanded"` the same way. A 30 pt horizontal
+  margin fixes the default 18: `.contentMargins(.horizontal, 30, for: .expanded)`.
 - **`check-scale`'s ratchet counts per file and rule**, as `check-ui`'s
   does. It counted per file, so a file's concentric findings were held
   silently under its scale count, and a new one could hide behind a

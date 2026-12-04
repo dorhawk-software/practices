@@ -25,8 +25,11 @@
 //   with one of the language's backWords. What a dialog makes inert isn't read.
 // - island (mobile/devices.md, "What the system draws is tried where the system
 //   draws it"): data-island="expanded", the Dynamic Island held open, is 160 pt
-//   tall at most, and no words or controls stand under the camera (125 by 37 pt
-//   at the middle of its top), which iOS counts in those 160.
+//   tall at most, no words or controls stand under the camera (125 by 37 pt
+//   at the middle of its top), which iOS counts in those 160, and every line of
+//   words, picture and control lies inside the shape iOS clips the content to:
+//   12 pt inside the island, its corners concentric (the island's radius less
+//   12), measured on an iPhone 18 Pro with iOS 27.2 (4 Dec 2026).
 //
 // Why: one iPhone app, 25 Nov 2026. Its Focus card had "Close all until 04:00"
 // and "Until a date…" alike, one under the other, and the owner read one button
@@ -177,6 +180,34 @@ function page(cfg) {
       if ([...range.getClientRects()].some(under)) add("island", walk.currentNode.parentElement, `"${words(walk.currentNode.parentElement)}" stands under the camera.`);
     }
     for (const b of e.querySelectorAll("button, [role=button], a[href]")) if (visible(b) && under(b.getBoundingClientRect())) add("island", b, `"${words(b)}" stands under the camera.`);
+    // The clip: 12 pt inside the island, corners of its radius less 12; half a point of slack.
+    const inset = 12, R = Math.max(0, Math.min(parseFloat(cs(e).borderTopLeftRadius) || 0, r.height / 2, r.width / 2) - inset);
+    const L = r.left + inset, T = r.top + inset, Rt = r.right - inset, B = r.bottom - inset;
+    const inside = ([x, y]) => {
+      if (x < L - 0.5 || x > Rt + 0.5 || y < T - 0.5 || y > B + 0.5) return false;
+      const cx = x < L + R ? L + R : x > Rt - R ? Rt - R : x, cy = y < T + R ? T + R : y > B - R ? B - R : y;
+      return Math.hypot(x - cx, y - cy) <= R + 0.5;
+    };
+    const clipped = (b) => b.width > 0.5 && b.height > 0.5 && ![[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].every(inside);
+    const cut = new Set();
+    const clip = (node, b) => {
+      if (cut.has(node) || allowNode(node, "island")) return;
+      cut.add(node);
+      add("island", node, `"${words(node) || node.getAttribute("aria-label") || node.tagName.toLowerCase()}" reaches past the shape iOS clips the island to (12 pt inside it, corners of ${Math.round(R)}): its corner at ${Math.round(b.left - r.left)}, ${Math.round(b.top - r.top)} pt is cut.`);
+    };
+    const walk2 = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    while (walk2.nextNode()) {
+      const n = walk2.currentNode;
+      if (!n.data.trim() || !visible(n.parentElement)) continue;
+      range.selectNodeContents(n);
+      const b = [...range.getClientRects()].find(clipped);
+      if (b) clip(n.parentElement, b);
+    }
+    for (const b of e.querySelectorAll("img, svg, canvas, button, [role=button], [role=img], a[href]")) {
+      if (!visible(b) || b.closest("[aria-hidden=true]")) continue;
+      const box = b.getBoundingClientRect();
+      if (clipped(box)) clip(b, box);
+    }
   }
   return out;
 }

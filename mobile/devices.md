@@ -36,9 +36,10 @@ emulator (with a demo PIN) has been used for every test since.
 ## What the system draws is tried where the system draws it
 
 **What.** The Dynamic Island, the lock screen and a widget are drawn by
-the system, at its size. Each state is opened there by a UI test, on a
-simulator that has the surface. Its buttons must end inside it. A change
-to it isn't done until that test passed on it.
+the system, at its size and in its shape. Each state is opened there by a
+UI test, on a simulator that has the surface. Everything in it must lie
+inside the shape iOS clips it to. A change to it isn't done until that
+test passed on it.
 
 **Why.** On 1 Dec 2026 a beta's held-open island cut its buttons in half,
 in all eight states. The owner saw it by looking at their phone: "Buttons
@@ -51,26 +52,57 @@ don't fit the island". Four things let it through:
 - a debug assertion crashed the widget in three states, so a simulator
   would have shown nothing there.
 
+On 4 Dec 2026 the fixed island was cut again, at its corners: a lock icon
+lost its shackle, "4/4" its last digit and a caption its first letter.
+Every element ended above 163 pt, so the test's `maxY` check passed.
+Measured from the pixels on one device (an iPhone 18 Pro, iOS 27.2): the
+island's frame was 374 × 124 pt at (14, 14), its corners 48 pt. iOS clips
+its content to a shape 12 pt inside it, with concentric corners of 36 pt.
+The default content margin of 18 pt puts a region's top corner, and the
+bottom region's first characters, in that clipped corner. A horizontal
+margin of 30 pt fixed it: `.contentMargins(.horizontal, 30, for: .expanded)`.
+
 **Apply.**
 1. Draw the board in the system's numbers, marked
    `data-island="expanded"`: 160 pt at most, the camera's row of 37 pt
-   included.
-2. Write one UI test a state. Wait until the springboard shows the
-   surface, which comes a moment after the app is left. Open it
-   (`press(forDuration: 1.5)`), and assert where each button ends:
-   `XCTAssertLessThanOrEqual(button.frame.maxY, 163)`.
-3. Run them on an iPhone with an island, at extra-extra-large text. The
+   included, and nothing in the 12 pt band inside its edge or in its
+   rounded corners.
+2. Give the expanded regions a horizontal margin of 30 pt:
+   `.contentMargins(.horizontal, 30, for: .expanded)`.
+3. Write one UI test a state:
+   - Terminate any running instance of the app, launch it, and wait for
+     its first screen (a tab bar, say) before pressing home: the app may
+     ask for the activity from that screen.
+   - Find the island: the springboard's `otherElements` whose identifier
+     contains `WidgetRenderer-Activities`.
+   - Wait until its compact text (a countdown) exists. The island stands
+     empty until the widget extension draws it, more than 4 s after a
+     boot, and a press before that opens an empty island.
+   - Open it (`press(forDuration: 1.5)`), and wait for at least four
+     static texts.
+   - Assert that the four corners of every static text's and image's frame
+     lie inside `island.frame.insetBy(dx: 12, dy: 12)` with corners of
+     36 pt, with 0.5 pt of slack. `check-ui-tests` looks for that
+     `insetBy(dx:` and the radius.
+4. Run them on an iPhone with an island, at extra-extra-large text. The
    full run ends with them.
-4. Put the old layout back once: every test must fail.
-5. Name the files and the command in `.practices/config`:
+5. Put the old layout back once: every test must fail.
+6. Name the files and the command in `.practices/config`:
    `SURFACE_FILES` and `SURFACE_TESTS`. Then `check-surface --run`.
 
+The numbers (12 pt, 36 pt) were measured on one device and OS. Measure
+them again on a new iPhone or a new iOS before trusting them.
+
 **Check.**
-- `check-ui` (island) measures the marked board: its height, and words or
-  controls under the camera.
+- `check-ui` (island) measures the marked board: its height, words or
+  controls under the camera, and every line of words, picture and control
+  against the clip shape, 12 pt inside the island with corners of its
+  radius less 12.
 - `check-ui-tests` fails an app with a `DynamicIslandExpandedRegion` that
-  has no UI test holding it open and measuring it, no run on an iPhone
-  with an island, or no marked board.
+  has no UI test holding it open and measuring it against the clip shape
+  (a file with the springboard, `press(forDuration:`, `insetBy(dx:` and a
+  corner radius), no run on an iPhone with an island, or no marked board.
+  A `maxY` alone no longer passes.
 - `check-surface` fails while `SURFACE_TESTS` haven't passed on these
   very sources, before the agent's turn ends and in pre-commit. It reads
   a stamp and never runs a simulator from a hook. The stamp hashes files

@@ -219,7 +219,7 @@ is the source of everything Rust here; its commit links are in each doc.
 
 Fixes before another project adopts 1.30.1:
 
-- [ ] The Dynamic Island rule measures the wrong edge. iOS clips an expanded
+- [x] The Dynamic Island rule measures the wrong edge. iOS clips an expanded
   island's content to a shape 12 pt inside the island, corners concentric
   (36 pt on an iPhone 18 Pro, iOS 27.2), measured from the pixels where a
   shipped island lost a lock's shackle, the last digit of "4/4" and a

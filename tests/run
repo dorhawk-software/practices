@@ -2265,14 +2265,14 @@ out=$("$p/.practices/bin/check-ui-tests" 2>&1)
 st=$?
 [ $st = 1 ] && case $out in *'no UI test holds the Dynamic Island open'*'no test run names an iPhone with a Dynamic Island'*) true ;; *) false ;; esac && ok ||
     bad "check-ui-tests finds an island no test opens, in an app with no UI tests (exit $st)" "$out"
-printf 'let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")\nisland.press(forDuration: 1.5)\nXCTAssertLessThanOrEqual(button.frame.maxY, 163)\n// launches with -AcmeOffline: "-AcmeOffline"\n' >"$p/UITests/IslandTests.swift"
+printf 'let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")\nisland.press(forDuration: 1.5)\nlet clip = island.frame.insetBy(dx: 12, dy: 12), radius: CGFloat = 36\nXCTAssertTrue(inside(text.frame, clip, radius))\n// launches with -AcmeOffline: "-AcmeOffline"\n' >"$p/UITests/IslandTests.swift"
 # shellcheck disable=SC2016 # the script's own variable
 printf '#!/bin/sh\nsim_boot com.apple.CoreSimulator.SimDeviceType.iPhone-16\n' >"$p/scripts/island.sh"
 out=$("$p/.practices/bin/check-ui-tests" 2>&1)
 case $out in *'Dynamic Island'*) bad "check-ui-tests passes an island held open, measured, on an iPhone 16" "$out" ;; *) ok ;; esac
-sed -i.bak 's/maxY/height/' "$p/UITests/IslandTests.swift"
+printf 'let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")\nisland.press(forDuration: 1.5)\nXCTAssertLessThanOrEqual(button.frame.maxY, 163)\n// launches with -AcmeOffline: "-AcmeOffline"\n' >"$p/UITests/IslandTests.swift"
 out=$("$p/.practices/bin/check-ui-tests" 2>&1)
-case $out in *'no UI test holds the Dynamic Island open'*) ok ;; *) bad "check-ui-tests wants the island measured, not only opened" "$out" ;; esac
+case $out in *'no UI test holds the Dynamic Island open and measures it against the shape iOS clips it to'*'insetBy(dx: 12, dy: 12)'*) ok ;; *) bad "check-ui-tests wants the island measured against its clip shape, not by maxY alone" "$out" ;; esac
 sed -i.bak 's/iPhone-16/iPhone-SE-3rd-generation/' "$p/scripts/island.sh"
 out=$("$p/.practices/bin/check-ui-tests" 2>&1)
 case $out in *'no test run names an iPhone with a Dynamic Island'*) ok ;; *) bad "check-ui-tests isn't answered by an iPhone SE" "$out" ;; esac

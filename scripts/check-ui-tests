@@ -41,7 +41,9 @@
 # And an app with an expanded Dynamic Island (DynamicIslandExpandedRegion),
 # with UI tests or without (mobile/devices.md, "What the system draws is
 # tried where the system draws it"): a UI test holds it open (springboard,
-# press(forDuration:)) and measures where its buttons end (.maxY), a test
+# press(forDuration:)) and measures every element's corners against the
+# shape iOS clips it to (the island's frame insetBy(dx:...), with a corner
+# radius: a file that holds both), a test
 # run names an iPhone that has an island, and where there are boards, one
 # draws it as data-island="expanded", which check-ui measures. That the test
 # passed on these very sources is check-surface's.
@@ -92,12 +94,14 @@ findings=()
 if [ -n "$islands" ]; then
     held=
     while IFS= read -r f; do
-        [ -n "$f" ] && grep -qF 'com.apple.springboard' "$f" && grep -qF 'press(forDuration:' "$f" && grep -qF '.maxY' "$f" && held=1
+        # Until 1.30.2 a .maxY was enough: every element ended above 163 pt while three were cut at the corners.
+        [ -n "$f" ] && grep -qF 'com.apple.springboard' "$f" && grep -qF 'press(forDuration:' "$f" &&
+            grep -qE 'insetBy\(dx:' "$f" && grep -qiE 'radius' "$f" && held=1
     done <<<"$tests"
     if [ -z "$held" ]; then
-        findings+=("no UI test holds the Dynamic Island open and measures it ($(printf '%s\n' "$islands" | head -n 1)). Fix: in one test a state, XCUIApplication(bundleIdentifier: \"com.apple.springboard\"), press(forDuration: 1.5) on the island, then XCTAssertLessThanOrEqual(button.frame.maxY, 163), 11 + 160 pt less the rounded end. Why: every button was cut on the owner's phone, in all eight states (1 Dec 2026).")
+        findings+=("no UI test holds the Dynamic Island open and measures it against the shape iOS clips it to ($(printf '%s\n' "$islands" | head -n 1)). Fix: in one test a state, terminate the app, launch it and wait for its first screen; press home; in XCUIApplication(bundleIdentifier: \"com.apple.springboard\"), the otherElements whose identifier contains \"WidgetRenderer-Activities\" is the island: wait for its compact text, press(forDuration: 1.5), wait for its texts; then assert that the four corners of every staticText's and image's frame lie inside island.frame.insetBy(dx: 12, dy: 12) with corners of radius 36, 0.5 pt of slack (iPhone 18 Pro, iOS 27.2). Why: every button was cut on the owner's phone, in all eight states (1 Dec 2026); on 4 Dec three elements were cut at the island's corners while each ended above 163 pt.")
     fi
-    if ! git grep --untracked -q -E -e 'iPhone[- ](14[- ]Pro|1[5-9]|[2-9][0-9]|Air)' -- "${runs[@]}" ':!*.swift' ${spec[@]+"${spec[@]}"} 2>/dev/null; then
+    if ! git grep --untracked -q -E -e 'iPhone[- ](14[- ]Pro|1[5-9]|[2-9][0-9]|Air)' -- "${runs[@]}" ':!*.swift' ':!.practices' ${spec[@]+"${spec[@]}"} 2>/dev/null; then
         findings+=("no test run names an iPhone with a Dynamic Island. Fix: run those tests on com.apple.CoreSimulator.SimDeviceType.iPhone-16 too, at extra-extra-large text. Why: an iPhone SE has no island, so nothing there can show it cut.")
     fi
     boards=$(ui_boards)
