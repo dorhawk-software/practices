@@ -40,6 +40,11 @@ newest first, in the kinds common/changelog.md describes.
 
 ### Fixed
 
+- **`check-unused` no longer flags what iOS calls in App Intents.** A
+  type that conforms to `AppIntent`, `AppShortcutsProvider`, `AppEntity`,
+  `SetFocusFilterIntent` or their kin, and its `appShortcuts`,
+  `displayRepresentation`, `typeDisplayRepresentation`, `perform` or
+  `makeConfiguration`, were "unused": nothing in the app calls them.
 - **The surface gate no longer reads the whole project.** Before the
   agent's turn ended, the Claude Code hook hashed every file, ignored
   ones too, instead of `SURFACE_FILES`. It stopped at a Swift package's

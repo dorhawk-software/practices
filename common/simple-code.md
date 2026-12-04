@@ -315,7 +315,11 @@ compiler finds the private ones), and an inline `#[cfg(test)]` module is
 tests; in TypeScript and JavaScript it reads exports (tsc and ESLint find
 the rest). It leaves out what something else calls: overrides,
 operators, annotated Kotlin, `@main` and `@objc`, Swift's own protocols
-and delegates, a Rust item with an attribute such as `#[no_mangle]` or
+and delegates, App Intents' conformers in a Swift file (an `AppIntent`,
+`AppShortcutsProvider`, `AppEntity`, `SetFocusFilterIntent` and the
+like) and the requirements iOS calls on them (`appShortcuts`,
+`displayRepresentation`, `typeDisplayRepresentation`, `perform`,
+`makeConfiguration`), a Rust item with an attribute such as `#[no_mangle]` or
 `#[uniffi::export]`, a route export a web framework calls by its name
 (`generateMetadata`, `GET`, `loader`), default exports, `.d.ts` and
 `*.config.*` files. It runs

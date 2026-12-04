@@ -245,7 +245,9 @@ Fixes before another project adopts 1.30.1:
 - [x] check-cutoff's fix message names `build/` and a placeholder variable.
   The message is check-ui-tests'; it names the project's own variable and
   language, and the scratch place.
-- [ ] check-unused flags members iOS calls (App Intents, Focus filters).
+- [x] check-unused flags members iOS calls (App Intents, Focus filters).
+  Their names count as called in a Swift file that declares a conformer;
+  the same name in a file without one is still read.
 - [x] A UI test's first launch after a simulator boot can land on an instance
   iOS started itself, without the test's arguments, when an earlier run left
   a Live Activity or a background refresh behind. Boot, remove the app, then

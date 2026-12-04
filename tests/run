@@ -3230,6 +3230,30 @@ SWIFT
 p=$(project)
 unused_twins "$p"
 expect 0 "check-unused passes what Swift calls in Kotlin, and what something else calls" "$p/.practices/bin/check-unused"
+# App Intents: iOS calls the conformers and their requirements (Shortcuts, Siri, a Focus filter); the same name elsewhere is unused.
+cat >"$p/ios/App/Shortcuts.swift" <<'SWIFT'
+import AppIntents
+struct StartQuiet: AppIntent {
+    static var title: LocalizedStringResource = "Start quiet hours"
+    func perform() async throws -> some IntentResult { .result() }
+}
+struct AcmeShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] { [] }
+}
+struct Mode: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Mode"
+    var displayRepresentation: DisplayRepresentation { "Mode" }
+}
+struct QuietFilter: SetFocusFilterIntent {
+    func makeConfiguration() {}
+}
+SWIFT
+printf 'func displayRepresentation() {}\n' >"$p/ios/App/Plain.swift"
+out=$("$p/.practices/bin/check-unused" 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *'[unused] 1 finding'*'Plain.swift:1 displayRepresentation: nothing uses it'*) true ;; *) false ;; esac && ok ||
+    bad "check-unused passes what iOS calls in App Intents conformers, and finds the same name outside one (exit $st)" "$out"
+rm "$p/ios/App/Shortcuts.swift" "$p/ios/App/Plain.swift"
 printf 'class Old {\n    fun gone(): Span = first\n    // gone(), lastCall() in a comment call nothing\n    fun onlyTested(): Span = first\n}\nval first = Old()\n' >"$p/core/src/commonMain/Old.kt"
 printf 'class OldTest { fun old() = Old().onlyTested() }\n' >"$p/core/src/commonTest/OldTest.kt"
 printf 'struct Balanced: View {\n    var body: some View { Page(span: first) }\n}\nextension Page {\n    func lastCall() {}\n}\n' >"$p/ios/App/Balanced.swift"

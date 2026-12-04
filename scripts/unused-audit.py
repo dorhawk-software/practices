@@ -48,6 +48,20 @@ WITNESSES = set('body previews makeBody makeUIView updateUIView dismantleUIView 
                 'appendInterpolation appendLiteral animatableData perform placeholder getSnapshot getTimeline '
                 'configurationDisplayName main isDiscoverable openAppWhenRun authenticationPolicy'.split())
 DELEGATE = re.compile(r'\bfunc\s+\w+\s*\(\s*_\s+\w+\s*:')
+# App Intents: iOS reads what a type that conforms to one of these declares (Shortcuts, Siri, Spotlight, a Focus
+# filter, a widget's configuration). Until 1.30.2 an app's appShortcuts and displayRepresentation were "unused".
+INTENT_TYPES = re.compile(r'(?m)^[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:\w+[ \t]+)*?(?:struct|class|enum|actor|extension)[ \t]+\w+'
+                          r'(?:<[^>\n]*>)?[ \t]*:[^{\n]*\b(?:AppIntent|AppShortcutsProvider|AppEntity|TransientAppEntity|IndexedEntity|'
+                          r'AppEnum|EntityQuery|EntityStringQuery|EntityPropertyQuery|EnumerableEntityQuery|UniqueAppEntityQuery|'
+                          r'SetFocusFilterIntent|WidgetConfigurationIntent|ControlConfigurationIntent|LiveActivityIntent|'
+                          r'AudioPlaybackIntent|ForegroundContinuableIntent|OpenIntent|DeleteIntent|URLRepresentableIntent|'
+                          r'DynamicOptionsProvider|AppShortcutProviding)\b')
+# Their requirements, which iOS calls by name.
+INTENT_WITNESSES = set('appShortcuts shortcutTileColor updateAppShortcutParameters title description '
+                       'displayRepresentation typeDisplayRepresentation typeDisplayName caseDisplayRepresentations '
+                       'defaultQuery suggestedEntities entities defaultResult results perform parameterSummary '
+                       'openAppWhenRun isDiscoverable authenticationPolicy appContext makeConfiguration '
+                       'suggestedFocusFilters target value persistentIdentifier id'.split())
 # Rust attributes that say nothing about who calls it; any other (#[no_mangle], #[uniffi::export], #[tauri::command]) does.
 PLAIN_RUST = set('derive inline must_use allow expect warn deny deprecated doc cfg cfg_attr track_caller cold '
                  'non_exhaustive repr serde'.split())
@@ -71,6 +85,7 @@ class Source:
         self.test = bool(TEST.search(path))
         self.skipped = bool(SKIPPED.search(path))
         named = code_scan.strip(text, self.lang, True)
+        self.intents = self.lang == 'swift' and bool(INTENT_TYPES.search(self.code))
         self.test_words = collections.Counter()
         if self.lang == 'rust':   # an inline test module is tests: blanked from the main code, its words the tests'
             for start, end in reversed(self._test_mods()):
@@ -122,6 +137,8 @@ class Source:
             return name in FRAMEWORK
         if self.lang == 'kotlin':
             return any(a not in PLAIN for a in re.findall(r'@(?:\w+:)?(\w+)', said))
+        if self.intents and (name in INTENT_WITNESSES or INTENT_TYPES.search(lines[line - 1])):
+            return True
         return bool(ENTRY.search(said)) or name in WITNESSES or bool(DELEGATE.search(lines[line - 1]) and 'Delegate' in self.code)
 
     def marked(self, line):
