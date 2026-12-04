@@ -565,6 +565,25 @@ rows are this list's source; the most valuable first.
     GPUI's clipping, Cargo's workspace, the C runtime on Windows (done 4
     Dec 2026: 34 rules moved, seven merged into another, a new
     `ui/behaviour.md`; CHANGELOG.md lists where each went).
+- **Motion and craft, from seven UI videos** (4 Dec 2026; the owner
+  chose all four groups, and found a new app with no screen transitions
+  "boring"):
+  - [x] A change of place moves, in the direction of travel
+    (`ui/behaviour.md`): `check-motion` (place) finds a Swift view that
+    swaps screens on a page, step or route state nothing animates
+    (Unreleased).
+  - [ ] check-motion place reads Compose (`when (screen)` with no
+    `AnimatedContent`), React Native and the web.
+  - [ ] Nothing enters from scale 0 (about 0.97 and a fade); interface
+    transitions under about 300 ms unless marked; a press answers in
+    the same frame.
+  - [ ] check-ui geometry: more space above a heading than below; a
+    button's side padding at least its top; a destructive button kept
+    away from the main one; an overflowing horizontal scroller fades at
+    its edge.
+  - [ ] check-ui tells of generated design: too many font families or
+    monospace faces, full stops in titles, all-caps subtitles, each
+    deliberate one marked with its reason.
 - **UI:** the next checks for `check-ui`, in phase 7 above.
   - [x] A commit that changes an existing board names its before/after
     page (`check-commit-msg`, 1.6.2).

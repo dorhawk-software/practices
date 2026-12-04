@@ -90,6 +90,64 @@ def allowed(lines, ln):
     return m.group(1).strip() if m else None
 
 
+# A whole word, or a name that ends in one (calendarPage, nextStep); not stepUp or pageCount.
+PLACES = r"(?:page|screen|route|step|destination|\w+(?:Page|Screen|Route|Step|Destination))(?![\w])"
+VIEW = re.compile(r"\bsome\s+View\b")
+TRANSITION = re.compile(r"\.(?:transition|navigationTransition|matchedGeometryEffect)\s*\(")
+
+
+def view_bodies(code):
+    """(start, end) of every body that returns some View: var body, a @ViewBuilder func, a computed view."""
+    out = []
+    for m in VIEW.finditer(code):
+        k = code.find("{", m.end())
+        if k < 0 or code[m.end():k].strip() not in ("", ) and not code[m.end():k].lstrip().startswith("where"):
+            continue
+        out.append((k, matching(code, k, "{", "}")))
+    return out
+
+
+def animated_places(codes, places):
+    """The place names whose change something animates: set inside withAnimation, or .animation(_:value:) on them."""
+    names = set()
+    assign = re.compile(r"(?<![\w$])(?:[\w.]*\.)?(" + places + r")\s*(?:=(?!=)|\.toggle\s*\(|\.append\s*\(|\.removeLast\s*\()")
+    for code in codes:
+        for m in WITH.finditer(code):
+            k = code.find("{", m.end())
+            if k < 0:
+                continue
+            names.update(h.group(1) for h in assign.finditer(code[k:matching(code, k, "{", "}")]))
+        for m in MODIFIER.finditer(code):
+            args = code[m.end() - 1:matching(code, m.end() - 1, "(", ")")]
+            names.update(re.findall(r"\bvalue\s*:\s*(?:[\w.]*\.)?(" + places + r")\b", args))
+    return names
+
+
+def cuts(text, places, animated):
+    """Lines where a view swaps screens on a place state that nothing animates: a hard cut."""
+    code = strip(text)
+    lines = text.split("\n")
+    swap = re.compile(r"\bswitch\s+(?:[\w.]*\.)?(" + places + r")\s*\{"
+                      r"|\bif\s+let\s+(?:\w+\s*=\s*(?:[\w.]*\.)?)?(" + places + r")\s*[{,]")
+    bodies = view_bodies(code)
+    out = []
+    for m in swap.finditer(code):
+        name = m.group(1) or m.group(2)
+        if name in animated or not any(a < m.start() < b for a, b in bodies):
+            continue
+        # A transition on the swapped views says the change is animated where it's set, under any name.
+        block = code[m.start():matching(code, code.find("{", m.start()), "{", "}")]
+        if TRANSITION.search(block):
+            continue
+        ln = line_of(code, m.start())
+        reason = allowed(lines, ln)
+        if reason is None:
+            out.append((ln, f"swaps screens on \"{name}\" with nothing animating its change: a hard cut. Animate the change (withAnimation where it's set, or .animation(_:value: {name})) with a transition in the direction of travel, or use NavigationStack, sheets and TabView, which move by themselves."))
+        elif len(reason.split()) < 3:
+            out.append((ln, f"marks an exception without its reason (\"practices-allow motion: {reason}\"): say why in three words or more."))
+    return out
+
+
 def audit(path, text, names):
     code = strip(text)
     lines = text.split("\n")
@@ -124,30 +182,55 @@ def audit(path, text, names):
     return out
 
 
-def main(argv):
-    names = NAMES
-    if argv[:1] == ["--names"]:
-        names = NAMES + ("|" + argv[1] if argv[1] else "")
-        argv = argv[2:]
-    findings, broken = [], []
-    for path in argv:
+def read_all(paths, broken):
+    texts = {}
+    for path in paths:
         try:
-            text = open(path, encoding="utf-8").read()
+            texts[path] = open(path, encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as e:
             broken.append(f"{path}: {e}")
-            continue
-        findings += [(path, ln, msg) for ln, msg in sorted(audit(path, text, names))]
+    return texts
+
+
+def main(argv):
+    names, places, context = NAMES, PLACES, None
+    while argv[:1] in (["--names"], ["--places"], ["--context"]):
+        if argv[0] == "--names":
+            names = NAMES + ("|" + argv[1] if argv[1] else "")
+        elif argv[0] == "--places":
+            places = PLACES + ("|" + argv[1] if argv[1] else "")
+        else:
+            context = [f for f in open(argv[1], encoding="utf-8").read().split("\n") if f]
+        argv = argv[2:]
+    findings, broken = [], []
+    texts = read_all(argv, broken)
+    # Where a place is animated may be another file: read every Swift file for that.
+    others = read_all([f for f in (context or []) if f not in texts], [])
+    animated = animated_places([strip(t) for t in list(texts.values()) + list(others.values())], places)
+    selection, place = [], []
+    for path, text in texts.items():
+        selection += [(path, ln, msg) for ln, msg in sorted(audit(path, text, names))]
+        place += [(path, ln, msg) for ln, msg in sorted(cuts(text, places, animated))]
+    findings = selection + place
     if broken:
         print("check-motion could not read these, so it can't say they are clean:")
         for b in broken:
             print(f"  - {b}")
-    if findings:
-        n = len(findings)
+    if selection:
+        n = len(selection)
         print(f"[motion] {n} finding{'s' if n > 1 else ''}. Rule: A selection switches at once (.practices/docs/ui/visual-craft.md).")
         print("  Fix: set the selection without animation (drop withAnimation, or the .animation(_:value:) on it). Animate only what moves, such as a scroll to the chosen item.")
         print("  A highlight that slides from the old choice to the new one on purpose? Mark it on the line or the line above: practices-allow motion: <the reason>.")
         print("  Why: an iPhone app's chart flickered on every tap on a bar (25 Nov 2026): the old and the new bar faded across each other.")
-        for path, ln, msg in findings:
+        for path, ln, msg in selection:
+            print(f"  - {path}:{ln} {msg}")
+    if place:
+        n = len(place)
+        print(f"[place] {n} finding{'s' if n > 1 else ''}. Rule: A change of place moves, in the direction of travel (.practices/docs/ui/behaviour.md).")
+        print("  Fix: a deeper screen slides in from the trailing edge and back slides it out; a step slides the way it goes; a sheet rises; tabs still switch at once. With Reduce Motion, a cross-fade.")
+        print("  A cut on purpose (a screen that replaces the whole app, like a lock)? Mark it: practices-allow motion: <the reason>.")
+        print("  Why: an app's every screen change was a hard cut, 7 lines of animation in 127 Swift files, and its owner found it boring (4 Dec 2026).")
+        for path, ln, msg in place:
             print(f"  - {path}:{ln} {msg}")
     print(f"\ncheck-motion: {len(argv)} file{'s' if len(argv) != 1 else ''}: {len(findings) or 'no'} finding{'s' if len(findings) != 1 else ''}.")
     return 2 if broken else 1 if findings else 0

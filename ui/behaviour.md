@@ -311,6 +311,52 @@ every region that differs (`7×21 px differ at 636,1766`) and fails on
 any; `--skip-top` leaves out the status bar's clock. It reads PNGs from
 any platform. Shooting the screens is the project's own walk.
 
+## A change of place moves, in the direction of travel
+
+**What.** When the app goes somewhere else, the motion says where: a
+deeper screen slides in from the trailing edge and going back slides it
+out; a step slides the way the person is going; a sheet rises from the
+bottom; a menu grows from the control that opened it. Tabs still switch
+at once, as each platform's own tab bars do, and a selection inside a
+screen switches at once too ([visual-craft.md](visual-craft.md#a-selection-switches-at-once)).
+With reduced motion, the move becomes a short cross-fade. Interface
+motion is short: under about 300 ms.
+
+**Why.** On 4 Dec 2026 the owner, building a new iPhone app (Scops),
+found it boring: every screen change was a hard cut. It had 7 lines of
+animation in 127 Swift files, and its root view swapped screens with
+`if let page … else` and `switch page { … }` on a state set with no
+animation. The platform's own navigation (`NavigationStack`, sheets)
+would have moved by itself; a hand-written switch on state gets nothing,
+and it's the simpler thing to write. Shrike, which navigates with the
+platform's stacks and sheets, had none.
+
+**Apply.**
+- **SwiftUI:** prefer `NavigationStack`, `.sheet` and `TabView`. A view
+  that swaps screens on its own state animates the change where it's set,
+  `withAnimation(reduceMotion ? nil : .snappy) { page = .calendar }`,
+  and gives each swapped view its edge:
+  `.transition(reduceMotion ? .opacity : .move(edge: .trailing))`.
+- **Compose:** `AnimatedContent` with a slide in the direction of travel,
+  or the Navigation library's enter and exit transitions.
+- **React Native:** the navigator's native stack; a hand-swapped screen
+  uses `Animated` or Reanimated's layout animations.
+- **Web:** the View Transitions API (`document.startViewTransition`), or
+  a CSS transform transition; `prefers-reduced-motion` turns it into a
+  fade.
+- **GPUI:** animate the pane's offset with `with_animation`; a cut is the
+  default.
+- A cut on purpose (a lock screen that replaces the whole app) is marked
+  `// practices-allow motion: <the reason>`.
+
+**Check.** `check-motion` (place) reads the Swift files: a `switch` or an
+`if let` on a place state (`page`, `screen`, `route`, `step`,
+`destination`, or a name ending in one; `MOTION_PLACES` adds the app's
+own) inside a view, whose change nothing animates: no `withAnimation`
+around an assignment of it in any file, no `.animation(_:value:)` on it,
+no transition on the swapped views. Compose, React Native, the web and
+GPUI aren't read yet. Whether the direction is right is review.
+
 ## A tap outside a field ends typing
 
 **What.** A tap anywhere outside the text field in use ends typing: the

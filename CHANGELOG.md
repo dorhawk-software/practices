@@ -7,6 +7,13 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **A change of place moves** (`ui/behaviour.md`, "A change of place
+  moves, in the direction of travel"). `check-motion` now also finds a
+  SwiftUI view that swaps screens with a `switch` or an `if let` on a
+  page, screen, route, step or destination state that nothing animates:
+  a hard cut. Animate the change where it's set, with a transition in
+  the direction of travel, or use `NavigationStack` and sheets. The
+  app's own names for such states go in `MOTION_PLACES`.
 - **Every stack's escapes stay where they're listed** (`common/typed-code.md`,
   "An escape stays where it is listed"). `check-unsafe` read only Rust's
   `unsafe`; it now also finds Swift's force unwraps, `try!`, `as!` and

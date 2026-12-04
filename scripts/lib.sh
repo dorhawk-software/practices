@@ -140,6 +140,9 @@ UITEST_STATES_BASELINE='.practices/unaudited-states'
 # to selected..., selection..., highlighted..., ...Selection, ...Selected).
 MOTION_FILES=':(glob)**/*.swift :(exclude,glob)**/*Tests/** :(exclude,glob)**/*Tests.swift'
 MOTION_SELECTION=''
+# check-motion: more names of the states a view swaps screens on (a regex),
+# beside page, screen, route, step, destination and names ending in one.
+MOTION_PLACES=''
 # The website gate (check-site, common/product-site.md): the paths left out
 # (git pathspecs, excludes: the kit's own folders, test fixtures and design).
 SITE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/tests/** :(exclude,glob)**/fixtures/** :(exclude,glob)design/**'

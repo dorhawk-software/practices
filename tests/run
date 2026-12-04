@@ -1433,6 +1433,61 @@ st=$?
 [ $st != 0 ] && case $out in *"selections failed"*) true ;; *) false ;; esac && ok || bad "lint fails while a selection is animated" "$out"
 git -C "$p" add App/Chart.swift
 git -C "$p" commit -qm "Chart" >/dev/null 2>&1 && bad "pre-commit refuses an animated selection" || ok
+# A change of place moves (ui/behaviour.md): a view that swaps screens on
+# a page, step or route state nothing animates is a hard cut. Scops, 4 Dec
+# 2026: 7 lines of animation in 127 Swift files, every screen change a cut.
+p=$(project)
+mo() { (cd "$p" && .practices/bin/check-motion); }
+mkdir -p "$p/App"
+cat >"$p/App/Root.swift" <<'SWIFT'
+struct Root: View {
+    @State private var page: Page?
+    var body: some View {
+        if let page { PageView(page: page) } else { Home() }
+    }
+}
+struct Steps: View {
+    var step: Step
+    var body: some View {
+        switch step {
+        case .welcome: Welcome()
+        case .name: NameStep()
+        }
+    }
+}
+SWIFT
+out=$(mo) && bad "check-motion finds a screen swap nothing animates" "$out" ||
+    { case $out in *'[place] 2 findings'*'Root.swift:4 swaps screens on "page"'*'Root.swift:10 swaps screens on "step"'*) ok ;; *) bad "check-motion names both hard cuts and the rule" "$out" ;; esac; }
+cat >"$p/App/Open.swift" <<'SWIFT'
+struct Open: View {
+    @Environment(AppModel.self) var app
+    var body: some View { Button("Open") { withAnimation(.snappy) { app.page = .calendar } } }
+}
+SWIFT
+cat >>"$p/App/Root.swift" <<'SWIFT'
+struct Wizard: View {
+    @State var onboarding = Onboarding.welcome
+    var step: Step { onboarding.step }
+    var body: some View {
+        switch step {
+        case .welcome: Welcome().transition(.move(edge: .leading))
+        case .name: NameStep().transition(.move(edge: .trailing))
+        }
+    }
+}
+struct Row: View {
+    var row: BoardRow
+    var body: some View {
+        VStack { if let stepUp = row.stepUp { StepUpLine(stepUp: stepUp) } }
+    }
+}
+func plan(step: Step) -> Int { switch step { case .welcome: 1; case .name: 2 } }
+SWIFT
+out=$(mo)
+case $out in *'Root.swift:4'*) bad "a place set inside withAnimation in another file is animated" "$out" ;; *) ok ;; esac
+case $out in *'Root.swift:20'*|*'stepUp'*|*'Root.swift:31'*) bad "a transition on the swapped views, a row's optional line and a swap outside a view aren't hard cuts" "$out" ;; *) ok ;; esac
+sed -i '' 's|^        switch step {$|        // practices-allow motion: steps\n        switch step {|' "$p/App/Root.swift" 2>/dev/null || sed -i 's|^        switch step {$|        // practices-allow motion: steps\n        switch step {|' "$p/App/Root.swift"
+out=$(mo) && bad "a cut marked without a reason passes" || { case $out in *'without its reason'*) ok ;; *) bad "check-motion asks a marked cut for its reason" "$out" ;; esac; }
 
 # --- check-views: a joined line breaks between its parts (ui/visual-craft.md);
 # a quoted dot is marked with its reason

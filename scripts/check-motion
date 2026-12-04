@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# The motion gate: a selection switches at once (ui/visual-craft.md). In
-# the Swift files (MOTION_FILES) it finds a selection state set inside
-# withAnimation, or followed by .animation(_:value:). Animated, the old
+# The motion gate, in the Swift files (MOTION_FILES):
+# - a selection switches at once (ui/visual-craft.md): it finds a selection
+#   state set inside withAnimation, or followed by .animation(_:value:). Animated, the old
 # and the new choice cross-fade, and for a moment both are half lit. A
 # selection state is a name matched whole by MOTION_SELECTION (default:
 # selected..., selection..., highlighted..., ...Selection, ...Selected).
+# - a change of place moves (ui/behaviour.md): a view that swaps screens
+#   with a switch or an if-let on a place state (page, screen, route, step,
+#   destination, or a name ending in one; MOTION_PLACES adds the app's own)
+#   that nothing animates, neither withAnimation where it's set, in any
+#   file, nor .animation(_:value:), nor a transition on the swapped views.
+#   A cut is a hard cut. Scops, 4 Dec 2026: 7 lines of animation in 127
+#   Swift files, every screen change a cut, and its owner found it boring.
 # The reading is in motion-audit.py.
 #
 #   .practices/bin/check-motion            # every Swift file
@@ -44,4 +51,8 @@ if ! command -v python3 >/dev/null; then
     echo "check-motion: needs python3, which isn't installed; the selections are unchecked."
     exit 2
 fi
-python3 "$PRACTICES_BIN/motion-audit.py" --names "$MOTION_SELECTION" "${files[@]}"
+# Where a place's change is animated may be another file: the reader sees them all.
+context=$(mktemp)
+trap 'rm -f "$context"' EXIT
+motion_files >"$context"
+python3 "$PRACTICES_BIN/motion-audit.py" --names "$MOTION_SELECTION" --places "$MOTION_PLACES" --context "$context" "${files[@]}"

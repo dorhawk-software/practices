@@ -128,6 +128,9 @@
 # selection…, highlighted…, …Selection and …Selected (a regex alternation):
 #MOTION_FILES=':(glob)App/**/*.swift'
 #MOTION_SELECTION='picked\w*|chosen\w*'
+# The app's own names for a state a view swaps screens on, added to page,
+# screen, route, step, destination and names ending in one (a regex):
+#MOTION_PLACES='panel|sheetMode'
 
 # check-english: code is in English, even when the product isn't. The word
 # list of the product's language (one lowercase word per line; a starter:
