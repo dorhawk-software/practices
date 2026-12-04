@@ -171,7 +171,14 @@ if [ -n "$shipped" ] && ! printf '%s\n' "$audited" | tr '\n' '\0' | xargs -0 gre
     findings+=("the app ships ${shipped% } beyond its source language, and no audited UI test reads the run's language from the environment (no match of UITEST_LANGUAGE_ENV, $UITEST_LANGUAGE_ENV). Fix: in the launch helper, let language = ProcessInfo.processInfo.environment[\"ACME_LANGUAGE\"] ?? \"en\", passed as the app's own switch, \"-AppleLanguages\", \"(\\(language))\" and \"-AppleLocale\"; a lookup by an English label runs in the English run only. $lang_why")
 fi
 if [ -n "$shipped" ] && ! git grep --untracked -q -F -e 'check-cutoff' -- "${runs[@]}" ':!*.swift' ':!.practices' ${spec[@]+"${spec[@]}"} 2>/dev/null; then
-    findings+=("the app ships ${shipped% } beyond its source language, and nothing reads each language's pictures for text cut short. Fix: in the script that runs the UI tests, once per language on a larger iPhone at the default text size, TEST_RUNNER_ACME_LANGUAGE=cs xcodebuild test ... -resultBundlePath build/cs.xcresult, then .practices/bin/check-cutoff build/cs.xcresult cs. $lang_why")
+    # The fix in the project's own words: the variable its tests read the language from, and its first
+    # language. Until 1.30.2 it said TEST_RUNNER_ACME_LANGUAGE and build/cs.xcresult, a folder in the
+    # repository, where the kit never builds (common/agent-working-rules.md).
+    first=${shipped%% *}
+    variable=$(printf '%s\n' "$audited" | tr '\n' '\0' | xargs -0 grep -ohE -e "$UITEST_LANGUAGE_ENV" 2>/dev/null |
+        sed -nE 's/.*"([A-Za-z_][A-Za-z0-9_]*)".*/\1/p' | head -n 1)
+    variable=${variable:-<the variable your tests read the language from>}
+    findings+=("the app ships ${shipped% } beyond its source language, and nothing reads each language's pictures for text cut short. Fix: in the script that runs the UI tests, once per language on a larger iPhone at the default text size: out=\$(.practices/bin/scratch ui-$first), a folder outside the repository; TEST_RUNNER_$variable=$first xcodebuild test ... -resultBundlePath \"\$out/$first.xcresult\" (xcodebuild hands the tests $variable, without TEST_RUNNER_); then .practices/bin/check-cutoff \"\$out/$first.xcresult\" $first. $lang_why")
 fi
 # Every state the app can be launched in is audited, or says why not.
 app_files=$(git grep --untracked -l -E -e "$UITEST_STATES" -- '*.swift' ${spec[@]+"${spec[@]}"} 2>/dev/null |

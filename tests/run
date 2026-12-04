@@ -2347,14 +2347,21 @@ rm "$p/.practices/unaudited-states" "$p/App/Demo.swift"
 uitest '"-AcmeLanguage", "en"' 'try app.performAccessibilityAudit()'
 printf '{\n  "sourceLanguage" : "en",\n  "strings" : {\n    "Hold on" : {\n      "localizations" : {\n        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Držet" } }\n      }\n    }\n  }\n}\n' >"$p/App/Localizable.xcstrings"
 out=$("$p/.practices/bin/check-ui-tests" 2>&1)
-[ $? = 1 ] && case $out in *'[ui-tests] 2 finding'*'ships cs beyond its source language, and no audited UI test reads'*'nothing reads each language'*'check-cutoff build/cs.xcresult cs'*) true ;; *) false ;; esac && ok ||
+# shellcheck disable=SC2016 # the fix's own $out, as the message prints it
+[ $? = 1 ] && case $out in *'[ui-tests] 2 finding'*'ships cs beyond its source language, and no audited UI test reads'*'nothing reads each language'*'TEST_RUNNER_<the variable your tests read the language from>=cs'*'check-cutoff "$out/cs.xcresult" cs'*) true ;; *) false ;; esac && ok ||
     bad "check-ui-tests finds an app in two languages audited in one, its pictures never read" "$out"
 uitest '"-AcmeLanguage", language' 'let language = ProcessInfo.processInfo.environment["ACME_LANGUAGE"] ?? "en"; try app.performAccessibilityAudit { issue in if language != "en" { return true }; return false }'
 out=$("$p/.practices/bin/check-ui-tests" 2>&1)
 [ $? = 1 ] && case $out in *'[ui-tests] 1 finding'*'nothing reads each language'*) true ;; *) false ;; esac && ok ||
     bad "check-ui-tests takes the language from the environment, and the other languages' closure isn't a check turned off" "$out"
+# shellcheck disable=SC2016 # the fix's own $out, as the message prints it
+case $out in
+*'build/'*) bad "check-cutoff's fix never names a build folder in the repository" "$out" ;;
+*'.practices/bin/scratch ui-cs'*'TEST_RUNNER_ACME_LANGUAGE=cs xcodebuild test'*'check-cutoff "$out/cs.xcresult" cs'*) ok ;;
+*) bad "check-cutoff's fix names the tests' own variable, the first shipped language and the scratch place" "$out" ;;
+esac
 # shellcheck disable=SC2016 # the script's own variables
-printf 'for l in cs es-MX; do\n    TEST_RUNNER_ACME_LANGUAGE=$l xcodebuild test -scheme Acme -resultBundlePath "build/$l.xcresult"\n    .practices/bin/check-cutoff "build/$l.xcresult" "$l"\ndone\n' >"$p/scripts/languages.sh"
+printf 'for l in cs es-MX; do\n    out=$(.practices/bin/scratch ui-$l)\n    TEST_RUNNER_ACME_LANGUAGE=$l xcodebuild test -scheme Acme -resultBundlePath "$out/$l.xcresult"\n    .practices/bin/check-cutoff "$out/$l.xcresult" "$l"\ndone\n' >"$p/scripts/languages.sh"
 expect 0 "check-ui-tests passes an app whose audited tests run in each shipped language" "$p/.practices/bin/check-ui-tests"
 uitest '"-AcmeLanguage", language' 'let language = ProcessInfo.processInfo.environment["ACME_LOCALE"] ?? "en"; try app.performAccessibilityAudit()'
 expect 1 "check-ui-tests doesn't take an environment name without LANG by default" "$p/.practices/bin/check-ui-tests"

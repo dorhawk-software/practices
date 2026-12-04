@@ -17,6 +17,11 @@ newest first, in the kinds common/changelog.md describes.
   `check-surface` hashed its files in git's order, tracked before new, so
   a `git add` changed the stamp though no byte had changed. It sorts them
   now.
+- **`check-ui-tests`' fix for unread languages no longer builds into the
+  repository.** It told you to write the test result to `build/cs.xcresult`,
+  with a made-up `TEST_RUNNER_ACME_LANGUAGE`. It now names the variable
+  your tests read the language from, your first shipped language, and a
+  folder outside the repository (`.practices/bin/scratch`).
 
 ## 1.30.1 (2026-12-04)
 

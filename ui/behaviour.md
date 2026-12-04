@@ -255,8 +255,11 @@ Czech run failed on exactly the three. Spanish found two: the bar, and
    the helper passes `-AppleLanguages (cs)` and `-AppleLocale cs_CZ`.
    The script runs `TEST_RUNNER_ACME_LANGUAGE=cs xcodebuild test …`:
    xcodebuild hands a `TEST_RUNNER_` variable to the tests without its
-   prefix. Then `.practices/bin/check-cutoff build/cs.xcresult cs`. Run
-   on a larger iPhone (an iPhone 18 Pro).
+   prefix. The result goes outside the repository, to the scratch place
+   (`out=$(.practices/bin/scratch ui-cs)`, `-resultBundlePath
+   "$out/cs.xcresult"`). Then `.practices/bin/check-cutoff
+   "$out/cs.xcresult" cs`. Run on a larger iPhone (an iPhone 18 Pro).
+   `check-ui-tests` names the project's own variable and language.
 9. SwiftUI: buttons side by side in `ViewThatFits` need an equal-width
    `Layout`. `ViewThatFits` measured an `HStack` by its labels' summed
    widths. The `HStack` then gave each button half the row, so the

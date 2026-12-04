@@ -14,7 +14,7 @@ scripts/check-shots	ca7dcd35d95eec1e	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	82f17472
 scripts/check-size	27deb84330214939	2026-12-04	950	0.6	0.6	0	0	0	0	0	-	27e18ef4
 scripts/check-surface	8d20c8289628f996	2026-12-04	976	0.1	0.1	0	0	0	0	0	-	fe259285
 scripts/check-ui	a47ad66c7016b33a	2026-12-04	102	13.1	13.4	0	0	0	0	0	measured on another project: on this one v1.30.0 takes 13.2 s then 13.0 s	c12de953
-scripts/check-ui-tests	364f20af95b9252a	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	561ec90b
+scripts/check-ui-tests	3d8c5e932cea233e	2026-12-04	976	1.0	1.0	0	0	0	0	0	-	9e38d1c6
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	dfe0a735b54d88ac	2026-12-04	950	0.4	0.4	0	0	0	0	0	-	dda63f8a
 scripts/check-views	94d63a0c8f08b06b	2026-12-04	1125	0.4	0.5	0	0	0	0	0	-	5b3aa1e9

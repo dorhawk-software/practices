@@ -237,7 +237,9 @@ Fixes before another project adopts 1.30.1:
   The hook's surface gate read lib.sh's `drawn_files` (every file, the
   ignored ones too) instead of `SURFACE_FILES`; it hashes files only now,
   sorted, so a `git add` no longer changes the stamp.
-- [ ] check-cutoff's fix message names `build/` and a placeholder variable.
+- [x] check-cutoff's fix message names `build/` and a placeholder variable.
+  The message is check-ui-tests'; it names the project's own variable and
+  language, and the scratch place.
 - [ ] check-unused flags members iOS calls (App Intents, Focus filters).
 - [ ] A UI test's first launch after a simulator boot can land on an instance
   iOS started itself, without the test's arguments, when an earlier run left
