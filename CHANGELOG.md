@@ -13,6 +13,13 @@ newest first, in the kinds common/changelog.md describes.
   a Live Activity or a background refresh behind. Boot the simulator,
   `xcrun simctl uninstall` the app, then run the tests.
 
+- **A ratchet for `check-views`** (`common/gates.md`, "A ratchet for a
+  rule you can't meet yet"). An app adopting the kit no longer has every
+  view finding block its first commit. `check-views --write-baseline`
+  holds today's findings per file and rule in `.practices/views-baseline`;
+  a count may only fall, every run says what it holds, and `--held` lists
+  it.
+
 ### Changed
 
 - **The Dynamic Island is measured against the shape iOS clips it to**

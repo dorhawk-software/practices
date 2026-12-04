@@ -26,6 +26,15 @@
 #
 #   .practices/bin/check-views            # every Swift file
 #   .practices/bin/check-views FILE...    # just these
+#   .practices/bin/check-views --write-baseline  # the ratchet, from today's code
+#   .practices/bin/check-views --held     # what the ratchet holds, each finding with its fix
+#
+# An app adopting the kit with findings holds them in a ratchet,
+# VIEWS_BASELINE (.practices/views-baseline, "path<TAB>rule<TAB>count",
+# ratchet.py): a count per file and rule may only fall. Every run that
+# holds findings says how many, per rule. Until 1.30.2 there was none,
+# and an existing app's first commit after adopting the kit was blocked
+# by every finding at once.
 #
 # A deliberate one is marked on the line or the line above, with a reason
 # of three words or more:
@@ -49,8 +58,17 @@
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
+# The ratchet (here, not in lib.sh, as check-scale's: the checks that hash lib.sh keep their benchmarks).
+VIEWS_BASELINE=${VIEWS_BASELINE-.practices/views-baseline}
+mode=
+case ${1:-} in
+--write-baseline | --held)
+    mode=${1#--}
+    shift
+    ;;
+esac
 
-if [ $# -gt 0 ]; then
+if [ $# -gt 0 ] && [ "$mode" != write-baseline ]; then
     files=()
     for f in "$@"; do
         case $f in *.swift) files+=("$f") ;; esac
@@ -73,7 +91,7 @@ fi
 all=$(mktemp) || exit 2
 motion_files >"$all"
 git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.xcstrings' | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done >"$all.catalogs"
-python3 "$PRACTICES_BIN/view-audit.py" --buttons "$all" --catalogs "$all.catalogs" "${files[@]}"
+python3 "$PRACTICES_BIN/view-audit.py" --buttons "$all" --catalogs "$all.catalogs" --baseline "$VIEWS_BASELINE" --ratchet "$mode" "${files[@]}"
 st=$?
 rm -f "$all" "$all.catalogs"
 exit $st

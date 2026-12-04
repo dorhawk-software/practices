@@ -2069,6 +2069,30 @@ done
 case $out in *Tab.swift* | *Pact.swift:9* | *Pact.swift:11*) bad "check-views passes a ring drawn under, a visible rim and a named end space" "$out" ;; *) ok ;; esac
 printf 'struct Sheet: View {\n    var body: some View {\n        ScrollView {\n            Text("x")\n                // practices-allow end: a sheet, not a tab, with its own close button\n                .padding(.bottom, 23)\n        }\n    }\n}\n' >"$p/App/Pact.swift"
 expect 0 "check-views passes a marked end space" "$p/.practices/bin/check-views"
+# --- check-views ratchet: an app adopting the kit holds today's findings per file and rule (common/gates.md)
+p=$(project)
+mkdir -p "$p/App"
+ring='            Text("a").background(Color.red, in: Circle()).overlay(Circle().strokeBorder(Theme.cardGround, lineWidth: 2))'
+printf 'struct Avatars: View {\n    var body: some View {\n        VStack {\n%s\n%s\n        }\n    }\n}\n' "$ring" "$ring" >"$p/App/Pact.swift"
+expect 1 "check-views fails two rings before a baseline" "$p/.practices/bin/check-views"
+"$p/.practices/bin/check-views" --write-baseline >/dev/null 2>&1
+grep -qx "$(printf 'App/Pact.swift\tring\t2')" "$p/.practices/views-baseline" && ok || bad "check-views --write-baseline counts per file and rule" "$(cat "$p/.practices/views-baseline" 2>&1)"
+out=$("$p/.practices/bin/check-views" 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'check-views: 2 findings held on 1 file (ring 2; .practices/views-baseline); list them with check-views --held.'*) true ;; *) false ;; esac && ok ||
+    bad "check-views passes what its baseline holds, and says so per rule" "$out"
+out=$("$p/.practices/bin/check-views" --held 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'[ring] 2 findings'*'App/Pact.swift:4'*'App/Pact.swift:5'*'listed above'*) true ;; *) false ;; esac && ok ||
+    bad "check-views --held lists each held finding with its fix, and passes" "$out"
+printf 'struct Avatars: View {\n    var body: some View {\n        VStack {\n%s\n%s\n%s\n        }\n    }\n}\n' "$ring" "$ring" "$ring" >"$p/App/Pact.swift"
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] && case $out in *'App/Pact.swift [ring]: 3 findings, more than the 2'*) true ;; *) false ;; esac && ok ||
+    bad "check-views fails one finding more than its baseline holds" "$out"
+printf 'struct Avatars: View {\n    var body: some View {\n        VStack {\n%s\n        }\n    }\n}\n' "$ring" >"$p/App/Pact.swift"
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] && case $out in *'App/Pact.swift [ring]: down to 1: lower its number'*) true ;; *) false ;; esac && ok ||
+    bad "check-views asks for its baseline to be lowered once a finding is fixed" "$out"
 
 # --- check-scale: every spacing and radius is a step of the scale (ui/design-before-build.md); corners concentric (ui/visual-craft.md)
 p=$(project)

@@ -77,6 +77,7 @@ day its lock's confirmation drew its warning as a grey box with a 4 pt
 stripe down its left edge, whose corners broke the box's ("Seems kinda ai
 sloppy and on top of that it contains rounding visual bug").
 """
+import collections
 import glob
 import importlib.util
 import json
@@ -85,6 +86,8 @@ import re
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ratchet  # noqa: E402
 _spec = importlib.util.spec_from_file_location("motion_audit", os.path.join(os.path.dirname(os.path.abspath(__file__)), "motion-audit.py"))
 _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
@@ -98,6 +101,8 @@ DOT = r"(?:·|\\u\{00B7\}|\\u\{b7\})"
 JOIN = re.compile(r"[ \n](?:" + DOT + r"|\|)[ \n]|[ \n]" + DOT + r"|" + DOT + r"[ \n]", re.I)
 ONE_LINE = re.compile(r"^lineLimit\(\s*1\s*[,)]|^fixedSize\(\s*\)|^fixedSize\(\s*horizontal\s*:\s*true")
 IDENT = re.compile(r"[A-Za-z_]\w*")
+# A finding: its file, line, rule and what it says.
+Finding = collections.namedtuple("Finding", "file line rule msg")
 
 
 def allowed(rule, lines, ln):
@@ -656,7 +661,7 @@ RULES = {
 
 def main(argv):
     findings, broken = [], []
-    lists = {"--buttons": "", "--catalogs": ""}
+    lists = {"--buttons": "", "--catalogs": "", "--baseline": "", "--ratchet": ""}
     while argv[:1] and argv[0] in lists:
         lists[argv[0]], argv = argv[1], argv[2:]
     try:
@@ -672,13 +677,27 @@ def main(argv):
         except (OSError, UnicodeDecodeError) as e:
             broken.append(f"{path}: {e}")
             continue
-        findings += [(path, ln, rule, msg) for ln, rule, msg in sorted(audit(text, project))]
+        findings += [Finding(path, ln, rule, msg) for ln, rule, msg in sorted(audit(text, project))]
     if broken:
         print("check-views could not read these, so it can't say they are clean:")
         for b in broken:
             print(f"  - {b}")
+        return 2
+    baseline, mode = lists["--baseline"], lists["--ratchet"]
+    if mode == "write-baseline":
+        ratchet.write_baseline(baseline, findings, "check-views", "SwiftUI views that break a rule (ui/visual-craft.md)", "file")
+        return 0
+    try:
+        allowed = ratchet.read_baseline(baseline)
+    except ratchet.OldBaseline as e:
+        print(f"check-views can't read {baseline} (\"{e}\"): a line is \"path<TAB>rule<TAB>count\". Fix: run .practices/bin/check-views --write-baseline.")
+        return 2
+    shown, held, notes = ratchet.ratchet(findings, allowed, set(argv), baseline)
+    listed = held if mode == "held" else shown
+    if mode != "held":
+        ratchet.print_notes(notes)
     for rule, (name, doc, fix, why) in RULES.items():
-        mine = [f for f in findings if f[2] == rule]
+        mine = [f for f in listed if f.rule == rule]
         if not mine:
             continue
         n = len(mine)
@@ -688,8 +707,10 @@ def main(argv):
         print(f"  Why: {why}")
         for path, ln, _, msg in mine:
             print(f"  - {path}:{ln} {msg}")
-    print(f"\ncheck-views: {len(argv)} file{'s' if len(argv) != 1 else ''}: {len(findings) or 'no'} finding{'s' if len(findings) != 1 else ''}.")
-    return 2 if broken else 1 if findings else 0
+    n = 0 if mode == "held" else len(shown) + len(notes)
+    print(f"\ncheck-views: {len(argv)} file{'s' if len(argv) != 1 else ''}: {n or 'no'} finding{'s' if n != 1 else ''}.")
+    ratchet.held_line(held, "check-views", "file", baseline, mode == "held")
+    return 1 if n else 0
 
 
 if __name__ == "__main__":

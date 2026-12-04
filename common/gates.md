@@ -430,9 +430,10 @@ needs fixing if we ratchet?"
 **Apply.** The size allowlist (`.practices/size-allowlist`) is the same
 idea for file lengths. Use it for any countable rule. The kit's checks
 keep theirs per file: `check-unsafe`, `check-unused` and
-`check-english`. `check-ui`, `check-copy` and `check-scale` keep theirs
-per board or file and rule, in `.practices/ui-baseline`,
-`.practices/copy-baseline` and `.practices/scale-baseline`. Until 1.30.2
+`check-english`. `check-ui`, `check-copy`, `check-scale` and
+`check-views` keep theirs per board or file and rule, in
+`.practices/ui-baseline`, `.practices/copy-baseline`,
+`.practices/scale-baseline` and `.practices/views-baseline`. Until 1.30.2
 `check-scale` counted per file, and its concentric findings were held
 silently under its scale count; an old baseline is refused until it is
 written again.
@@ -442,9 +443,9 @@ the count.
 
 **Check.** Fix one finding: the gate asks you to lower the baseline. Add
 one: it fails, and lists every finding of that rule in that file. Every
-`check-ui`, `check-copy` and `check-scale` run that holds findings says
-how many, in one line ("check-ui: 165 findings held on 2 boards";
-`check-scale` adds the count per rule). `--held` prints each held
+`check-ui`, `check-copy`, `check-scale` and `check-views` run that holds
+findings says how many, in one line ("check-ui: 165 findings held on 2
+boards"; the Python checks add the count per rule). `--held` prints each held
 finding with its fix. They run where
 each check runs: claude-hook, pre-commit and lint; tests/run proves each
 case.

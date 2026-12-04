@@ -226,10 +226,14 @@ Fixes before another project adopts 1.30.1:
   caption's first letter. `maxY <= 163` passed all three. The rule
   (mobile/devices.md), the board check and the test template measure every
   element's corners against that shape.
-- [ ] A ratchet or a deferral line for check-views, check-warnings,
-  check-ui-tests and check-surface: without one, adopting the kit in an
-  existing app blocks every commit ("A ratchet for a rule you can't meet
-  yet").
+- [x] A ratchet for check-views (`.practices/views-baseline`, ratchet.py):
+  without one, adopting the kit in an existing app blocks every commit ("A
+  ratchet for a rule you can't meet yet").
+- [ ] The same for check-warnings, check-ui-tests and check-surface. Their
+  findings aren't counts per file: check-warnings has WARNINGS_OFF per
+  stack, check-ui-tests UITEST_STATES_BASELINE for its states, and
+  check-surface's one finding is a run of the tests. Each needs its own
+  deferral line (a setting with a reason, and a date) rather than a count.
 - [x] check-scale's baseline counts per file only, so concentric findings
   were held silently as "scale". Count per rule, and print the held line on
   every run, as check-ui does. Done with ratchet.py, shared by the Python
