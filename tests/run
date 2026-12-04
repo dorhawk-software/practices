@@ -160,6 +160,27 @@ mkdir -p "$p/crates/app/tests" "$p/vendor/x"
 lines 900 >"$p/crates/app/tests/flow.rs"
 lines 900 >"$p/vendor/x/lib.rs"
 expect 0 "integration tests get 1000, vendor is excluded" "$p/.practices/bin/check-size"
+# Every language the kit reads, not only Rust and JS/TS beside a package.json (until 1.30, an
+# iPhone app's 890-line Swift file had no limit).
+mkdir -p "$p/App" "$p/AppTests" "$p/site" "$p/core/src/test/kotlin" "$p/tools" "$p/cmd"
+lines 701 >"$p/App/Big.swift"
+expect 1 "a 701-line Swift file fails" "$p/.practices/bin/check-size"
+mv "$p/App/Big.swift" "$p/AppTests/BigTests.swift"
+expect 0 "a Swift UI or unit test file may reach SIZE_TESTS" "$p/.practices/bin/check-size"
+rm "$p/AppTests/BigTests.swift"
+lines 701 >"$p/site/app.js"
+expect 1 "a site's 701-line JavaScript fails without a package.json" "$p/.practices/bin/check-size"
+rm "$p/site/app.js"
+lines 900 >"$p/site/library.min.js"
+lines 900 >"$p/site/charts.js"
+echo 'site/charts.js linguist-vendored' >"$p/.gitattributes"
+lines 900 >"$p/core/src/test/kotlin/EngineTest.kt"
+lines 900 >"$p/tools/test_audit.py"
+lines 900 >"$p/cmd/main_test.go"
+expect 0 "minified and vendored code is left out; Kotlin, Python and Go tests get SIZE_TESTS" "$p/.practices/bin/check-size"
+lines 701 >"$p/tools/audit.py"
+expect 1 "a 701-line Python file fails" "$p/.practices/bin/check-size"
+rm -r "$p/App" "$p/AppTests" "$p/site" "$p/core" "$p/tools" "$p/cmd" "$p/.gitattributes"
 
 # --- check-unsafe
 p=$(project)

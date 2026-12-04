@@ -474,9 +474,9 @@ rows are this list's source; the most valuable first.
   already general (any HTML board), and so are check-voice, check-copy,
   check-english, check-permission-words, check-bands and check-shots
   (any PNGs). Ranked by what it brings to those four stacks:
-  - [ ] check-size reads every code file `code_files` lists (Swift,
-    Kotlin, Go, Python too), not only Rust and JS/TS: an iPhone app's
-    files have no size limit today.
+  - [x] check-size reads every code language (Swift, Kotlin, Java, Go,
+    Python, Dart too), and a site's JavaScript without a package.json
+    (Unreleased).
   - [ ] Coverage floors for every stack: `check-coverage` keeps its
     floors file and never-lower rule, with a reader per tool (Jest or
     Vitest's json-summary, Swift's `xccov` from an .xcresult, Kover);

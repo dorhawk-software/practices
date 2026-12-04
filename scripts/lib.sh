@@ -339,6 +339,22 @@ english_files() {
     git -c core.quotePath=false ls-files --cached --others --exclude-standard -- . ${spec[@]+"${spec[@]}"}
 }
 
+# The code files check-size reads: every language the kit reads, tracked or
+# new, without EXCLUDE, minified files, and code a .gitattributes names
+# linguist-vendored or linguist-generated (SIZE_EXCLUDE is check-size's own).
+# Until 1.30 only Rust, and JavaScript and TypeScript beside a package.json:
+# an iPhone app's or a plain site's files had no limit.
+size_files() {
+    local spec
+    read -r -a spec <<<"$EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        '*.rs' '*.swift' '*.kt' '*.kts' '*.java' '*.go' '*.py' '*.dart' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' \
+        ':(exclude,glob).practices/**' ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/*.min.js' ${spec[@]+"${spec[@]}"} |
+        git -c core.quotePath=false check-attr --stdin linguist-vendored linguist-generated |
+        awk -F': linguist-' '{ split($2, v, ": "); if (!($1 in own)) order[++n] = $1; own[$1] += (v[2] == "set" || v[2] == "true") }
+            END { for (i = 1; i <= n; i++) if (!own[order[i]]) print order[i] }'
+}
+
 # The code files check-simple and check-contracts read: tracked or new, in
 # a language code_scan.py reads, without SIMPLE_EXCLUDE and EXCLUDE.
 simple_files() {

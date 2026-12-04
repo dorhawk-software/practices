@@ -7,6 +7,14 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **Every language's files have a size limit**, not only Rust's and
+  JavaScript's beside a `package.json`. `check-size` now reads Swift,
+  Kotlin, Java, Go, Python and Dart, and a site's plain JavaScript, with
+  each language's test files at the test limit; minified files and code
+  `.gitattributes` marks vendored or generated are left out. After this
+  update, a file over 700 lines fails: split it, or list it in
+  `.practices/size-allowlist` with its count, which only falls.
+
 - **The boards keep the scale too** (`ui/design-before-build.md`, "Every
   spacing and radius is a step of the one scale"). `check-ui` (scale)
   measures every margin, padding, gap and corner radius a board computes,
