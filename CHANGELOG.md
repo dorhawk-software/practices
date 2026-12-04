@@ -30,6 +30,12 @@ newest first, in the kinds common/changelog.md describes.
   reaches the content. After this update, boards with a big corner over
   a small padding, or chips padded 4 by 6, get findings; fix them or mark
   them `data-allow="concentric: <the reason>"`.
+- **Edges that almost line up, line up** (`ui/visual-craft.md`, a new
+  rule). `check-ui` (near) finds text and pictures that start 1 to 4 px
+  from where the rest of their column starts, on neighbouring rows of
+  one container: an icon with its border drawn outside it pushes its
+  row's name 2 px right. Line them up, or mark one meant to stand apart
+  `data-allow="near: <the reason>"`.
 
 ### Fixed
 

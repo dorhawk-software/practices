@@ -227,10 +227,11 @@ own extra checks in `.practices/lint.d/`.
 | `ui-type.mjs` | check-ui's type checks: each text drawn in the face it asks for, never a fallback (Chrome's own report of the fonts it used), and times and counts in tabular figures |
 | `ui-controls.mjs` | check-ui's control checks, at every width: two alike buttons one under the other with nothing between, a menu of more than 12 choices, and a box with a stripe down one side |
 | `ui-concentric.mjs` | check-ui's concentric check, at every width: a rounded box's radius is the inner shape's plus the inset (around content, at most the inset), with the same padding on both axes under the corner |
+| `ui-near.mjs` | check-ui's near-edge check, at every width: starts of text and pictures 1 to 4 px apart on neighbouring rows of one container |
 | `ui-object.mjs` | check-ui's object check: every appearance of a `data-object`, on one board or across boards, drawn with the same line weight, proportions and corners for its size |
 | `ui-flow.mjs` | check-ui's flow check: the screens of one flow, compared across boards, with the last full measure of each kept by its content |
 | `ui-family.mjs` | check-ui's icon family check: an icon font's glyph, a drawing that names its stock set, and, on a board that declares its family (`data-family`), a glyph from anywhere else |
-| `ui-each.mjs` | check-ui's checks that run in the page at every width, called together: the join, corner, concentric and control checks |
+| `ui-each.mjs` | check-ui's checks that run in the page at every width, called together: the join, corner, concentric, near-edge and control checks |
 | `ui-join.mjs` | check-ui's join check, at every width: a separator joining parts on one line (" · ", " \| ") never ends or starts a line |
 | `ui-scale.mjs` | check-ui's scale check, at every width: every margin, padding, gap and radius a board computes is a step of the scale in DESIGN.md's front matter (the one check-scale reads) |
 | `ui-corner.mjs` | check-ui's corner check, at every width: a piece of a block is square where it meets the next piece, so the block has no notch in its side |

@@ -834,6 +834,37 @@ smallest padding on its other sides. The painted extent of drawings (a
 disc behind a mascot) is still a project's own script
 ([ENFORCEMENT.md](../ENFORCEMENT.md)).
 
+## Edges that almost line up, line up
+
+**What.** In one container, things that start at almost the same place
+start at the same place. Two starts 1 to 4 px apart on neighbouring
+rows read as a mistake: line them up, or move one 8 px or more so it
+reads as a column of its own.
+
+**Why.** On 4 Dec 2026 a check run over Shrike's lock-board proposal
+found the Threads row's name 2 px right of Instagram's and YouTube's.
+Its icon tile had a border and drew 2 px wider than the other icons, so
+the name column stepped sideways. Every other check passed; side by
+side the column looked loose. The owner had asked for the check the day
+before ("edges that almost line up: 1–4 px apart in one container") and
+chose this as its incident.
+
+**Apply.**
+1. Give every row of a list the same icon size, gap and padding. A
+   border goes inside the icon's box (box-sizing: border-box), never
+   around it.
+2. Start a heading, its rows and the note under them on one edge.
+3. An indent that means something (a reply under its message) is 8 px
+   or more, so it reads as meant.
+
+**Check.** `check-ui` (near), at every width: in one container (the
+nearest box with a ground, a shadow or a border all round, a phone
+frame, or the page), the first line of each block of text and each
+picture. Starts on different rows within 64 px of each other that are
+1 to 4 px apart are findings; the start most of the container's rows
+share is the column's. Right-aligned blocks are read by their ends;
+centred text isn't read. Marked `data-allow="near: <the reason>"`.
+
 ## Centred means on the axis
 
 **What.** A centred line of text sits on the centre axis of its column.

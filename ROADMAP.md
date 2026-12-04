@@ -447,6 +447,10 @@ rows are this list's source; the most valuable first.
   - [x] check-ui concentric: a rounded box against the shape or content
     under each corner on the boards, and its padding even under the
     curve (Unreleased).
+  - [x] check-ui near: starts 1 to 4 px apart on neighbouring rows of
+    one container (Unreleased).
+  - [ ] near, the rest: tops in a row (icons 2 px off one line), and
+    the app's own screens at the screenshot gate.
   - [ ] check-scale reads Kotlin and Compose (`.padding(12.dp)`,
     `RoundedCornerShape(8.dp)`), GPUI (`px(12.)`) and JS style objects.
   - [ ] A column of numbers measured on the boards (`check-ui`): one

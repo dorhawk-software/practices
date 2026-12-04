@@ -10,7 +10,7 @@ scripts/check-page	dd2a256b0e2972d1	2026-12-02	1124	1.3	0.9	0	0	0	0	0	-	4da59410
 scripts/check-scale	9a303a7f18f23d07	2026-12-02	940	0.4	0.4	0	0	0	0	0	-	d732ba0d
 scripts/check-size	7e77cb2a747c66ba	2026-12-04	950	0.0	0.0	0	0	0	0	0	-	faee5c73
 scripts/check-surface	b3ae6d3194d35bb2	2026-12-01	1123	0.0	0.0	0	0	0	0	0	-	cb1bf030
-scripts/check-ui	21099611c10f77a4	2026-12-04	950	7.0	6.9	0	0	0	0	0	-	c4b04398
+scripts/check-ui	56a02a07a4278293	2026-12-04	950	7.7	7.4	0	0	0	0	0	-	31fead22
 scripts/check-ui-tests	a0a945dd1d2ade18	2026-12-04	950	0.9	0.9	0	0	0	0	0	-	761f7238
 scripts/check-unused	26f65f1e668972e9	2026-12-01	1080	0.5	0.5	0	0	0	0	0	-	95304406
 scripts/check-views	dd41ecf6532abbd0	2026-12-02	940	0.4	0.4	0	0	0	0	0	-	53d97f13

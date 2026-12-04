@@ -1,7 +1,7 @@
 // check-ui's checks that run in the page at every render, since what they
 // measure depends on the width: a joined line's break (ui-join.mjs), a
 // block's corners (ui-corner.mjs), rounded shapes inside rounded shapes
-// (ui-concentric.mjs), and stacked buttons, long menus,
+// (ui-concentric.mjs), columns that almost line up (ui-near.mjs), and stacked buttons, long menus,
 // buttons that ask the person to load, steps without a way back and the
 // held-open island (ui-controls.mjs). ui-audit.mjs
 // calls eachRender once per board, theme and width; a flow's screens are
@@ -10,7 +10,8 @@ import { joinAudit } from "./ui-join.mjs";
 import { cornerAudit } from "./ui-corner.mjs";
 import { controlAudit } from "./ui-controls.mjs";
 import { concentricAudit } from "./ui-concentric.mjs";
+import { nearAudit } from "./ui-near.mjs";
 
 export async function eachRender(s, words) {
-  return [...(await joinAudit(s)), ...(await cornerAudit(s)), ...(await concentricAudit(s)), ...(await controlAudit(s, words))];
+  return [...(await joinAudit(s)), ...(await cornerAudit(s)), ...(await concentricAudit(s)), ...(await nearAudit(s)), ...(await controlAudit(s, words))];
 }

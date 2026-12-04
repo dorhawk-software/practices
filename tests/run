@@ -630,7 +630,7 @@ for f in "$here"/tests/ui/*.html; do
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
     status=$?
     case $name in
-    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok)
+    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | near-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok)
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
@@ -652,6 +652,14 @@ status=$?
     grep -q 'span.chip .*6 px in horizontally but 4 px vertically' <<<"$out" && ok ||
     bad "check-ui names the card, the tile and the chip whose corners aren't concentric" "$out"
 rm "$p/design/concentric.html"
+# Three rows of icon and name; the third icon's border is added outside its 24 px, so its name starts 2 px right.
+cp "$here/tests/ui/near.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/near.html 2>&1)
+status=$?
+[ $status = 1 ] && grep -q '"Initech Chat" starts 2 px right of where "Acme Mail", "Globex News" start' <<<"$out" &&
+    ! grep -q '"Acme Mail" starts' <<<"$out" && ok ||
+    bad "check-ui names the one name that starts 2 px off its column, not the two that agree" "$out"
+rm "$p/design/near.html"
 # --- check-ui scale: every margin, padding, gap and radius a board computes is a step of DESIGN.md's scale (ui/design-before-build.md)
 p=$(project)
 mkdir -p "$p/design"

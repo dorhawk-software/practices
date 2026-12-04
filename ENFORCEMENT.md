@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 118 partial, 133 todo, 55 review
+Today: 18 gate, 119 partial, 133 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -349,6 +349,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A row is as tall as what it holds | partial | check-bands: no empty band over 48 pt between two pieces of content on a screen's picture, exceptions listed with a reason; check-ui-tests: an audited app has a script that runs it (lint, claude-hook, pre-commit); check-views stretch: a Label made from a Screen Time token whose struct never fixes its height, practices-allow stretch (lint, claude-hook, Stop, pre-commit) | check-bands runs when the project's script runs the UI tests, not after an edit; which phone and text size the pictures come from, and whether a stand-in stretches like the real view, are review; boards aren't measured (Compact, not breathy). |
 | Separate targets keep their distance | gate | check-ui gap: 8 px between targets, across and down; segmented controls (tablist, radiogroup, a group of aria-pressed toggles) need no mark, the other exceptions are marked data-allow; a page behind an open sheet (aria-hidden, inert) isn't measured (claude-hook, Stop, pre-commit) | - |
 | Spacing is measured from what you see | partial | check-ui halo: rings of 2 px or more and glows keep 16 px from the ink of text, not its line box; check-ui inset: a filled box over a surface's edge leaves the surface's padding to its text (claude-hook, Stop, pre-commit) | The painted extent of drawings (an SVG's disc behind a mascot) to the text above it. |
+| Edges that almost line up, line up | partial | check-ui near: in one container on a board, at every width, the first line of each block and each picture, starts on neighbouring rows (within 64 px) 1 to 4 px apart; the start most rows share is the column; right-aligned blocks by their ends; data-allow="near: <reason>" | Tops in a row (a row of icons 2 px off one baseline) and the app's own screens aren't read. |
 | Centred means on the axis | partial | check-ui centre: a centred block more than 3 px off its column's axis (claude-hook, Stop, pre-commit) | A lone centred block among left-aligned siblings. |
 | Rank what the screen says | review | - | Which facts a string carries and which leads is semantic; only side checks like abbr/short forms having a full aria-label or title are measurable. |
 | Quieter is never less readable at a glance | todo | - | check-ui: elements marked data-state="KEY=VALUE" whose values differ are drawn with at least two differences, one of them not colour (the glyph, the weight, the words). |
