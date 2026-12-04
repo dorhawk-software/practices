@@ -22,7 +22,15 @@
 
 SURFACE_FILES=${SURFACE_FILES:-} SURFACE_TESTS=${SURFACE_TESTS:-}
 read -r -a drawn <<<"$SURFACE_FILES"
-surface_files() { [ -z "$SURFACE_FILES" ] || git ls-files --cached --others --exclude-standard -- "${drawn[@]}" | awk '!seen[$0]++'; }
+# Files only, tracked or new: a symlink to a folder (SwiftPM's .build/debug) is listed by git, and
+# `git hash-object` refuses it ("Unable to hash Core/.build/debug", 4 Dec 2026). A build folder holds
+# no source, and every build would change its files: left out too. Sorted: git lists tracked files
+# before new ones, so a `git add` reordered the list and changed the hash, though no byte changed.
+surface_files() {
+    [ -n "$SURFACE_FILES" ] || return 0
+    git ls-files --cached --others --exclude-standard -- "${drawn[@]}" ':(exclude,glob)**/.build/**' ':(exclude,glob)**/DerivedData/**' |
+        LC_ALL=C sort -u | while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done
+}
 case ${1:-} in
     --files)
         surface_files
@@ -44,7 +52,7 @@ if [ -z "$SURFACE_TESTS" ]; then
     echo "check-surface: no SURFACE_TESTS in .practices/config, nothing to check."
     exit 0
 fi
-hash() { surface_files | while IFS= read -r f; do [ -f "$f" ] && printf '%s %s\n' "$(git hash-object -- "$f")" "$f"; done | git hash-object --stdin; }
+hash() { surface_files | while IFS= read -r f; do printf '%s %s\n' "$(git hash-object -- "$f")" "$f"; done | git hash-object --stdin; }
 files=$(surface_files)
 [ -n "$files" ] || refuse "SURFACE_FILES='$SURFACE_FILES' names no file, so nothing says when SURFACE_TESTS are due. Fix: name the files of what the system draws, its tests too."
 stamp=$(git rev-parse --absolute-git-dir)/practices-surface-passed

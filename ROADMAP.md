@@ -215,6 +215,56 @@ is the source of everything Rust here; its commit links are in each doc.
     with an ongoing notification), taken from the platforms' own kits.
 - **Starts when:** Rust has settled (phase 1 proven in Crake and tern).
 
+## Next: 1.30.2 (found adopting 1.30.1 in an iOS app, 4 Dec 2026)
+
+Fixes before another project adopts 1.30.1:
+
+- [ ] The Dynamic Island rule measures the wrong edge. iOS clips an expanded
+  island's content to a shape 12 pt inside the island, corners concentric
+  (36 pt on an iPhone 18 Pro, iOS 27.2), measured from the pixels where a
+  shipped island lost a lock's shackle, the last digit of "4/4" and a
+  caption's first letter. `maxY <= 163` passed all three. The rule
+  (mobile/devices.md), the board check and the test template measure every
+  element's corners against that shape.
+- [ ] A ratchet or a deferral line for check-views, check-warnings,
+  check-ui-tests and check-surface: without one, adopting the kit in an
+  existing app blocks every commit ("A ratchet for a rule you can't meet
+  yet").
+- [ ] check-scale's baseline counts per file only, so concentric findings
+  were held silently as "scale". Count per rule, and print the held line on
+  every run, as check-ui does.
+- [x] check-surface hashes a build folder ("Unable to hash Core/.build/debug").
+  The hook's surface gate read lib.sh's `drawn_files` (every file, the
+  ignored ones too) instead of `SURFACE_FILES`; it hashes files only now,
+  sorted, so a `git add` no longer changes the stamp.
+- [ ] check-cutoff's fix message names `build/` and a placeholder variable.
+- [ ] check-unused flags members iOS calls (App Intents, Focus filters).
+- [ ] A UI test's first launch after a simulator boot can land on an instance
+  iOS started itself, without the test's arguments, when an earlier run left
+  a Live Activity or a background refresh behind. Boot, remove the app, then
+  test (mobile/devices.md).
+
+## Next: the design-system rules (the owner's choice, 4 Dec 2026)
+
+From the do's and don'ts of 134 published DESIGN.md analyses
+([github.com/voltagent/awesome-design-md](https://github.com/voltagent/awesome-design-md),
+counted per distinct brand). The files stay out of the kit: their own
+licence, and they describe marketing sites, not app screens. Each rule gets
+a check on boards and in SwiftUI.
+
+- [ ] The action colour marks actions and selection only: never body text,
+  never a large fill; one primary action per screen (105 and 52 brands).
+- [ ] A palette budget: neutrals plus the declared accents, content brings
+  the colour; no pure black or white for text or page unless the identity
+  records why (57 and 32 brands).
+- [ ] One button shape, recorded once in the identity (pill or rectangle; 52
+  and 36 brands, both say never mix), and one radius per role (88, 32).
+- [ ] The DESIGN.md template follows Google's format (tokens, a Do and a
+  Don't per token, known gaps), checked by `@google/design.md lint`.
+- Kept as it is: "Tone, not outlines". 46 brands separate surfaces with
+  hairlines and 12 by tone alone; the owner kept the rule (4 Dec 2026). The
+  counter-view goes beside it in ui/visual-craft.md.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by

@@ -3,6 +3,21 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Fixed
+
+- **The surface gate no longer reads the whole project.** Before the
+  agent's turn ended, the Claude Code hook hashed every file, ignored
+  ones too, instead of `SURFACE_FILES`. It stopped at a Swift package's
+  `.build/debug` ("Unable to hash Core/.build/debug"), and a changed
+  surface could pass unseen. It now reads `SURFACE_FILES`, files only:
+  a build folder or a link to a folder is left out.
+- **Staging a surface file no longer asks for the surface's tests again.**
+  `check-surface` hashed its files in git's order, tracked before new, so
+  a `git add` changed the stamp though no byte had changed. It sorts them
+  now.
+
 ## 1.30.1 (2026-12-04)
 
 ### New

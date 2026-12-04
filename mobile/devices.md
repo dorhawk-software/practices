@@ -73,7 +73,9 @@ don't fit the island". Four things let it through:
   with an island, or no marked board.
 - `check-surface` fails while `SURFACE_TESTS` haven't passed on these
   very sources, before the agent's turn ends and in pre-commit. It reads
-  a stamp and never runs a simulator from a hook.
+  a stamp and never runs a simulator from a hook. The stamp hashes files
+  only, tracked or new; a build folder (`.build`, `DerivedData`) and a
+  link to a folder are left out.
 - A state added without its test, a home screen widget and Android's
   notification: review.
 

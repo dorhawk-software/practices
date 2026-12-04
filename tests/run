@@ -2175,8 +2175,37 @@ printf "PRIVATE_TERMS=none\nSURFACE_FILES='Widgets/**'\nSURFACE_TESTS='test ! -f
 out=$("$p/.practices/bin/check-surface" 2>&1)
 [ $? = 1 ] && case $out in *"SURFACE_TESTS haven't passed on these sources"*'check-surface --run'*) true ;; *) false ;; esac && ok ||
     bad "check-surface finds sources its tests never passed on" "$out"
+echo '// the day' >"$p/Widgets/Day.swift"
 expect 0 "check-surface --run runs the tests and stamps the sources" "$p/.practices/bin/check-surface" --run
 expect 0 "check-surface passes the stamped sources" "$p/.practices/bin/check-surface"
+git -C "$p" add Widgets/Day.swift # tracked now, so git lists it before the new Night.swift: no byte changed
+expect 0 "check-surface's stamp holds when a source is staged, the files' order aside" "$p/.practices/bin/check-surface"
+git -C "$p" rm -q --cached Widgets/Day.swift
+rm "$p/Widgets/Day.swift"
+"$p/.practices/bin/check-surface" --run >/dev/null 2>&1
+# A Swift package's build folder, untracked and not ignored: SwiftPM's .build/debug is a symlink to a
+# folder, which `git hash-object` refuses ("Unable to hash Core/.build/debug", 4 Dec 2026).
+mkdir -p "$p/Widgets/.build/out/Debug"
+ln -s out/Debug "$p/Widgets/.build/debug"
+echo 1 >"$p/Widgets/.build/.lock"
+mkdir -p "$p/Shared"
+ln -s ../Shared "$p/Widgets/Shared"
+out=$("$p/.practices/bin/check-surface" --files 2>&1)
+[ "$out" = Widgets/Night.swift ] && ok || bad "check-surface lists files only, never a build folder or a symlink to a folder" "$out"
+expect 0 "check-surface's stamp holds while a build folder beside the sources changes" "$p/.practices/bin/check-surface"
+printf "PRIVATE_TERMS=none\nSURFACE_FILES='Widgets/**'\nSURFACE_TESTS='test ! -f Widgets/cut'\nMOTION_FILES='Widgets/**'\n" >"$p/.practices/config"
+out=$(cd "$p" && printf '{"hook_event_name":"Stop","stop_hook_active":false}' | .practices/bin/claude-hook 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'Unable to hash'*) false ;; *) true ;; esac && ok ||
+    bad "claude-hook's gates hash files only, never a symlink to a folder (exit $st)" "$out"
+out=$(cut -d ' ' -f 2- "$p/.git/practices-surface.hashes" 2>&1)
+[ "$out" = Widgets/Night.swift ] && ok || bad "claude-hook's surface gate reads SURFACE_FILES, never every file of the project" "$out"
+echo '// wider' >>"$p/Widgets/Night.swift" # the surface gate fails, so the turn's end says what every gate printed
+out=$(cd "$p" && printf '{"hook_event_name":"Stop","stop_hook_active":false}' | .practices/bin/claude-hook 2>&1)
+case $out in *'Unable to hash'*) bad "a failing turn's end says nothing of a symlink to a folder in a gate's list" "$out" ;; *"SURFACE_TESTS haven't passed"*) ok ;; *) bad "claude-hook's surface gate fails on a changed source" "$out" ;; esac
+"$p/.practices/bin/check-surface" --run >/dev/null 2>&1
+printf "PRIVATE_TERMS=none\nSURFACE_FILES='Widgets/**'\nSURFACE_TESTS='test ! -f Widgets/cut'\n" >"$p/.practices/config"
+rm -rf "$p/Widgets/.build" "$p/Widgets/Shared"
 echo '// wider' >>"$p/Widgets/Night.swift"
 expect 1 "check-surface asks again once a source changed" "$p/.practices/bin/check-surface"
 : >"$p/Widgets/cut"

@@ -80,8 +80,11 @@ gitdir=
 if [ -n "$root" ]; then
     gitdir=$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)
 fi
+# Not drawn_files: gate sources lib.sh, whose drawn_files (every file, the ignored ones too, when given
+# no path) took this one's place, so until 1.30.2 the surface gate hashed a whole project and stopped
+# at SwiftPM's .build/debug ("Unable to hash Core/.build/debug", 4 Dec 2026).
 # shellcheck disable=SC2317,SC2329 # called by its name, in gate (SC2317 in shellcheck before 0.10.0, as on CI)
-drawn_files() { "$bin/check-surface" --files; }
+surface_list() { "$bin/check-surface" --files; }
 # shellcheck disable=SC2317,SC2329 # called by its name, in gate
 scale_files() { "$bin/check-scale" --files; }
 gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed; the findings on stderr otherwise
@@ -92,7 +95,8 @@ gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed;
         cd "$root" || exit 0
         # shellcheck source=lib.sh
         . "$bin/lib.sh" >/dev/null 2>&1 || exit 0
-        all=$("$list")
+        # Files only: `git hash-object` refuses a symlink to a folder, and its hashes no longer line up with the names.
+        all=$("$list" | while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done)
         [ -n "$all" ] || exit 0
         printf '%s\n' "$all" | git hash-object --stdin-paths | paste -d ' ' - <(printf '%s\n' "$all") >"$state.now"
         {
@@ -211,7 +215,7 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
         gate unused unused_files check-unused
         u=$?
         # Only here too: it says whether the surface's tests passed on these sources, and an edit always changes them.
-        gate surface drawn_files check-surface
+        gate surface surface_list check-surface
         s=$?
         [ $g = 0 ] && [ $c = 0 ] && [ $u = 0 ] && [ $s = 0 ]
     } 2>&1)
