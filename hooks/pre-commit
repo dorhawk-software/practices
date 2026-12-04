@@ -12,7 +12,9 @@
 # check-contracts); its scripts remove what they write (check-scratch); its website serves its facts as text
 # (check-site); the Claude Code hooks stay wired (check-hooks); when Rust files are
 # committed, the lint gate and the coverage floors; when JavaScript or
-# TypeScript files are, the lint gate and the tests (NPM_TEST). It runs at
+# TypeScript files are, the lint gate and the tests (NPM_TEST); when code in
+# another language the kit reads (Swift, Kotlin, Java, Go, Python, Dart, or
+# JS with no package.json) or its build settings are, the lint gate. It runs at
 # the lowest CPU priority: the person committing is usually working on the
 # same machine.
 set -uo pipefail
@@ -183,4 +185,13 @@ if [ -f package.json ] && grep -qE '(\.(ts|tsx|js|jsx|mjs|cjs)|package(-lock)?\.
         printf 'npm run %s failed:\n%s\n' "$NPM_TEST" "$out"
         exit 1
     fi
+    linted=1
+fi
+# Code in any other language the kit reads (JavaScript too, in a site with no
+# package.json), or the settings that build it:
+# the same gate (sizes, warnings, simple and typed code, unused code).
+# Until 2026-12-04 it ran only for Rust and JS/TS, so a Swift, Kotlin,
+# Python or Go project's commits skipped it.
+if [ -z "$linted" ] && grep -qE '(\.(swift|kts?|java|go|py|dart|[mc]?[jt]sx?)|/project\.pbxproj|(^|/)Package\.swift|(^|/)build\.gradle(\.kts)?)$' <<<"$staged"; then
+    nice -n 19 "$bin/lint" || exit 1
 fi

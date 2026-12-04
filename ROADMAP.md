@@ -491,14 +491,15 @@ rows are this list's source; the most valuable first.
     `practices-ci.yml` runs `.practices/bin/ci` (the pushed commits'
     messages, the lint gate, the coverage floors) on one Linux runner
     (Unreleased).
-  - [ ] The git hooks run the lint gate in every project. Today
-    pre-commit runs it only when Rust files (with a Cargo.toml) or JS/TS
-    files (with a package.json) are committed, and claude-hook only after
+  - [x] The git hooks run the lint gate in every project (done 4 Dec
+    2026: pre-commit on any code the kit reads, claude-hook after
+    xcodebuild, swift, Gradle, go and pytest too). Until then
+    pre-commit ran it only when Rust files (with a Cargo.toml) or JS/TS
+    files (with a package.json) were committed, and claude-hook only after
     cargo or npm commands, so in a Swift, Kotlin, Python or plain website
-    project check-size, check-warnings and the rest run only in CI or by
-    hand. Found by a docs review on 4 Dec 2026; the gate takes 10–13 s on
-    an iPhone app's clone, so running it on any staged code file costs
-    that per commit.
+    project check-size, check-warnings and the rest ran only in CI or by
+    hand. Found by a docs review on 4 Dec 2026. The gate takes 10–13 s on
+    an iPhone app's clone, now paid by each commit of its code.
   - [ ] CI, the rest: rust-ci.yml re-checks pushed commit messages too
     (it needs a kit with `.practices/bin/ci`, so it waits a release:
     the `@v1` workflow moves before a project's weekly kit update lands);

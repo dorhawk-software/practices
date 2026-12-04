@@ -6,9 +6,10 @@ description: Run a project's practices lint gate (.practices/bin/lint) and cover
 # The practices gate
 
 A project with a `.practices/` folder treats every lint as an error. The
-gate is the same everywhere: the Claude Code hook after cargo builds and
-tests and after npm or npx tests, tsc and ESLint, the pre-commit hook, and
-CI all run `.practices/bin/lint`.
+gate is the same everywhere: the Claude Code hook after a build or a test
+run in any stack (cargo, npm or npx, xcodebuild, swift, Gradle, go, pytest),
+the pre-commit hook when code is committed, and CI all run
+`.practices/bin/lint`.
 
 ## Run it
 

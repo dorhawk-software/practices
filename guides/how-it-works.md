@@ -49,10 +49,9 @@ The checks that read code, not a build, read every language the kit knows
 (Rust, Swift, Kotlin, Java, Go, Python, JavaScript, TypeScript; Dart for
 file sizes): file sizes, simple and typed code, unused code, warnings as
 errors. Swift and JS/TS folders get coverage floors too, and a project in
-any language but Rust gets CI from `practices-ci.yml`. In a project with
-neither a `Cargo.toml` nor a `package.json`, the git hooks don't run the
-lint gate yet: CI does, or `.practices/bin/lint` by hand
-([ROADMAP.md](../ROADMAP.md)).
+any language but Rust gets CI from `practices-ci.yml`. The pre-commit hook
+runs the lint gate whenever code in any of these languages is committed,
+and `claude-hook` after a build or a test run in any of these stacks.
 
 The same scripts run in four places: by hand, in the git hooks, in the
 Claude Code hook, and in CI. A check that passes on your machine passes in
@@ -151,7 +150,7 @@ also in `rules.md`.
 | `check-ui` | design boards rendered in headless Chrome at each width and theme: nothing past its surface, buttons follow their column and name their outcome, 8 px between targets, 11 px text, contrast and the rest of [ui/visual-craft.md](../ui/visual-craft.md)'s measurable rules, and each mark at its smallest size ([ui/identity-pass.md](../ui/identity-pass.md)); across boards, a flow's screens keep their header's places; `data-allow="rule: reason"` marks a deliberate exception | Claude hook (edits, Stop), pre-commit |
 | `check-page` | proposal and review pages (`UI_PAGES`) at 375 and 390 px, as the owner reads them on a phone: nothing scrolls sideways, no one-letter word ends a line where its language ties it, no image past the screen or blurred past 2x, the doctype, charset and language there ([ui/design-before-build.md](../ui/design-before-build.md#proposal-pages-pass-a-checklist-before-review)); every screen mock carries the record of its critique, unchanged since ([the same](../ui/design-before-build.md#every-mock-is-critiqued-before-its-shown-and-again-after-it-changes)) | Claude hook (edits, Stop), pre-commit |
 | `check-hooks` | `.claude/settings.json` still runs `claude-hook` after edits and on Stop | pre-commit |
-| `claude-hook` | disk floor after every command; lint after cargo builds and tests, and after npm or npx tests, tsc and ESLint; check-ui on a board that changed, check-page on a proposal page that changed, check-voice and check-copy on copy that changed, check-permission-words on copy or code, check-motion and check-views on Swift, check-xcode and check-ui-tests on Xcode files, check-english on any file; check-ios-artefact after an archive; on Stop, the turn can't end while a changed file fails a gate | Claude Code; when the turn ends, check-asked on the session's transcript |
+| `claude-hook` | disk floor after every command; lint after a build or a test run in any stack (cargo, npm or npx, xcodebuild, swift, Gradle, go, pytest); check-ui on a board that changed, check-page on a proposal page that changed, check-voice and check-copy on copy that changed, check-permission-words on copy or code, check-motion and check-views on Swift, check-xcode and check-ui-tests on Xcode files, check-english on any file; check-ios-artefact after an archive; on Stop, the turn can't end while a changed file fails a gate | Claude Code; when the turn ends, check-asked on the session's transcript |
 | `disk-guard` | keeps `DISK_FLOOR_GB` free (or a third of the disk, where that is less) on every disk the builds write to: cargo's, Xcode's DerivedData, Gradle's, `node_modules` | Claude hook |
 | `prune-caches` | deletes GitHub caches a newer one of the same kind replaced | CI on main |
 | `sweep-target` | keeps only the build units cargo used, before caching by hand | CI, packaging |
@@ -363,8 +362,10 @@ by `bin/install --templates`:
 ```
 
 After each shell command an agent runs, `claude-hook` checks the disk floor,
-and after a cargo build, test, check, clippy, run or nextest, or an npm or npx
-test, verify, lint, jest, tsc or eslint, it runs the lint gate. After any edit, it runs `check-ui` on each design board whose content
+and after a cargo build, test, check, clippy, run or nextest, an npm or npx
+test, verify, lint, jest, tsc or eslint, an xcodebuild build, test or
+archive, a `swift build` or `swift test`, a Gradle build, test, check or
+assemble, a `go build`, `test` or `vet`, or pytest, it runs the lint gate. After any edit, it runs `check-ui` on each design board whose content
 changed, `check-page` on each proposal page that changed, `check-voice` on
 each copy file that changed, and `check-copy` on
 each board or copy file that changed, and on any that failed before. A

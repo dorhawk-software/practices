@@ -18,8 +18,9 @@ deny.toml, clippy) don't apply. A project in another language (Swift,
 Kotlin, a website) gets the language-neutral part, the git hooks (privacy
 and commit messages: start-a-new-project.md step 4), and the checks that
 read its code (sizes, simple and typed code, unused code, warnings as
-errors; Swift's coverage floors read an `.xcresult`). Its git hooks don't
-run the lint gate yet: CI does, through `practices-ci.yml`.
+errors; Swift's coverage floors read an `.xcresult`): the pre-commit hook
+runs the lint gate when its code is committed, and CI through
+`practices-ci.yml`.
 
 ## 1. Get the kit
 

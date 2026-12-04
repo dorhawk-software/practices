@@ -471,7 +471,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | How `.practices/bin/lint` runs it | gate | lint (tsc, NPM_CHECKS) via claude-hook, pre-commit and practices-ci.yml; pre-commit runs NPM_TEST | tsc is skipped silently without tsconfig.json. |
 | The gate visits every file | todo | - | Compare ESLint's linted files (`eslint --format json .` filePaths) with lib.sh js_files and fail on any tracked .ts/.tsx/.js/.mjs/.cjs not linted; run in lint. |
 | No two names that differ only by case | todo | - | Add `git ls-files \| tr A-Z a-z \| sort \| uniq -d` (non-empty fails) to lint for every project, plus forceConsistentCasingInFileNames via tsc --showConfig. |
-| Size limits | gate | check-size over every code language (size_files: Rust, Swift, Kotlin, Java, Go, Python, Dart, JS/TS, with or without a package.json; minified and vendored code left out) in lint (claude-hook, pre-commit, practices-ci.yml) | The git hooks run lint only in a project with a Cargo.toml or a package.json; elsewhere it runs in CI or by hand. |
+| Size limits | gate | check-size over every code language (size_files: Rust, Swift, Kotlin, Java, Go, Python, Dart, JS/TS, with or without a package.json; minified and vendored code left out) in lint (claude-hook after any stack's build or tests, pre-commit when code in any of these languages is committed, practices-ci.yml) | - |
 
 ### [typescript/testing.md](typescript/testing.md)
 

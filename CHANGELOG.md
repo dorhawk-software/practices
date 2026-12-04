@@ -83,6 +83,14 @@ newest first, in the kinds common/changelog.md describes.
 
 ### Fixed
 
+- **The gate runs in every project, not only Rust and JavaScript ones.**
+  The pre-commit hook now runs the lint gate when Swift, Kotlin, Java, Go,
+  Python or Dart code, or a site's JavaScript without a package.json, is
+  committed, and the Claude Code hook after `xcodebuild`, `swift build` or
+  `swift test`, Gradle, `go test` and pytest. Before, those projects got
+  file sizes, warnings as errors and unused code only in CI. After this
+  update their commits run the gate (about 10 to 13 seconds on an iPhone
+  app), and may find what CI hasn't run yet.
 - **The hooks no longer fail at random under a newer shellcheck's race**:
   `claude-hook`, the pre-commit hook, `lib.sh`, `check-size` and
   `check-ui-tests` read a value into `grep -q` with a here-string, not a

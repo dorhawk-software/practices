@@ -5,8 +5,9 @@
 # PostToolUse (Bash, Edit, Write, MultiEdit, NotebookEdit):
 # - after every call: the disk's floor (disk-guard);
 # - after a cargo command that builds (build, test, check, clippy, run,
-#   nextest), or an npm/npx one that tests or checks (test, verify, lint,
-#   jest, tsc, eslint): the lint gate;
+#   nextest), an npm/npx one that tests or checks (test, verify, lint,
+#   jest, tsc, eslint), or a build or test in another stack (xcodebuild,
+#   swift, Gradle, go, pytest): the lint gate;
 # - when a design board (UI_BOARDS) changed since the last call, by any
 #   tool (a shell edit too): the UI gate, check-ui, on what changed; when
 #   a proposal or review page (UI_PAGES) changed: the page gate,
@@ -279,7 +280,11 @@ if grep -qE '(^|[;&|( ])xcodebuild( |$)' <<<"$command" &&
     fi
 fi
 
-grep -qE '(^|[;&|( ]|nice -n [0-9]+ )(cargo( \+[^ ]+)? +(build|b|test|t|check|c|clippy|run|r|nextest)|npm( run)? +(test|t|verify|lint)|npx( --no-install)? +(jest|tsc|eslint))( |$)' <<<"$command" ||
+# A build or a test run in any stack: cargo, npm/npx, xcodebuild (an action,
+# not -list), swift, Gradle, go, pytest.
+builds='(cargo( \+[^ ]+)? +(build|b|test|t|check|c|clippy|run|r|nextest)|npm( run)? +(test|t|verify|lint)|npx( --no-install)? +(jest|tsc|eslint)|swift +(build|test)|(\./)?gradlew? +[^ ]*(build|test|check|assemble)[^ ]*|go +(build|test|vet)|pytest|python3? +-m +pytest)'
+grep -qE "(^|[;&|( ]|nice -n [0-9]+ )$builds( |\$)" <<<"$command" ||
+    grep -qE '(^|[;&|( ]|nice -n [0-9]+ )xcodebuild( [^;&|]*)? (build|test|build-for-testing|test-without-building|archive)( |$)' <<<"$command" ||
     exit 0
 if ! out=$(nice -n 19 "$bin/lint" 2>&1); then
     printf 'Lint gate failed: fix these, then build again.\n\n%s\n' "$out" >&2

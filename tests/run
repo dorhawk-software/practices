@@ -600,12 +600,14 @@ printf '#!/bin/sh\necho run >>"%s/lint-runs"\n' "$p" >"$p/.practices/bin/lint"
 printf '#!/bin/sh\nexit 0\n' >"$p/.practices/bin/disk-guard"
 hook() { printf '{"tool_input":{"command":"%s"}}' "$1" | "$p/.practices/bin/claude-hook"; }
 runs() { [ -f "$p/lint-runs" ] && wc -l <"$p/lint-runs" | tr -d ' ' || echo 0; }
-for c in "cargo build" "cargo test -p app" "nice -n 19 cargo clippy --workspace" "cd x && cargo run" "cargo +nightly check" "cargo nextest run"; do
+for c in "cargo build" "cargo test -p app" "nice -n 19 cargo clippy --workspace" "cd x && cargo run" "cargo +nightly check" "cargo nextest run" \
+    "xcodebuild -scheme App -destination 'platform=iOS Simulator,name=iPhone 17' test" "nice -n 19 xcodebuild build -project App.xcodeproj" \
+    "swift build" "swift test --parallel" "./gradlew test" "gradle assembleDebug" "go test ./..." "go vet ./..." "pytest -q" "python3 -m pytest tests"; do
     before=$(runs)
     hook "$c" >/dev/null 2>&1
     [ "$(runs)" -gt "$before" ] && ok || bad "claude-hook runs lint after: $c"
 done
-for c in "ls" "cargo fmt" "git commit -m 'cargo build'" "cargo tree"; do
+for c in "ls" "cargo fmt" "git commit -m 'cargo build'" "cargo tree" "xcodebuild -list" "xcodebuild -showsdks" "swift --version" "go mod tidy" "./gradlew tasks" "python3 script.py"; do
     before=$(runs)
     hook "$c" >/dev/null 2>&1
     [ "$(runs)" = "$before" ] && ok || bad "claude-hook leaves lint alone after: $c"
@@ -641,6 +643,22 @@ rm "$p/about.html"
 printf 'Fix\n\nClaude-Session: https://claude.ai/code/session_01AbCdEfGhIjKlMnOpQrStUv\n' >"$work/m8"
 expect 1 "the commit-msg hook refuses a session link" nocargo git -C "$p" commit -q --allow-empty -F "$work/m8"
 [ ! -e "$work/cargo-runs" ] && ok || bad "cargo ran in a project without Rust" "$(cat "$work/cargo-runs")"
+# The lint gate runs on any code the kit reads, with no Cargo.toml or
+# package.json: until 2026-12-04 a Swift file of any size went through.
+printf 'print("hello")\n' >"$p/main.swift"
+git -C "$p" add main.swift
+expect 0 "a small Swift file goes through the lint gate" nocargo git -C "$p" commit -q -m "Say hello"
+for i in $(seq 1 720); do printf 'print(%s)\n' "$i"; done >"$p/main.swift"
+git -C "$p" add main.swift
+out=$(nocargo git -C "$p" commit -q -m "Count" 2>&1) && bad "pre-commit runs the lint gate on Swift: a 720-line file went through" ||
+    { grep -q "file sizes" <<<"$out" && ok || bad "pre-commit refused the Swift file, but not for its size" "$out"; }
+git -C "$p" reset -q --hard
+printf '{"compilerOptions": {"checkJs": true}}\n' >"$p/jsconfig.json"
+for i in $(seq 1 720); do printf 'console.log(%s);\n' "$i"; done >"$p/app.js"
+git -C "$p" add app.js jsconfig.json
+out=$(nocargo git -C "$p" commit -q -m "Count" 2>&1) && bad "pre-commit runs the lint gate on a site's JavaScript with no package.json: a 720-line file went through" ||
+    { grep -q "file sizes" <<<"$out" && ok || bad "pre-commit refused the site's JavaScript, but not for its size" "$out"; }
+git -C "$p" reset -q --hard
 
 # --- a JavaScript/TypeScript project: the gate, sizes, the hooks
 p=$(project)
@@ -1754,8 +1772,9 @@ with zipfile.ZipFile(sys.argv[2], "w") as z:
             f = os.path.join(d, n); z.write(f, "Payload/" + os.path.relpath(f, os.path.dirname(sys.argv[1])))' "$app" "$p/build/export/Acme.ipa"
 out=$(xev "nice -n 19 xcodebuild -exportArchive -archivePath build/Acme.xcarchive -exportPath 'build/export' -exportOptionsPlist x.plist" | artefact "$p/.practices/bin/claude-hook" 2>&1)
 [ $? = 2 ] && case $out in *'Acme.ipa'*) true ;; *) false ;; esac && ok || bad "claude-hook checks the .ipa after xcodebuild -exportArchive" "$out"
-xev "xcodebuild build -scheme Acme" | artefact "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok ||
-    bad "claude-hook leaves the archive alone after a plain build"
+# A plain build runs the lint gate (since 2026-12-04), never the archive check.
+out=$(xev "xcodebuild build -scheme Acme" | artefact "$p/.practices/bin/claude-hook" 2>&1)
+case $out in *'check-ios-artefact'*) bad "claude-hook leaves the archive alone after a plain build" "$out" ;; *'Lint gate'*) ok ;; *) bad "claude-hook runs the lint gate after a plain xcodebuild build" "$out" ;; esac
 # Before an upload (PreToolUse): the build is checked first; a failing or
 # missing one isn't sent. Until 1.13.0 the check came after the upload.
 pre() { printf '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"%s"},"cwd":"%s"}' "$1" "$p"; }
