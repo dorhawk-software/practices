@@ -5,6 +5,14 @@ newest first, in the kinds common/changelog.md describes.
 
 ## Unreleased
 
+### New
+
+- **A UI test run starts from a removed app** (`mobile/devices.md`). A
+  test's first launch after a simulator boot can land on an instance iOS
+  started itself, without the test's arguments, when an earlier run left
+  a Live Activity or a background refresh behind. Boot the simulator,
+  `xcrun simctl uninstall` the app, then run the tests.
+
 ### Changed
 
 - **The Dynamic Island is measured against the shape iOS clips it to**

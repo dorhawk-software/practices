@@ -111,6 +111,31 @@ them again on a new iPhone or a new iOS before trusting them.
 - A state added without its test, a home screen widget and Android's
   notification: review.
 
+## A UI test run starts from a removed app
+
+**What.** Before an iOS UI test run, boot the simulator and remove the
+app from it. The test's launch is then the app's only start.
+
+**Why.** On 4 Dec 2026 an app's UI test got the onboarding, though its
+launch arguments skip it. An earlier run had left a Live Activity
+behind. The simulator's log showed iOS starting the app itself, about
+12 s after the boot, and again after xcodebuild reinstalled it. The
+test's first launch landed on that instance, which had none of the
+test's arguments. A background refresh can do the same.
+
+**Apply.**
+1. Boot the simulator: `xcrun simctl boot <udid>`.
+2. Remove the app: `xcrun simctl uninstall <udid> <bundle id>`.
+3. Then run `xcodebuild test`, which installs it again.
+
+Remove it before the run, never after it. `xcodebuild test` shuts the
+simulator down when it ends, and an uninstall then fails with "Unable to
+lookup in current state: Shutdown".
+
+**Check.** Review: the script that runs the UI tests boots, uninstalls,
+then tests. No kit script drives a simulator yet; a check in
+`check-ui-tests` is planned ([ROADMAP.md](../ROADMAP.md)).
+
 ## Config that native tools rewrite is held by tests
 
 **What.** Settings in native files that tools rewrite silently are

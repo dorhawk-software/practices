@@ -242,10 +242,13 @@ Fixes before another project adopts 1.30.1:
   The message is check-ui-tests'; it names the project's own variable and
   language, and the scratch place.
 - [ ] check-unused flags members iOS calls (App Intents, Focus filters).
-- [ ] A UI test's first launch after a simulator boot can land on an instance
+- [x] A UI test's first launch after a simulator boot can land on an instance
   iOS started itself, without the test's arguments, when an earlier run left
   a Live Activity or a background refresh behind. Boot, remove the app, then
-  test (mobile/devices.md).
+  test (mobile/devices.md, "A UI test run starts from a removed app").
+- [ ] check-ui-tests: the script that runs `xcodebuild test` on a simulator
+  boots it and runs `simctl uninstall` first ("A UI test run starts from a
+  removed app"; review until then).
 
 ## Next: the design-system rules (the owner's choice, 4 Dec 2026)
 
