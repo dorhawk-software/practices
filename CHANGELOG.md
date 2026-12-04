@@ -3,6 +3,16 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Fixed
+
+- **The hooks no longer fail at random under a newer shellcheck's race**:
+  `claude-hook`, the pre-commit hook, `lib.sh`, `check-size` and
+  `check-ui-tests` read a value into `grep -q` with a here-string, not a
+  pipe. Under `pipefail`, `grep -q` leaving at its first match could break
+  the pipe and fail a check that should pass; shellcheck 0.12.0 flags it.
+
 ## 1.29.0 (2026-12-02)
 
 ### New

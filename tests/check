@@ -33,7 +33,7 @@ if [ -x /bin/bash ] && /bin/bash -c '[ "${BASH_VERSINFO[0]}" -lt 4 ]'; then
     for f in scripts/lib.sh scripts/lint scripts/check-* scripts/claude-hook scripts/disk-guard scripts/install-hooks \
         hooks/* bin/install tests/run tests/example tests/links tests/check tests/readme tests/versions tests/enforcement \
         .githooks/pre-commit .githooks/commit-msg; do
-        head -1 "$f" | grep -q bash && run /bin/bash -n "$f"
+        grep -q bash <<<"$(head -1 "$f")" && run /bin/bash -n "$f"
     done
 fi
 run tests/links

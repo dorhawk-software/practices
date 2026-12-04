@@ -2,14 +2,15 @@
 # check	hash	date	files	first_s	again_s	calls	calls_again	turns	turn_tokens	tokens	why	seal
 scripts/check-asked	d1496c05b3fcba18	2026-12-02	1124	1.2	1.3	0	0	0	0	0	-	1d5b64a4
 scripts/check-bands	8ddf5d37537f1354	2026-12-01	854	0.1	0.1	0	0	0	0	0	-	75d1fb59
-scripts/check-contracts	b7c3d4dc4e7fa317	2026-12-01	1080	56.1	1.3	1	0	8	10442	86023	-	1105732c
+scripts/check-contracts	ba0bdcd85c8dc5fb	2026-12-04	362	63.2	0.2	2	0	15	12931	147143	-	e941c9c3
 scripts/check-copy	240f917555ecf564	2026-12-02	1124	0.4	0.4	0	0	0	0	0	-	06c8eff6
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
 scripts/check-cutoff	03d70930a6b8a1ea	2026-12-02	940	4.4	4.1	0	0	0	0	0	-	1b42ed58
 scripts/check-page	dd2a256b0e2972d1	2026-12-02	1124	1.3	0.9	0	0	0	0	0	-	4da59410
 scripts/check-scale	9a303a7f18f23d07	2026-12-02	940	0.4	0.4	0	0	0	0	0	-	d732ba0d
+scripts/check-size	7e77cb2a747c66ba	2026-12-04	950	0.0	0.0	0	0	0	0	0	-	faee5c73
 scripts/check-surface	b3ae6d3194d35bb2	2026-12-01	1123	0.0	0.0	0	0	0	0	0	-	cb1bf030
 scripts/check-ui	3a6ea156d42387bf	2026-12-02	1124	45.1	45.1	0	0	0	0	0	-	3521d551
-scripts/check-ui-tests	8c4da0afb5f05241	2026-12-02	940	1.2	1.0	0	0	0	0	0	-	e360b9d3
+scripts/check-ui-tests	a0a945dd1d2ade18	2026-12-04	950	0.9	0.9	0	0	0	0	0	-	761f7238
 scripts/check-unused	26f65f1e668972e9	2026-12-01	1080	0.5	0.5	0	0	0	0	0	-	95304406
 scripts/check-views	dd41ecf6532abbd0	2026-12-02	940	0.4	0.4	0	0	0	0	0	-	53d97f13

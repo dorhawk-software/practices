@@ -33,7 +33,7 @@ seen=$(mktemp)
 trap 'rm -f "$seen"' EXIT
 while IFS= read -r f; do
     [ -f "$f" ] || continue
-    if [ -n "$SIZE_EXCLUDE" ] && printf '%s\n' "$f" | grep -qE -- "$SIZE_EXCLUDE"; then
+    if [ -n "$SIZE_EXCLUDE" ] && grep -qE -- "$SIZE_EXCLUDE" <<<"$f"; then
         continue
     fi
     total=$(wc -l <"$f" | tr -d ' ')

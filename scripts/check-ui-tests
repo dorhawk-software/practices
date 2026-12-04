@@ -184,19 +184,19 @@ if [ -n "$app_files" ]; then
     while IFS= read -r f; do
         while IFS=: read -r n line; do
             [ -n "$n" ] || continue
-            if [ "$n" -gt 1 ] && sed -n "$((n - 1))p" "$f" | grep -q 'practices-allow audit:'; then
+            if [ "$n" -gt 1 ] && grep -q 'practices-allow audit:' <<<"$(sed -n "$((n - 1))p" "$f")"; then
                 allowed=yes
             else
                 allowed=
             fi
-            printf '%s\n' "$line" | grep -q 'practices-allow audit:' && allowed=yes
+            grep -q 'practices-allow audit:' <<<"$line" && allowed=yes
             for sw in $(printf '%s\n' "$line" | grep -oE -e "$UITEST_STATES" | sed -E 's/^[^"]*"([^"]+)".*/\1/'); do
                 seen="$seen $sw"
                 [ -n "$allowed" ] && continue
                 if [ -n "$audited" ] && printf '%s\n' "$audited" | tr '\n' '\0' | xargs -0 grep -qF -e "\"$sw\"" 2>/dev/null; then
                     continue
                 fi
-                printf '%s\n' "$listed" | grep -qx -F -e "$sw" && continue
+                grep -qx -F -e "$sw" <<<"$listed" && continue
                 unaudited="$unaudited"$'\n'"    $sw ($f:$n)"
             done
         done < <(grep -nE -e "$UITEST_STATES" "$f")

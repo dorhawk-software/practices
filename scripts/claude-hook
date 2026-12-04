@@ -159,8 +159,8 @@ here() { # here PATH: the path as the agent's shell saw it
 # whose options say "upload" had already reached App Store Connect.
 upload() { # the build an upload command sends; "?" when it uploads but names none; nothing otherwise
     local plist dest file
-    if printf '%s\n' "$command" | grep -qE '(^|[;&|( ])xcodebuild( |$)' &&
-        printf '%s\n' "$command" | grep -qE '(^|[[:space:]])-exportArchive([[:space:]]|$)'; then
+    if grep -qE '(^|[;&|( ])xcodebuild( |$)' <<<"$command" &&
+        grep -qE '(^|[[:space:]])-exportArchive([[:space:]]|$)' <<<"$command"; then
         plist=$(arg exportOptionsPlist)
         [ -n "$plist" ] && [ -f "$(here "$plist")" ] || return 0
         dest=$(python3 -c 'import plistlib, sys
@@ -171,14 +171,14 @@ print(plistlib.load(open(sys.argv[1], "rb")).get("destination", ""))' "$(here "$
         file=$(here "$file")
         case $file in *.xcarchive) ;; *) [ -e "$file.xcarchive" ] && file=$file.xcarchive ;; esac
         printf '%s\n' "$file"
-    elif printf '%s\n' "$command" | grep -qE '(^|[[:space:]])altool([[:space:]]|$)' &&
-        printf '%s\n' "$command" | grep -qE '(^|[[:space:]])--upload-(app|package)([[:space:]]|$)'; then
+    elif grep -qE '(^|[[:space:]])altool([[:space:]]|$)' <<<"$command" &&
+        grep -qE '(^|[[:space:]])--upload-(app|package)([[:space:]]|$)' <<<"$command"; then
         file=$(arg -upload-package)
         case $file in "" | -*) file=$(arg -file) ;; esac
         [ -n "$file" ] || file=$(arg f)
         if [ -z "$file" ]; then echo '?'; else here "$file"; echo; fi
-    elif printf '%s\n' "$command" | grep -qE '(^|[[:space:]/])iTMSTransporter([[:space:]]|$)' &&
-        printf '%s\n' "$command" | grep -qE '(^|[[:space:]])-m[[:space:]]+upload([[:space:]]|$)'; then
+    elif grep -qE '(^|[[:space:]/])iTMSTransporter([[:space:]]|$)' <<<"$command" &&
+        grep -qE '(^|[[:space:]])-m[[:space:]]+upload([[:space:]]|$)' <<<"$command"; then
         file=$(arg assetFile)
         if [ -z "$file" ]; then echo '?'; else here "$file"; echo; fi
     fi
@@ -264,8 +264,8 @@ gates || exit 2
 # After the agent archives or exports an iOS app: the archive as App Store
 # Connect will see it (mobile/app-review.md). App Review's automated check
 # stopped an iPhone app on 13 Nov 2026 for what this finds.
-if printf '%s\n' "$command" | grep -qE '(^|[;&|( ])xcodebuild( |$)' &&
-    printf '%s\n' "$command" | grep -qE '(^|[[:space:]])(archive|-exportArchive)([[:space:]]|$)'; then
+if grep -qE '(^|[;&|( ])xcodebuild( |$)' <<<"$command" &&
+    grep -qE '(^|[[:space:]])(archive|-exportArchive)([[:space:]]|$)' <<<"$command"; then
     artefact=
     if [ -n "$(arg exportPath)" ]; then
         artefact=$(find "$(here "$(arg exportPath)")" -maxdepth 1 -name '*.ipa' 2>/dev/null | head -n 1)
@@ -279,8 +279,7 @@ if printf '%s\n' "$command" | grep -qE '(^|[;&|( ])xcodebuild( |$)' &&
     fi
 fi
 
-printf '%s\n' "$command" |
-    grep -qE '(^|[;&|( ]|nice -n [0-9]+ )(cargo( \+[^ ]+)? +(build|b|test|t|check|c|clippy|run|r|nextest)|npm( run)? +(test|t|verify|lint)|npx( --no-install)? +(jest|tsc|eslint))( |$)' ||
+grep -qE '(^|[;&|( ]|nice -n [0-9]+ )(cargo( \+[^ ]+)? +(build|b|test|t|check|c|clippy|run|r|nextest)|npm( run)? +(test|t|verify|lint)|npx( --no-install)? +(jest|tsc|eslint))( |$)' <<<"$command" ||
     exit 0
 if ! out=$(nice -n 19 "$bin/lint" 2>&1); then
     printf 'Lint gate failed: fix these, then build again.\n\n%s\n' "$out" >&2

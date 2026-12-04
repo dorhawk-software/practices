@@ -373,7 +373,7 @@ scratch_files() {
         case $f in
         *.sh | *.bash | *.zsh | *.mjs | *.cjs | *.js | *.ts | *.mts | *.py) printf '%s\n' "$f" ;;
         */*.* | *.*) ;;
-        *) [ -f "$f" ] && LC_ALL=C head -c 2 "$f" 2>/dev/null | grep -q '^#!' && printf '%s\n' "$f" ;;
+        *) [ -f "$f" ] && grep -q '^#!' <<<"$(LC_ALL=C head -c 2 "$f" 2>/dev/null)" && printf '%s\n' "$f" ;;
         esac
     done
 }
