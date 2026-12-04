@@ -182,6 +182,63 @@ lines 701 >"$p/tools/audit.py"
 expect 1 "a 701-line Python file fails" "$p/.practices/bin/check-size"
 rm -r "$p/App" "$p/AppTests" "$p/site" "$p/core" "$p/tools" "$p/cmd" "$p/.gitattributes"
 
+# --- check-coverage: JavaScript, TypeScript and Swift floors (until 1.30, only Rust was measured)
+p=$(project)
+root=$(git -C "$p" rev-parse --show-toplevel)
+mkdir -p "$work/covshim" "$p/src/app" "$p/App"
+cat >"$work/covshim/npm" <<'FAKE'
+#!/bin/sh
+# Jest or Vitest, faked: writes FAKE_COV as coverage-summary.json where it was asked to.
+[ "${FAKE_TESTS_FAIL:-}" = 1 ] && { echo "1 test failed"; exit 1; }
+for a in "$@"; do
+    case $a in --coverageDirectory=* | --coverage.reportsDirectory=*) dir=${a#*=} ;; esac
+done
+[ -n "${dir:-}" ] || { echo "fake npm: no coverage directory asked for" >&2; exit 64; }
+cp "$FAKE_COV" "$dir/coverage-summary.json"
+FAKE
+cat >"$work/covshim/xcrun" <<'FAKE'
+#!/bin/sh
+# xccov, faked: the "result bundle" is the report itself.
+[ "$1 $2 $3 $4" = "xccov view --report --json" ] || { echo "fake xcrun: $*" >&2; exit 64; }
+cat "$5"
+FAKE
+chmod +x "$work/covshim/npm" "$work/covshim/xcrun"
+cov() { (cd "$p" && PATH="$work/covshim:$PATH" "$p/.practices/bin/check-coverage" "$@" 2>&1); }
+echo 'export const a = 1;' >"$p/src/app/a.ts"
+echo 'export const b = 2;' >"$p/src/app/b.ts"
+printf '{"name":"acme","scripts":{"test":"jest"}}\n' >"$p/package.json"
+printf 'src/app - 80\n' >"$p/.practices/coverage-floors"
+git -C "$p" add -A
+printf '{"total":{"lines":{"total":200,"covered":170}},"%s/src/app/a.ts":{"lines":{"total":100,"covered":95}},"%s/src/app/b.ts":{"lines":{"total":100,"covered":75}}}\n' "$root" "$root" >"$work/cov-ok.json"
+printf '{"%s/src/app/a.ts":{"lines":{"total":100,"covered":90}},"%s/src/app/b.ts":{"lines":{"total":100,"covered":40}}}\n' "$root" "$root" >"$work/cov-low.json"
+out=$(FAKE_COV=$work/cov-ok.json cov) && ok || bad "check-coverage passes a Jest project at 85% over its floor of 80" "$out"
+out=$(FAKE_COV=$work/cov-low.json cov)
+[ $? = 1 ] && grep -q 'src/app is at 65% of lines, its floor is 80%' <<<"$out" && grep -q 'src/app/b.ts: 40 of 100 lines run' <<<"$out" && ok ||
+    bad "check-coverage fails a Jest project under its floor, naming the file least run" "$out"
+printf '{"name":"acme","scripts":{"test":"vitest run"}}\n' >"$p/package.json"
+out=$(FAKE_COV=$work/cov-ok.json cov) && ok || bad "check-coverage asks Vitest for its json-summary" "$out"
+out=$(FAKE_TESTS_FAIL=1 FAKE_COV=$work/cov-ok.json cov)
+[ $? = 1 ] && grep -q '1 test failed' <<<"$out" && ok || bad "a failing JavaScript test fails check-coverage" "$out"
+printf '{"name":"acme","scripts":{"test":"node --test"}}\n' >"$p/package.json"
+out=$(FAKE_COV=$work/cov-ok.json cov)
+[ $? = 2 ] && grep -q 'runs neither Jest nor Vitest. Fix: set COVERAGE_JS' <<<"$out" && ok ||
+    bad "check-coverage fails, never passes, where it can't ask the tests for coverage" "$out"
+rm "$p/package.json"
+git -C "$p" rm -rq --cached src
+rm -r "$p/src"
+echo 'struct Engine {}' >"$p/App/Engine.swift"
+printf 'App - 60\n' >"$p/.practices/coverage-floors"
+git -C "$p" add -A
+printf '{"targets":[{"files":[{"path":"%s/App/Engine.swift","executableLines":100,"coveredLines":70}]},{"files":[{"path":"%s/App/Engine.swift","executableLines":100,"coveredLines":40}]}]}\n' "$root" "$root" >"$work/Run.xcresult"
+out=$(cov --xcresult "$work/Run.xcresult") && ok || bad "check-coverage reads a Swift test run's result, a file in two targets by its better run" "$out"
+printf '{"targets":[{"files":[{"path":"%s/App/Engine.swift","executableLines":100,"coveredLines":50}]}]}\n' "$root" >"$work/Run.xcresult"
+out=$(cov --xcresult "$work/Run.xcresult")
+[ $? = 1 ] && grep -q 'App is at 50% of lines, its floor is 60%' <<<"$out" && ok || bad "check-coverage fails a Swift folder under its floor" "$out"
+out=$(cov)
+[ $? = 2 ] && grep -q 'no test result was given' <<<"$out" && ok || bad "check-coverage fails, never passes, on a Swift floor with no test result" "$out"
+expect 0 "--needs swift says a Swift floor needs a test result" sh -c "cd '$p' && .practices/bin/check-coverage --needs swift"
+expect 1 "--needs js says no floor needs JavaScript's tests" sh -c "cd '$p' && .practices/bin/check-coverage --needs js"
+
 # --- check-unsafe
 p=$(project)
 echo 'fn a() {} // unsafe in a comment' >"$p/crates/app/src/lib.rs"

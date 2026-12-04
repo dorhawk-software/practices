@@ -120,7 +120,12 @@ that only rise, as in Rust ([rust/coverage.md](../rust/coverage.md)).
 **Why.** Obálka had 3,078 tests and no coverage measurement at all, so
 nobody knew which code no test ran.
 
-**Apply.** `jest --coverage` once, read the share per folder, set each
-folder's floor a little under it in `coverageThreshold`.
+**Apply.** `jest --coverage` (or `vitest run --coverage`) once, read the
+share per folder, and set each folder's floor a little under it in
+`.practices/coverage-floors` (`src/app - 81`: a folder, its Linux floor,
+its macOS floor).
 
-**Check.** CI runs with coverage and fails under a floor.
+**Check.** `check-coverage` runs the project's test script with
+json-summary coverage and fails under a floor; pre-commit runs it in
+place of the plain test run when a floor names JavaScript or TypeScript
+(the tests run once). A lowered floor fails against the base branch.

@@ -172,3 +172,5 @@ normal render. Two misses: the run failed, naming the board.
 ## Coverage floors only rise
 
 See [rust/coverage.md](../rust/coverage.md). The rule holds in any language: a floor per unit, raised as tests grow, never lowered to let a change through.
+
+**Check.** `check-coverage` keeps one floors file (`.practices/coverage-floors`, a folder and its floor per system) for every language: Rust through cargo-llvm-cov, JavaScript and TypeScript through the project's Jest or Vitest run (or `COVERAGE_JS`), Swift through the `.xcresult` of the project's test run (`--xcresult`). Under a floor it names the lines or the files least run; with `PRACTICES_BASE_REF`, a lowered floor fails.

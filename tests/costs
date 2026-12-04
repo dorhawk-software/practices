@@ -2,9 +2,10 @@
 # check	hash	date	files	first_s	again_s	calls	calls_again	turns	turn_tokens	tokens	why	seal
 scripts/check-asked	d1496c05b3fcba18	2026-12-02	1124	1.2	1.3	0	0	0	0	0	-	1d5b64a4
 scripts/check-bands	8ddf5d37537f1354	2026-12-01	854	0.1	0.1	0	0	0	0	0	-	75d1fb59
-scripts/check-contracts	5c7f1ade0ff8e839	2026-12-04	950	11.1	0.5	1	0	5	15570	78991	-	78c64134
+scripts/check-contracts	1fb6ab46490050d2	2026-12-04	950	11.4	0.5	1	0	4	11939	48925	-	2d99d8de
 scripts/check-copy	240f917555ecf564	2026-12-02	1124	0.4	0.4	0	0	0	0	0	-	06c8eff6
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
+scripts/check-coverage	0f752264ddd5d1e2	2026-12-04	950	0.0	0.0	0	0	0	0	0	-	2de00a04
 scripts/check-cutoff	03d70930a6b8a1ea	2026-12-02	940	4.4	4.1	0	0	0	0	0	-	1b42ed58
 scripts/check-page	dd2a256b0e2972d1	2026-12-02	1124	1.3	0.9	0	0	0	0	0	-	4da59410
 scripts/check-scale	9a303a7f18f23d07	2026-12-02	940	0.4	0.4	0	0	0	0	0	-	d732ba0d

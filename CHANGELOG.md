@@ -7,6 +7,13 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **Coverage floors for JavaScript, TypeScript and Swift**, not only
+  Rust. `.practices/coverage-floors` takes any folder; `check-coverage`
+  measures it with the tool its files call for: the project's Jest or
+  Vitest run (or `COVERAGE_JS`), or the `.xcresult` of a Swift test run
+  (`--xcresult`). With a floor on JavaScript or TypeScript, pre-commit
+  runs the tests measured instead of a plain `npm test`, so they run once.
+
 - **Every language's files have a size limit**, not only Rust's and
   JavaScript's beside a `package.json`. `check-size` now reads Swift,
   Kotlin, Java, Go, Python and Dart, and a site's plain JavaScript, with

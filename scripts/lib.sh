@@ -46,6 +46,11 @@ DISK_FLOOR_GB=300
 # Files (a regex on paths relative to the root) left out of the coverage
 # share: test harness code that only runs outside `cargo test`.
 COVERAGE_EXCLUDE=''
+# check-coverage for JavaScript and TypeScript: a command that writes
+# coverage-summary.json into $COVERAGE_DIR, when the test script runs neither
+# Jest nor Vitest. For Swift: the .xcresult of the project's last test run.
+COVERAGE_JS=''
+COVERAGE_XCRESULT=''
 # Files (a regex on paths from the root) the size limit skips: generated
 # code nobody edits by hand.
 SIZE_EXCLUDE=''

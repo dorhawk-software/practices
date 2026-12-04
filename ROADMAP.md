@@ -477,10 +477,11 @@ rows are this list's source; the most valuable first.
   - [x] check-size reads every code language (Swift, Kotlin, Java, Go,
     Python, Dart too), and a site's JavaScript without a package.json
     (Unreleased).
-  - [ ] Coverage floors for every stack: `check-coverage` keeps its
-    floors file and never-lower rule, with a reader per tool (Jest or
-    Vitest's json-summary, Swift's `xccov` from an .xcresult, Kover);
-    today only cargo-llvm-cov is read.
+  - [x] Coverage floors for every stack: `check-coverage` reads Jest or
+    Vitest's json-summary and Swift's `xccov` beside cargo-llvm-cov
+    (Unreleased).
+  - [ ] Coverage, the rest: Kotlin (Kover), and a kit CI step that runs
+    an iPhone app's tests with coverage and passes the .xcresult.
   - [ ] One reusable CI workflow that runs `.practices/bin/lint` in any
     project, beside the per-stack build jobs; today only `rust-ci.yml`
     exists, so a TypeScript or iPhone project's gate runs only in hooks.

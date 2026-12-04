@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 119 partial, 133 todo, 55 review
+Today: 18 gate, 120 partial, 132 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -234,7 +234,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A guard test per incident, proven able to fail | review | - | Which incidents need a guard is judgement; the self-test is the project's own. |
 | Golden fixtures written by the old code | todo | - | A project check that each schema version in code has a fixture with a recorded source commit that exists in history. |
 | Two implementations, one known answer | todo | - | A project test that the fallback opens every device-captured vector byte for byte; nothing in the kit. |
-| Coverage floors only rise | partial | check-coverage floors (pre-commit on Rust changes, CI rust-coverage refuses a floor lowered against the base) | Only Rust/cargo is covered (no floors for TS/Jest or other languages), and a crate well over its floor is only advised, not failed. |
+| Coverage floors only rise | partial | check-coverage floors for Rust (cargo-llvm-cov), JavaScript and TypeScript (Jest or Vitest json-summary, or COVERAGE_JS) and Swift (an .xcresult, read with xccov): pre-commit on Rust or JS/TS changes, CI rust-coverage refuses a floor lowered against the base | Swift is measured only where the project's test script passes its .xcresult (no kit iOS CI); Kotlin isn't read; a folder well over its floor is only advised, not failed. |
 
 ### [common/voice.md](common/voice.md)
 
@@ -483,7 +483,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Jest sees only the project's tests | todo | - | Lint could fail when `npx jest --listTests` lists any path under .claude/ or build/native folders, or when `jest --showConfig` moduleFileExtensions doesn't end in json. |
 | Dev scripts are tested too | todo | - | Lint could fail when a file under scripts/ has no matching *.test.* file (by basename). |
 | A timeout is not a fix for slowness | todo | - | Fail when `jest --showConfig` testTimeout exceeds 5000 or setup calls jest.setTimeout, and when pre-commit's NPM_TEST output contains "failed to exit gracefully" / open-handle warnings. |
-| Coverage: measure, then set floors | todo | - | The kit runs no JS coverage: require coverageThreshold in jest config, run tests with --coverage in pre-commit/CI, and refuse lowered thresholds against the base ref like check-coverage. |
+| Coverage: measure, then set floors | partial | check-coverage runs the test script measured (Jest or Vitest) against .practices/coverage-floors, in pre-commit in place of the plain test run | The kit ships no TypeScript CI workflow, so the never-lower check against the base branch runs only where a project's own CI calls it. |
 
 ## Mobile apps (mobile/)
 

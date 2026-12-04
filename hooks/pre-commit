@@ -166,6 +166,7 @@ if grep -qE '(\.rs|Cargo\.(toml|lock))$' <<<"$staged"; then
     nice -n 19 "$bin/lint" || exit 1
     linted=1
     nice -n 19 "$bin/check-coverage" || exit 1
+    covered=1
 fi
 if [ -f package.json ] && grep -qE '(\.(ts|tsx|js|jsx|mjs|cjs)|package(-lock)?\.json)$' <<<"$staged"; then
     [ -n "$linted" ] || nice -n 19 "$bin/lint" || exit 1
@@ -174,7 +175,11 @@ if [ -f package.json ] && grep -qE '(\.(ts|tsx|js|jsx|mjs|cjs)|package(-lock)?\.
     [ -f .practices/config ] && . .practices/config
     # Quiet when the tests pass, like the gate: Obálka's 3,078 Jest tests
     # printed 268 KB into a commit that went through.
-    if [ -n "$NPM_TEST" ] && ! out=$(nice -n 19 npm run --silent "$NPM_TEST" 2>&1); then
+    # With a floor on JavaScript or TypeScript, check-coverage runs the same
+    # tests measured, so they run once.
+    if [ -f .practices/coverage-floors ] && "$bin/check-coverage" --needs js; then
+        [ -n "${covered:-}" ] || nice -n 19 "$bin/check-coverage" || exit 1
+    elif [ -n "$NPM_TEST" ] && ! out=$(nice -n 19 npm run --silent "$NPM_TEST" 2>&1); then
         printf 'npm run %s failed:\n%s\n' "$NPM_TEST" "$out"
         exit 1
     fi
