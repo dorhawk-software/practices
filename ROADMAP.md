@@ -464,6 +464,76 @@ rows are this list's source; the most valuable first.
   - [ ] A shared ESLint flat config (`curly: all`, `no-console`, comments
     that disable a rule say why, `--max-warnings 0`) and a reusable Node
     CI workflow that runs `.practices/bin/lint`.
+- **One rule, every stack** (an audit, 4 Dec 2026). The owner builds
+  Swift iPhone apps, Rust desktop apps (GPUI), HTML/CSS/JS sites and
+  React Native apps, and asked that "the practices should put whatever is
+  possible at a generalized level and only technology/platform specific
+  stuff, which cannot be transfered - there, at the "lower" level". The
+  pattern to follow is check-simple's and check-types': one rule, one
+  check, and a reader per language beside it (code_scan.py). check-ui is
+  already general (any HTML board), and so are check-voice, check-copy,
+  check-english, check-permission-words, check-bands and check-shots
+  (any PNGs). Ranked by what it brings to those four stacks:
+  - [ ] check-size reads every code file `code_files` lists (Swift,
+    Kotlin, Go, Python too), not only Rust and JS/TS: an iPhone app's
+    files have no size limit today.
+  - [ ] Coverage floors for every stack: `check-coverage` keeps its
+    floors file and never-lower rule, with a reader per tool (Jest or
+    Vitest's json-summary, Swift's `xccov` from an .xcresult, Kover);
+    today only cargo-llvm-cov is read.
+  - [ ] One reusable CI workflow that runs `.practices/bin/lint` in any
+    project, beside the per-stack build jobs; today only `rust-ci.yml`
+    exists, so a TypeScript or iPhone project's gate runs only in hooks.
+  - [ ] disk-guard guards every build folder it knows (Xcode's
+    DerivedData, Gradle, `node_modules`, `.next`), not only Cargo's.
+  - [ ] A selection switches at once, on the boards: `check-ui` flips
+    `aria-selected`/`aria-current` and fails on a transition between the
+    two states (the web and every board); readers for React Native
+    (`Animated`, Reanimated) and Compose after it.
+  - [ ] "A rule is an error" verified for every stack: Cargo's
+    `[workspace.lints]` with warnings denied, ESLint rules at error and
+    `--max-warnings 0`, Swift's warnings as errors.
+  - [ ] check-unused reads TypeScript and Rust: an export nobody imports,
+    a `pub` item no crate of the workspace names.
+  - [ ] Escapes counted in one place, for every language:
+    `check-unsafe`'s rule (Rust's `unsafe`) beside TypeScript's `any`,
+    `@ts-ignore` and `as unknown as`, and Swift's force unwraps and
+    `unsafe…` pointers, each allowed only where the project lists it.
+  - [ ] UI tests: check-ui-tests' five asks (language pinned, an
+    accessibility audit, the smallest window, the largest text, offline)
+    read from Playwright and Detox too, and from GPUI's headless window
+    tests; Espresso and Maestro are listed above.
+  - [ ] check-cutoff takes any screenshots (it already reads a PNG
+    folder) and its own strings from i18n JSON, Fluent (`.ftl`) and
+    `strings.xml`, not only `.xcstrings`.
+  - [ ] check-views' rules that boards can't show (tap, load, stretch,
+    end) read from React Native's JSX and the web's code; the visual
+    ones (join, stack, menu, stripe, back) are already on the boards.
+  - [ ] Rules filed under one platform that hold on every platform move
+    to `common/` or `ui/`, with the platform's how beside them (this
+    changes `.practices/rules.md` in every project: a minor version, and
+    the changelog says where each went): from `mobile/lifecycle.md`, no
+    layout jumps, text takes its container's width, a control fades as
+    one piece, a tap outside a field ends typing, explain before a
+    permission prompt, a cold-start tap is queued, the first screen never
+    waits on the network, the largest text size and reduced motion; from
+    `mobile/devices.md`, the service's test environment, a feature is
+    walked in the real app, a live switch draws what a fresh start
+    draws, a crash report becomes a test, and expected refusals (already
+    in `common/crash-reports.md` too); from `mobile/app-review.md`, UI
+    tests pin the language, every shipped language audited for cut-off
+    text, the smallest window at the largest text, an accessibility
+    audit of every screen and state; from `mobile/ci.md` and
+    `mobile/releases.md`, toolchains from the project's files, a check
+    build publishes nothing, build numbers from the CI run, the
+    artefact checked before the store or registry sees it, release notes
+    from the changelog; from `rust/` and `typescript/`, size limits,
+    errors written for people, magic numbers named, platform code behind
+    a small interface with a test double, every disabled lint counted, no
+    real network in tests, a timeout is not a fix. What stays per
+    platform: entitlements, the App Store's devices and TestFlight, the
+    privacy cover and modals on backgrounding, Android's string faces,
+    GPUI's clipping, Cargo's workspace, the C runtime on Windows.
 - **UI:** the next checks for `check-ui`, in phase 7 above.
   - [x] A commit that changes an existing board names its before/after
     page (`check-commit-msg`, 1.6.2).
