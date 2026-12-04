@@ -2138,14 +2138,36 @@ for want in "App/Card.swift:2 cellRadius 28 isn't a radius step of the scale. Fi
 done
 case $out in *Board.swift:[0-9]\ [!p]* | *Board.swift:11* | *site.css:1* | *'--space-page'*) bad "check-scale passes concentric corners, a shadow's and a gradient's radius, a marked line and the scale's own steps" "$out" ;; *) ok ;; esac
 "$p/.practices/bin/check-scale" --write-baseline >/dev/null 2>&1
-grep -qx 'App/Card.swift 3' "$p/.practices/scale-baseline" && ok || bad "--write-baseline counts each file's findings" "$(cat "$p/.practices/scale-baseline")"
-expect 0 "check-scale passes what the baseline holds" "$p/.practices/bin/check-scale"
+grep -qx "$(printf 'App/Card.swift\tscale\t2')" "$p/.practices/scale-baseline" && grep -qx "$(printf 'App/Card.swift\tconcentric\t1')" "$p/.practices/scale-baseline" &&
+    ok || bad "--write-baseline counts each file's findings per rule" "$(cat "$p/.practices/scale-baseline")"
+out=$("$p/.practices/bin/check-scale" 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'check-scale: 6 findings held on 3 files (concentric 2, scale 4; .practices/scale-baseline); list them with check-scale --held.'*) true ;; *) false ;; esac && ok ||
+    bad "check-scale passes what the baseline holds, and says how many it holds per rule" "$out"
+out=$("$p/.practices/bin/check-scale" --held 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'[concentric] 2 held'*'App/Card.swift:11 corner 28 over padding 14'*'[scale] 4 held'*'App/Card.swift:7 padding 12'*'listed above'*) true ;; *) false ;; esac && ok ||
+    bad "check-scale --held lists each held finding by its rule, and passes" "$out"
+# A scale finding fixed and a concentric one added: the file's count is the same, the rule's isn't.
+cp "$p/App/Card.swift" "$work/Card.swift"
+sed -i.bak -e 's/padding(.horizontal, 12)/padding(.horizontal, 10)/' -e 's/Text("a")/Text("a").padding(10).background(RoundedRectangle(cornerRadius: 18))/' "$p/App/Card.swift"
+out=$("$p/.practices/bin/check-scale" 2>&1)
+[ $? = 1 ] && case $out in *'App/Card.swift [concentric]: 2 findings, more than the 1'*) true ;; *) false ;; esac && ok ||
+    bad "check-scale fails a new concentric finding beside a fixed scale one in the same file" "$out"
+cp "$work/Card.swift" "$p/App/Card.swift"
+rm -f "$p/App/Card.swift.bak"
+cp "$p/.practices/scale-baseline" "$work/scale-baseline"
+printf 'App/Card.swift 3\n' >"$p/.practices/scale-baseline"
+out=$("$p/.practices/bin/check-scale" 2>&1)
+[ $? = 1 ] && case $out in *'counts per file'*'check-scale --write-baseline'*) true ;; *) false ;; esac && ok ||
+    bad "check-scale refuses a baseline that counts per file only, and says to write it again" "$out"
+cp "$work/scale-baseline" "$p/.practices/scale-baseline"
 printf '.card { padding: 14px 12px; border-radius: 18px; }\n:root { --radius-card: 22px; }\n.more { gap: 5px; }\n' >"$p/web/site.css"
 out=$("$p/.practices/bin/check-scale" 2>&1)
-[ $? = 1 ] && case $out in *'web/site.css: 3 findings, more than the 2'*) true ;; *) false ;; esac && ok || bad "check-scale fails a file whose findings rise past its baseline" "$out"
+[ $? = 1 ] && case $out in *'web/site.css [scale]: 3 findings, more than the 2'*) true ;; *) false ;; esac && ok || bad "check-scale fails a file whose findings rise past its baseline" "$out"
 printf '.card { padding: 14px; border-radius: 18px; }\n' >"$p/web/site.css"
 out=$("$p/.practices/bin/check-scale" 2>&1)
-[ $? = 1 ] && case $out in *'web/site.css: down to 0: lower its number'*) true ;; *) false ;; esac && ok || bad "check-scale asks for the baseline to be lowered when a file improves" "$out"
+[ $? = 1 ] && case $out in *'web/site.css [scale]: down to 0: lower its number'*) true ;; *) false ;; esac && ok || bad "check-scale asks for the baseline to be lowered when a file improves" "$out"
 rm "$p/.practices/scale-baseline"
 printf '.a { padding: 5px; } /* practices-allow scale: ok */\n' >"$p/web/site.css"
 out=$("$p/.practices/bin/check-scale" web/site.css 2>&1)

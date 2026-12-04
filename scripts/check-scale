@@ -8,6 +8,7 @@
 #   .practices/bin/check-scale                   # every file (scale_files)
 #   .practices/bin/check-scale FILE...           # just these
 #   .practices/bin/check-scale --write-baseline  # the ratchet, from today's code
+#   .practices/bin/check-scale --held            # what the ratchet holds, each finding with its fix
 #   .practices/bin/check-scale --files           # the files it reads, for the hooks
 #
 # The scale is the front matter of DESIGN.md (SCALE_FILE; empty: DESIGN.md,
@@ -24,8 +25,12 @@
 #   // practices-allow scale: the icon's own geometry, drawn at 24 pt
 #   // practices-allow concentric: a chip, its line height pads it vertically
 # A project with values off its scale keeps a ratchet, SCALE_BASELINE
-# (.practices/scale-baseline, "path count" per line): a count may only
-# fall, and is lowered as it does. SCALE_OFF='<reason>' turns it off.
+# (.practices/scale-baseline, "path<TAB>rule<TAB>count" per line, ratchet.py):
+# a count per file and rule (scale, concentric) may only fall, and is
+# lowered as it does. Every run that holds findings says how many, per
+# rule; --held lists them. Until 1.30.2 it counted per file, and a file's
+# concentric findings were held silently as "scale"; such a baseline is
+# refused until it is written again. SCALE_OFF='<reason>' turns it off.
 #
 # Why: a designer reviewed an iPhone app's screenshots (2 Dec 2026). Its
 # DESIGN.md agreed radii of 4, 6 and 18 and five spacings; the code drew
@@ -70,10 +75,12 @@ if [ -n "$SCALE_OFF" ]; then
     exit 0
 fi
 write=
-if [ "${1:-}" = --write-baseline ]; then
-    write=--write-baseline
+case ${1:-} in
+--write-baseline | --held)
+    write=$1
     shift
-fi
+    ;;
+esac
 if ! command -v python3 >/dev/null; then
     echo "check-scale: needs python3, which isn't installed; the spacings are unchecked." >&2
     exit 2
@@ -90,12 +97,10 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 scale_files >"$work/all"
-whole=
 if [ $# -gt 0 ] && [ -z "$write" ]; then
     printf '%s\n' "$@" | sed 's|^\./||' | grep -Fx -f "$work/all" >"$work/files" || true
 else
     cp "$work/all" "$work/files"
-    whole=--whole
 fi
 while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done <"$work/files" >"$work/here"
 if [ ! -s "$work/here" ]; then
@@ -103,7 +108,7 @@ if [ ! -s "$work/here" ]; then
     exit 0
 fi
 python3 "$PRACTICES_BIN/scale-audit.py" --files "$work/here" --all "$work/all" --scale "$scale" \
-    --baseline "$SCALE_BASELINE" ${whole:+"$whole"} ${write:+"$write"}
+    --baseline "$SCALE_BASELINE" ${write:+"$write"}
 status=$?
 # An exclude leaves nothing out unsaid (common/gates.md).
 left_out scale_files SCALE_EXCLUDE

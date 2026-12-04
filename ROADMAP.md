@@ -230,9 +230,10 @@ Fixes before another project adopts 1.30.1:
   check-ui-tests and check-surface: without one, adopting the kit in an
   existing app blocks every commit ("A ratchet for a rule you can't meet
   yet").
-- [ ] check-scale's baseline counts per file only, so concentric findings
+- [x] check-scale's baseline counts per file only, so concentric findings
   were held silently as "scale". Count per rule, and print the held line on
-  every run, as check-ui does.
+  every run, as check-ui does. Done with ratchet.py, shared by the Python
+  checks; an old baseline is refused until it is written again.
 - [x] check-surface hashes a build folder ("Unable to hash Core/.build/debug").
   The hook's surface gate read lib.sh's `drawn_files` (every file, the
   ignored ones too) instead of `SURFACE_FILES`; it hashes files only now,

@@ -345,8 +345,9 @@ border-radius in px. A name passes; a name declared with a number
 at its declaration. Zero and a pill's radius (999 or more) pass. It runs
 in lint, claude-hook after edits and at Stop, and pre-commit. A project
 with many findings holds them in a ratchet
-(`check-scale --write-baseline`, `.practices/scale-baseline`) that only
-falls. Marked `practices-allow scale: <the reason>`. `check-ui` (scale)
+(`check-scale --write-baseline`, `.practices/scale-baseline`), a count
+per file and rule that only falls. Every run says how many it holds per
+rule, and `check-scale --held` lists them. Marked `practices-allow scale: <the reason>`. `check-ui` (scale)
 measures the boards: every margin, padding, gap and radius the browser
 computed, at every width. It catches what the source doesn't show: an
 em or a percentage, an inherited value, a framework's or the browser's

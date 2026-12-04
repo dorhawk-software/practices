@@ -61,11 +61,11 @@ improve:
 - The ratchets: where a check finds what the project already has, record
   it once and let it only fall: `.practices/bin/check-unsafe
   --write-baseline` (escapes: force unwraps, `!!`, `as unknown as`),
-  `check-unused --write-baseline`, `check-scale --write-baseline`,
-  `check-english --write-baseline`; for boards and copy that newer rules
+  `check-unused --write-baseline`, `check-english --write-baseline`;
+  `check-scale --write-baseline`, whose held findings every run counts
+  per rule and `--held` lists; for boards and copy that newer rules
   fail (an archived proposal page), `check-ui --write-baseline` and
-  `check-copy --write-baseline`, whose held findings every run counts
-  and `--held` lists. Read the findings first: fix what's cheap, then
+  `check-copy --write-baseline`, the same. Read the findings first: fix what's cheap, then
   record the rest.
 - A stack whose warnings can't fail yet: `WARNINGS_OFF="<stack>: <why>"`
   in `.practices/config`, with a line in the not-now list.

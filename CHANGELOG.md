@@ -5,6 +5,15 @@ newest first, in the kinds common/changelog.md describes.
 
 ## Unreleased
 
+### Changed
+
+- **`check-scale`'s ratchet counts per file and rule**, as `check-ui`'s
+  does. It counted per file, so a file's concentric findings were held
+  silently under its scale count, and a new one could hide behind a
+  fixed one. Every run that holds findings says how many, per rule, and
+  `check-scale --held` lists them with their fix. After this update, an
+  old baseline is refused: run `check-scale --write-baseline` once.
+
 ### Fixed
 
 - **The surface gate no longer reads the whole project.** Before the

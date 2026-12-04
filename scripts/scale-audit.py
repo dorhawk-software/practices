@@ -2,7 +2,7 @@
 (ui/design-before-build.md), and a rounded shape around a padding is concentric (ui/visual-craft.md). Python 3,
 standard library only; comments and strings are blanked by code_scan.py, offsets kept.
 
-  scale-audit.py --files LIST --all LIST --scale FILE --baseline FILE [--whole] [--write-baseline]
+  scale-audit.py --files LIST --all LIST --scale FILE --baseline FILE [--write-baseline | --held]
   --files: the files it audits; --all: the Swift files whose named values (static let cardPadding: CGFloat = 14)
   it resolves, every one, even when it audits a few; --scale: the file whose front matter declares the scale.
 
@@ -10,6 +10,7 @@ It reads Swift (SwiftUI) and CSS (.css, .scss). A number written where a spacing
 when the scale lacks it; a name (Spacing.md, var(--space-md)) passes, and the name's own declaration is read.
 """
 import bisect
+import collections
 import os
 import re
 import sys
@@ -17,6 +18,7 @@ import sys
 sys.dont_write_bytecode = True   # nothing left beside the kit's scripts in a project
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import code_scan  # noqa: E402
+import ratchet  # noqa: E402
 
 RULES = ("Every spacing and radius is a step of the one scale (ui/design-before-build.md); "
          "a rounded shape around a padding is concentric (ui/visual-craft.md)")
@@ -31,6 +33,8 @@ KINDS = {'spacing': ('spacing', 'space', 'spaces'), 'radius': ('rounded', 'radiu
 NUM = r'(-?\d+(?:\.\d+)?)'
 LITERAL = re.compile(r'\s*' + NUM + r'(?=\s*(?:[,)\]}\n;]|$))')
 VALUE = re.compile(r'^' + NUM + r'\s*(pt|px|dp)?$')
+# A finding: its file, its rule (scale or concentric), and its line's text.
+Finding = collections.namedtuple('Finding', 'file rule text')
 
 # Swift: where a spacing or a radius is written.
 PADDING = re.compile(r'\.(padding|contentMargins|safeAreaPadding)\s*\(')
@@ -407,7 +411,7 @@ def audit_file(path, text, scale, names):
         ln = line(off)
         reason = marked(kind, raw, ln)
         if reason is None:
-            found.append(f"{path}:{ln} {msg}")
+            found.append(Finding(path, kind, f"{path}:{ln} {msg}"))
         elif len(reason.split()) < 3:
             marks.append(f"{path}:{ln} marks an exception without its reason (\"practices-allow {kind}: {reason}\"): say why in three words or more.")
     return found, marks
@@ -417,53 +421,35 @@ def read_list(p):
     return [x for x in open(p, encoding='utf-8').read().split('\n') if x] if p else []
 
 
-def write_baseline(path, found):
-    with open(path, 'w', encoding='utf-8') as out:
-        out.write("# Spacings and radii off the scale, and corners not concentric, per file (ui/design-before-build.md): \"path count\".\n"
-                  "# check-scale fails when a count rises, and when it falls until it is lowered here.\n"
-                  "# Written by check-scale --write-baseline; at zero, delete the file.\n")
-        for k in sorted(found):
-            out.write(f"{k} {len(found[k])}\n")
-    print(f"check-scale: wrote {path}, {sum(map(len, found.values()))} findings in {len(found)} files.")
-
-
-def ratchet(found, files, baseline, whole):
-    allowed = {}
-    if baseline and os.path.isfile(baseline):
-        for line in open(baseline, encoding='utf-8'):
-            parts = line.split()
-            if len(parts) >= 2 and not parts[0].startswith('#') and parts[-1].isdigit():
-                allowed[' '.join(parts[:-1])] = int(parts[-1])
-    findings, notes, held = [], [], 0
-    for path in sorted(set(found) | set(allowed)):
-        have, may = len(found.get(path, [])), allowed.get(path)
-        if may is None:
-            findings += found[path]
-        elif have > may:
-            notes.append(f"{path}: {have} findings, more than the {may} {baseline} allows: fix the new ones (below).")
-            findings += found[path]
-        else:
-            held += have
-            if have < may and (path in found or whole or path in files):
-                notes.append(f"{path}: down to {have}: lower its number in {baseline} to {have}" + (", or remove its line." if have == 0 else "."))
-    return findings, notes, held
-
-
-def report(scale, findings, notes, marks, read, held, scale_path):
-    total = len(findings) + len(notes) + len(marks)
+def report(scale, shown, notes, marks, read, held, opts):
+    total = len(shown) + len(notes) + len(marks)
     if total:
         steps = '; '.join(f"{k} " + ', '.join(fmt(v) for _, v in scale[k]) for k in scale if scale[k])
         print(f"\n[scale] {total} finding{'s' if total > 1 else ''}. Rules: {RULES}.")
-        print(f"  The scale ({scale_path}): {steps or 'none declared'}.")
+        print(f"  The scale ({opts['--scale']}): {steps or 'none declared'}.")
         print(f"  Why: {WHY}")
         print("  A deliberate exception: mark its line or the one above, practices-allow scale: <the reason> (or concentric:).")
-        shown = notes + marks + findings
-        for line in shown[:SHOWN]:
+        lines = notes + marks + [f"[{f.rule}] {f.text}" for f in shown]
+        for line in lines[:SHOWN]:
             print(f"  - {line}")
-        if len(shown) > SHOWN:
-            print(f"  … and {len(shown) - SHOWN} more (SCALE_SHOWN). A project adopting the rule holds today's with check-scale --write-baseline.")
-    print(f"\ncheck-scale: {read} files: {total or 'no'} finding{'s' if total != 1 else ''}" + (f", {held} held by the baseline." if held else "."))
+        if len(lines) > SHOWN:
+            print(f"  … and {len(lines) - SHOWN} more (SCALE_SHOWN). A project adopting the rule holds today's with check-scale --write-baseline.")
+    print(f"\ncheck-scale: {read} files: {total or 'no'} finding{'s' if total != 1 else ''}.")
+    ratchet.held_line(held, 'check-scale', 'file', opts['--baseline'], False)
     return 1 if total else 0
+
+
+def report_held(held, read, opts):
+    """--held: each held finding with its rule's fix; it passes, since nothing new is in it."""
+    for rule in sorted({f.rule for f in held}):
+        mine = [f for f in held if f.rule == rule]
+        print(f"\n[{rule}] {len(mine)} held. Rules: {RULES}.")
+        print(f"  Fix: {'use a step of the scale, by its name' if rule == 'scale' else 'outer = inner + padding'}; then lower the count in {opts['--baseline']}.")
+        for f in mine:
+            print(f"  - {f.text}")
+    print(f"\ncheck-scale: {read} files.")
+    ratchet.held_line(held, 'check-scale', 'file', opts['--baseline'], True)
+    return 0
 
 
 def main(argv):
@@ -472,7 +458,7 @@ def main(argv):
         a = argv.pop(0)
         if a in opts:
             opts[a] = argv.pop(0) if argv else ''
-        elif a in ('--whole', '--write-baseline'):
+        elif a in ('--write-baseline', '--held'):
             flags.add(a)
         else:
             print(f"scale-audit.py: unknown argument {a}", file=sys.stderr)
@@ -483,7 +469,7 @@ def main(argv):
         return 2
     files = read_list(opts['--files'])
     names = tokens(read_list(opts['--all']) or files)
-    found, marks, broken, read = {}, [], [], 0
+    found, marks, broken, read = [], [], [], 0
     for path in files:
         try:
             text = open(path, encoding='utf-8').read()
@@ -492,22 +478,32 @@ def main(argv):
             continue
         read += 1
         f, m = audit_file(path, text, scale, names)
-        if f:
-            found[path] = f
+        found += f
         marks += m
     if broken:
         print("check-scale could not read these, so it can't say they keep the scale:\n" + '\n'.join(f"  - {b}" for b in broken))
         return 2
     if found and not (scale['spacing'] or scale['radius']):
-        print(f"check-scale: {sum(map(len, found.values()))} spacings and radii are written as numbers, and no scale is declared "
+        print(f"check-scale: {len(found)} spacings and radii are written as numbers, and no scale is declared "
               f"({opts['--scale'] or 'no DESIGN.md'}). Fix: declare the steps in DESIGN.md's front matter, spacing: and rounded: "
               "maps of name: \"14pt\" (SCALE_FILE names another file), or turn the check off with SCALE_OFF='<the reason>'.")
         return 2
     if '--write-baseline' in flags:
-        write_baseline(opts['--baseline'], found)
+        ratchet.write_baseline(opts['--baseline'], found, 'check-scale',
+                               'Spacings and radii off the scale, and corners not concentric (ui/design-before-build.md)', 'file')
         return 0
-    findings, notes, held = ratchet(found, files, opts['--baseline'], '--whole' in flags)
-    return report(scale, findings, notes, marks, read, held, opts['--scale'])
+    try:
+        allowed = ratchet.read_baseline(opts['--baseline'])
+    except ratchet.OldBaseline as e:
+        print(f"\n[ratchet] 1 finding. Rule: A ratchet for a rule you can't meet yet (.practices/docs/common/gates.md).\n"
+              f"  - {opts['--baseline']} counts per file (\"{e}\"), and check-scale now counts per file and rule: a count per file "
+              "held a new finding of one rule behind a fixed one of another. Fix: run .practices/bin/check-scale --write-baseline, "
+              "and read what it holds with check-scale --held.")
+        return 1
+    shown, held, notes = ratchet.ratchet(found, allowed, set(files), opts['--baseline'])
+    if '--held' in flags:
+        return report_held(held, read, opts)
+    return report(scale, shown, notes, marks, read, held, opts)
 
 
 if __name__ == '__main__':
