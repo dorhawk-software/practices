@@ -117,7 +117,11 @@ places.
    different drawing at the hand-off.
 
 **Check.** Put every appearance of the object side by side at its real
-size. They read as the same thing.
+size. They read as the same thing. On the boards, mark each appearance
+`data-object="<its name>"`: `check-ui` (object) measures each one's line
+weight in screen pixels, its proportions and its corner radius for its
+size, on one board and across boards, and flags an appearance drawn
+otherwise than most.
 
 ## A drawing over an object reaches its edges
 

@@ -172,6 +172,12 @@ is the source of everything Rust here; its commit links are in each doc.
   - [x] A resize never shows a squashed frame: squash, words drawn
     scaled out of their shape, now or by a `@keyframes` rule
     (Unreleased). A transition to a scaled state isn't read yet.
+  - [x] One object, one drawing: object, every appearance of a
+    `data-object` drawn with the same line weight in screen pixels, the
+    same proportions and its corners scaled with it, across boards
+    (Unreleased).
+  - [ ] object, the rest: drawings from the same symbol (`<use href>`)
+    read as one object without a `data-object`.
   - [ ] Motion with reduced motion, the rest: finite animations and
     transitions that still play, SVG `<animate>` loops, generic spinners.
   - [ ] `check-copy` reads a board as written: text a script writes at

@@ -65,30 +65,26 @@ export async function flowAnchors(s, cfg) {
 }
 
 // --- The last full measure of every board, by its content (git's own hash, so `git hash-object` agrees).
-const blob = (file) => {
+export const blob = (file) => {
   const body = readFileSync(file);
   return createHash("sha1").update(`blob ${body.length}\0`).update(body).digest("hex");
 };
-function storePath() {
-  try {
-    return execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8" }).trim() + "/practices-flow.json";
-  } catch {
-    return null; // no repository: only the boards of this run are compared
-  }
-}
+// check-ui runs inside the project's repository (lib.sh stops otherwise).
+export const storePath = (name = "practices-flow.json") =>
+  execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8" }).trim() + "/" + name;
 
 // seen: Map file → [{ render, entries }] of this run. Returns Map file → findings, each with its render.
 export function flowFindings(seen) {
   const store = storePath();
   let kept = {};
   try {
-    kept = store && existsSync(store) ? JSON.parse(readFileSync(store, "utf8")) : {};
+    kept = existsSync(store) ? JSON.parse(readFileSync(store, "utf8")) : {};
   } catch {
     kept = {};
   }
   for (const [file, renders] of seen) kept[file] = { hash: blob(file), renders };
   const boards = Object.entries(kept).filter(([file, k]) => existsSync(file) && (seen.has(file) || blob(file) === k.hash));
-  if (store) writeFileSync(store, JSON.stringify(Object.fromEntries(boards)));
+  writeFileSync(store, JSON.stringify(Object.fromEntries(boards)));
   // Every screen of every board, by its flow and render.
   const groups = new Map();
   for (const [file, k] of boards) for (const { render, entries } of k.renders) for (const e of entries) {

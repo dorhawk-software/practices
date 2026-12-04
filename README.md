@@ -226,6 +226,7 @@ own extra checks in `.practices/lint.d/`.
 | `ui-mark.mjs` | check-ui's mark check: each `svg[data-mark]` drawn alone and large, measured from its pixels at the smallest size the board shows |
 | `ui-type.mjs` | check-ui's type checks: each text drawn in the face it asks for, never a fallback (Chrome's own report of the fonts it used), and times and counts in tabular figures |
 | `ui-controls.mjs` | check-ui's control checks, at every width: two alike buttons one under the other with nothing between, a menu of more than 12 choices, and a box with a stripe down one side |
+| `ui-object.mjs` | check-ui's object check: every appearance of a `data-object`, on one board or across boards, drawn with the same line weight, proportions and corners for its size |
 | `ui-flow.mjs` | check-ui's flow check: the screens of one flow, compared across boards, with the last full measure of each kept by its content |
 | `ui-family.mjs` | check-ui's icon family check: an icon font's glyph, a drawing that names its stock set, and, on a board that declares its family (`data-family`), a glyph from anywhere else |
 | `ui-each.mjs` | check-ui's checks that run in the page at every width, called together: the join, corner and control checks |

@@ -687,6 +687,23 @@ cp "$here"/tests/flow/step-1.html "$p/flow/step-2.html"
 out=$("$p/.practices/bin/check-ui" flow/step-1.html flow/step-2.html flow/step-3.html 2>&1) && ok || bad "check-ui passes a step marked to stand apart" "$out"
 rm -r "$p/flow"
 
+# --- check-ui object: one object, one drawing, across boards (ui/visual-craft.md)
+mkdir -p "$p/object"
+cp "$here"/tests/object/carry.html "$here"/tests/object/desk.html "$here"/tests/object/pile.html "$p/object/"
+out=$("$p/.practices/bin/check-ui" object/carry.html object/desk.html object/pile.html 2>&1)
+status=$?
+[ $status = 1 ] && case $out in *'[object] 1 finding'*'object/pile.html'*'lines of 1.2 px, proportions of 2.5:1 and a corner radius of 1 px'*'2 of its 3 appearances'*'lines of 3 px'*) true ;; *) false ;; esac &&
+    ok || bad "check-ui finds the letter the pile draws flat and thin, against the two that agree" "$out"
+out=$("$p/.practices/bin/check-ui" object/pile.html 2>&1)
+status=$?
+[ $status = 1 ] && case $out in *'[object] '*'object/carry.html, object/desk.html'*) true ;; *) false ;; esac && ok ||
+    bad "check-ui on one board compares its objects with the other boards as last measured" "$out"
+cp "$here"/tests/object/pile-ok.html "$p/object/pile.html"
+out=$("$p/.practices/bin/check-ui" object/pile.html 2>&1) && ok || bad "check-ui passes the same letter, and one twice its size with its corners scaled and its lines kept" "$out"
+cp "$here"/tests/object/pile-allowed.html "$p/object/pile.html"
+out=$("$p/.practices/bin/check-ui" object/pile.html 2>&1) && ok || bad "check-ui passes an appearance marked to differ" "$out"
+rm -r "$p/object"
+
 # A page that links its style from the site's root (issue 1): without UI_ROOT it isn't measured, with it, it is.
 mkdir -p "$p/site/app"
 sed 's|</head>|<link rel="stylesheet" href="/app/app.css"></head>|' "$here/tests/ui/clean.html" >"$p/site/app/index.html"

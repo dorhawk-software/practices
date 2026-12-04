@@ -15,6 +15,13 @@ newest first, in the kinds common/changelog.md describes.
   framework default. After this update, a project with a scale in
   `DESIGN.md` gets findings on boards that use other values; fix them,
   mark them `data-allow="scale: <the reason>"`, or set `SCALE_OFF`.
+- **One object is drawn one way on every board** (`ui/visual-craft.md`,
+  "One object, one drawing"). Mark each appearance of an object with
+  `data-object="<its name>"`; `check-ui` (object) compares them all, on
+  one board and across boards: the same line weight in screen pixels,
+  the same proportions, and corners scaled with its size. The drawing
+  most appearances share is the object's; mark one meant to differ
+  `data-allow="object: <the reason>"`.
 
 ### Fixed
 

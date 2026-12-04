@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 117 partial, 134 todo, 55 review
+Today: 18 gate, 118 partial, 133 todo, 55 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -338,7 +338,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | --- | --- | --- | --- |
 | Tone, not outlines | partial | check-ui ring (claude-hook, Stop, pre-commit) | A border census: visible borders and inset rings that aren't focus, a checkbox or marked data-allow; nested cards; floating surfaces without a two-layer shadow. |
 | Every stroke end matches | todo | - | check-ui: within each icon family (data-family or sprite), every open SVG path/line has the same computed stroke-linecap and stroke-linejoin; connector elements must precede the marks they meet in paint order. |
-| One object, one drawing | todo | - | check-ui: all elements with the same data-object (or use of the same symbol) across boards have the same effective stroke width in screen px (stroke-width x CTM scale), aspect ratio and corner radius. |
+| One object, one drawing | partial | check-ui object: every element with the same data-object, on one board or across boards, has the same line weight in screen px (stroke-width x CTM scale, or the box's border), proportions, and corner radius for its size; a few boards are compared with the rest as last measured, by content; data-allow="object: <reason>" | An object drawn from the same symbol (`<use href>`) without data-object isn't read as one object, and the app's own screens aren't compared with the boards. |
 | A drawing over an object reaches its edges | todo | - | check-ui: each overlay drawing (data-overlay/svg decoration inside an object) has a bounding rect equal to its parent's border box within 0.5 px, and corner path endpoints land on the parent's corners. |
 | A line weight per family | todo | - | check-ui: group strokes by family and fail if one family has more than one effective stroke width or differs from the weight declared in the design tokens. |
 | A glyph keeps one ink | partial | check-ui ink: a glyph's stroke and fills (its plane) in one hue, symbols through <use> included (claude-hook, Stop, pre-commit) | A plane under a glyph drawn as a bitmap, and a glyph whose stroke colour comes from a filled shape (an outlined font icon). |
