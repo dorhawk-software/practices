@@ -1766,6 +1766,52 @@ for want in '[enter] 10 findings. Rule: Nothing enters from scale 0' 'App/Pop.sw
 done
 case $out in *Chips*) bad "check-motion enter leaves alone what starts near full size, leaves, or is marked" "$out" ;; *) ok ;; esac
 
+# --- check-motion duration: interface transitions stay under about 300 ms (ui/behaviour.md), in Swift, Compose, React Native and CSS
+p=$(project)
+mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
+mkdir -p "$p/App" "$p/android" "$p/web"
+cat >"$p/App/Quick.swift" <<'SWIFT'
+struct Quick: View {
+    var body: some View {
+        Card().animation(.easeOut(duration: 0.3), value: open)
+        Card().animation(.easeInOut(duration: 0.9).repeatCount(5, autoreverses: true), value: dim)
+        Card().onTapGesture { withAnimation(.easeOut(duration: 0.12).delay(0.5)) { open = true } }
+        Card().onTapGesture { withAnimation(.spring(duration: 0.6, bounce: 0.1)) { open = true } }
+        Card().onTapGesture { withAnimation(.easeInOut) { open = true } }
+        // practices-allow duration: the first reveal of the whole page
+        Card().onTapGesture { withAnimation(.easeOut(duration: 0.6)) { open = true } }
+        Bird().phaseAnimator([false, true]) { view, up in view } animation: { _ in .easeInOut(duration: 1.6) }
+    }
+}
+SWIFT
+printf 'val a = animateFloatAsState(1f, tween(durationMillis = 250, easing = FastOutSlowInEasing))\nval b = rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(1200)))\nval c = animateFloatAsState(1f, tween(slow))\n' >"$p/android/Quick.kt"
+printf 'const z = withTiming(1, { duration: 250 });\nToast.show({ duration: 3000 });\nAnimated.loop(Animated.timing(turn, { toValue: 1, duration: 1000 })).start();\n' >"$p/web/quick.tsx"
+printf '.fast { transition: opacity 200ms ease-out 400ms; }\n.pulse { animation: pulse 1.6s ease-in-out 3; }\n.spin { animation: spin 2s infinite; }\n' >"$p/web/quick.css"
+out=$(mo 2>&1) && ok || bad "check-motion passes short transitions, delays, springs, repeated and continuous motion, defaults and a marked reveal" "$out"
+cat >"$p/App/Slow.swift" <<'SWIFT'
+struct Slow: View {
+    var body: some View {
+        Card().transition(.opacity.animation(.easeOut(duration: 0.5)))
+        Card().onTapGesture { withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.45)) { open = true } }
+    }
+    func go() { UIView.animate(withDuration: 0.6) { v.alpha = 1 } }
+}
+SWIFT
+printf 'val a = animateFloatAsState(1f, tween(500))\nval c = animateFloatAsState(1f, keyframes { durationMillis = 800; 0.5f at 400 })\n' >"$p/android/Slow.kt"
+printf 'Animated.timing(fade, { toValue: 1, duration: 450 }).start();\nLayoutAnimation.configureNext(LayoutAnimation.create(500, "easeOut", "opacity"));\n' >"$p/web/slow.tsx"
+printf '.slow { transition: background-color 0.5s ease-out, color 0.2s; }\n.dur { transition-duration: 0.25s, 400ms; }\n.enter { animation: rise 0.6s ease-out both; }\n' >"$p/web/slow.css"
+out=$(mo 2>&1) && bad "check-motion fails on a transition over 300 ms" "$out" || ok
+for want in '[duration] 10 findings. Rule: Interface transitions stay under about 300 ms' 'App/Slow.swift:3 animates for 500 ms, over 300 ms' 'App/Slow.swift:4 animates for 450 ms' \
+    'App/Slow.swift:6 animates for 600 ms' 'android/Slow.kt:1 tween runs 500 ms' 'android/Slow.kt:2 keyframes run 800 ms' 'web/slow.tsx:1 runs 450 ms' 'web/slow.tsx:2 runs 500 ms' \
+    'web/slow.css:1 transition runs 500 ms' 'web/slow.css:2 transition-duration runs 400 ms' 'web/slow.css:3 animation runs 600 ms'; do
+    case $out in *"$want"*) ok ;; *) bad "check-motion duration finds $want" "$out" ;; esac
+done
+case $out in */Quick.* | */quick.*) bad "check-motion duration leaves short, repeated, sprung, unwritten and marked motion alone" "$out" ;; *) ok ;; esac
+# A marked continuous motion is excused its length as well as its curve.
+printf 'struct Ticker: View {\n    var body: some View {\n        // practices-allow continuous: the ticker scrolls at one speed\n        Row().onAppear { withAnimation(.linear(duration: 40)) { offset = -4200 } }\n        Row().onAppear { withAnimation(.linear(duration: 40)) { offset = -4200 } }\n    }\n}\n' >"$p/App/Ticker.swift"
+out=$(mo "$p/App/Ticker.swift" 2>&1)
+case $out in *'Ticker.swift:4'*) bad "practices-allow continuous excuses the curve and the length" "$out" ;; *'[ease] 1 finding'*'Ticker.swift:5'*'[duration] 1 finding'*'Ticker.swift:5 animates for 40000 ms'*) ok ;; *) bad "an unmarked ticker fails its curve and its length" "$out" ;; esac
+
 # --- check-views: a joined line breaks between its parts (ui/visual-craft.md);
 # a quoted dot is marked with its reason
 p=$(project)

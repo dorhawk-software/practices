@@ -27,6 +27,11 @@
 #   Compose's scaleIn(), Reanimated's ZoomIn, a CSS scale() in a keyframe's
 #   from, in @starting-style, or at rest under a transition. A burst on
 #   purpose is marked practices-allow enter: <the reason>.
+# - duration: interface transitions stay under about 300 ms. A written
+#   duration over 300 ms: SwiftUI's timed curves, UIKit's withDuration,
+#   Compose's tween and keyframes, React Native's timing, a CSS duration.
+#   Repeated motion passes, as for the curve; a long one on purpose is
+#   marked practices-allow duration: <the reason>.
 # The reading is in motion-audit.py and motion_timing.py.
 #
 #   .practices/bin/check-motion            # every file it reads

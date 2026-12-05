@@ -355,7 +355,7 @@ bottom; a menu grows from the control that opened it. Tabs still switch
 at once, as each platform's own tab bars do, and a selection inside a
 screen switches at once too ([visual-craft.md](visual-craft.md#a-selection-switches-at-once)).
 With reduced motion, the move becomes a short cross-fade. Interface
-motion is short: under about 300 ms.
+motion is short: under about 300 ms ([Interface transitions stay under about 300 ms](#interface-transitions-stay-under-about-300-ms)).
 
 **Why.** On 4 Dec 2026 the owner, building a new iPhone app (Scops),
 found it boring: every screen change was a hard cut. It had 7 lines of
@@ -423,7 +423,8 @@ curves, a shake and a 40-second ticker, both continuous and unmarked.
   `linear(…)` stops. A spinner: `animation: spin 1s linear infinite`.
 - Continuous motion that doesn't repeat (a ticker that scrolls once for
   40 s, a progress bar's fill) is marked on its line or the line above:
-  `// practices-allow continuous: <what runs>`.
+  `// practices-allow continuous: <what runs>`. The mark also excuses its
+  length ([Interface transitions stay under about 300 ms](#interface-transitions-stay-under-about-300-ms)).
   Another deliberate linear: `// practices-allow ease: <the reason>`.
 
 **Check.** `check-motion` (ease) reads the Swift files (`MOTION_FILES`)
@@ -472,6 +473,44 @@ Reanimated's `entering={ZoomIn…}`; CSS `scale()` under 0.9 in a
 keyframe's `from` or `0%` or in `@starting-style`, and a rule with a
 transition that rests at `scale(0)`. A scale kept in a constant or a
 state isn't read; whether a fade goes with it is review.
+
+## Interface transitions stay under about 300 ms
+
+**What.** A transition between two states of the interface takes 300 ms
+or less; most take 150 to 250 ms. Longer, and the person waits on the
+interface. Continuous motion (a spinner, a ticker, an idle loop) isn't a
+transition, and a spring is judged by how it feels, not its settling time.
+
+**Why.** On 4 Dec 2026 the owner chose this rule from the same UI video,
+after an earlier iOS app of his with no transitions was found "boring";
+motion added to fix that must not make the app slow. The place rule
+already said "under about 300 ms", and nothing measured it. On an iOS
+app's clone, four of its website's transitions took 350 to 550 ms.
+
+**Apply.**
+- Write 0.15 to 0.3 s. A longer move takes a spring, which reads as fast
+  because it starts fast.
+- **SwiftUI:** `.easeOut(duration: 0.25)`, `.snappy`. **Compose:**
+  `tween(250)` or `spring()`. **React Native:** `duration: 250`, or
+  `withSpring`. **Web:** `transition: opacity 200ms ease-out`.
+- A longer one on purpose (a website's first reveal, a celebration) is
+  marked on its line or the line above:
+  `// practices-allow duration: <the reason>`. Continuous motion that
+  doesn't repeat: `// practices-allow continuous: <what runs>`
+  ([Motion starts fast and lands soft](#motion-starts-fast-and-lands-soft)).
+
+**Check.** `check-motion` (duration) finds a written duration over 300 ms
+(`MOTION_MAX_MS`: the place rule's "under about 300 ms"; Compose's default
+tween and Material's standard transition are 300 ms too). It reads
+SwiftUI's timed curves in `withAnimation` and `.animation`
+(`.easeOut(duration:)`, `.timingCurve(…, duration:)`), UIKit's
+`withDuration:`, Compose's `tween` and `keyframes`, React Native's
+`Animated.timing`, `withTiming` and `LayoutAnimation.create`,
+Reanimated's `.duration()`, `element.animate`'s `duration`, and a CSS
+transition's or animation's duration (not its delay). Repeated motion is
+left out, as for the curve. Springs, a duration kept in a constant,
+SwiftUI's unwritten 0.35 s, `phaseAnimator` and `keyframeAnimator`
+aren't read; whether a marked long one earns its time is review.
 
 ## A tap outside a field ends typing
 

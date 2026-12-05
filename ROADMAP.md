@@ -730,7 +730,10 @@ rows are this list's source; the most valuable first.
     `check-motion` (enter) finds SwiftUI's `.transition(.scale)`, Compose's
     `scaleIn()`, Reanimated's `ZoomIn` and a CSS `scale(0)` an element
     enters from (Unreleased).
-  - [ ] Interface transitions under about 300 ms unless marked.
+  - [x] Interface transitions under about 300 ms unless marked:
+    `check-motion` (duration) finds a written duration over 300 ms
+    (`MOTION_MAX_MS`) in SwiftUI, UIKit, Compose, React Native and CSS;
+    springs and SwiftUI's unwritten 0.35 s aren't read (Unreleased).
   - [ ] A press answers in the same frame.
   - [ ] check-ui geometry: more space above a heading than below; a
     button's side padding at least its top; a destructive button kept

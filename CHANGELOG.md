@@ -27,6 +27,16 @@ newest first, in the kinds common/changelog.md describes.
   such an entry fails `enter` until it changes or is marked
   `practices-allow enter: <reason>`; `check-motion --write-baseline` holds
   today's.
+- **Interface transitions stay under about 300 ms** (`ui/behaviour.md`).
+  `check-motion` (duration) finds a written duration over 300 ms:
+  SwiftUI's `.easeOut(duration: 0.5)` and its other timed curves, UIKit's
+  `withDuration:`, Compose's `tween(500)` and `keyframes`, React Native's
+  `Animated.timing` and `withTiming`, and a CSS transition's or
+  animation's duration (not its delay). Springs and repeated motion pass.
+  After this update, such a transition fails `duration` until it is
+  shortened or marked `practices-allow duration: <reason>` (continuous
+  motion: `practices-allow continuous`); `check-motion --write-baseline`
+  holds today's.
 
 ### Changed
 

@@ -225,6 +225,10 @@ RULES = {
               "start at about 0.97 with a fade: SwiftUI .transition(.scale(scale: 0.97).combined(with: .opacity)); Compose scaleIn(initialScale = 0.97f) + fadeIn(); Reanimated FadeIn; CSS from { transform: scale(0.97); opacity: 0 }.",
               "A burst on purpose (a badge that pops on a win)? Mark it on the line or the line above: practices-allow enter: <the reason>.",
               "the owner, 4 Dec 2026, from a UI video: an entering view starts at \"about 0.97 and a fade\"; SwiftUI's .scale and Compose's scaleIn() start at 0."),
+    "duration": ("Interface transitions stay under about 300 ms", "ui/behaviour.md",
+                 "write 150 to 300 ms (SwiftUI .easeOut(duration: 0.25), Compose tween(250), CSS 200ms), or a spring for a longer move: it starts fast, so it reads as quick.",
+                 "A long one on purpose (a website's first reveal)? Mark it on the line or the line above: practices-allow duration: <the reason>. Continuous motion that doesn't repeat: practices-allow continuous: <what runs>.",
+                 "the owner, 4 Dec 2026, from a UI video: motion added to an app found \"boring\" must not make it slow; the place rule's \"under about 300 ms\" was measured by nothing."),
 }
 
 

@@ -7,10 +7,12 @@ TypeScript and JavaScript (React Native, the web) and CSS:
   - enter: nothing enters from scale 0. A start under ENTER_MIN_SCALE: SwiftUI's .transition(.scale) or
     .scale(scale:) and a .scaleEffect switched to 0; Compose's scaleIn(); Reanimated's ZoomIn; a CSS scale() in
     a keyframe's from, in @starting-style, or at rest under a transition.
+  - duration: interface transitions stay under about 300 ms. A written duration over MOTION_MAX_MS: SwiftUI's
+    timed curves, UIKit's withDuration, Compose's tween and keyframes, React Native's timing, CSS durations.
 
-Continuous motion (a spinner, a progress bar, a ticker) may move at one speed. A repeated animation is read as
-continuous and left alone: repeatForever or repeatCount, infiniteRepeatable or repeatable, Animated.loop or
-withRepeat, a CSS animation that runs more than once. Any other is marked on its line or the comment lines
+Continuous motion (a spinner, a progress bar, a ticker) may move at one speed and take its time. A repeated
+animation is read as continuous and left alone: repeatForever or repeatCount, infiniteRepeatable or repeatable,
+Animated.loop or withRepeat, a CSS animation that runs more than once. Any other is marked on its line or the comment lines
 just above it, with a reason of three words or more:
     // practices-allow continuous: the ticker scrolls at one speed
 and another deliberate one with its rule's name: practices-allow ease: <the reason>.
@@ -32,6 +34,9 @@ CONTINUOUS = ("ease", "duration")
 ENTER_MIN_SCALE = 0.9
 # A scale this small is nothing: a view that switches to it (a press squeezing to 0.92 doesn't) enters from 0.
 NOTHING = 0.01
+# Interface transitions stay at or under 300 ms: the place rule's "under about 300 ms", Compose's default
+# tween (AnimationConstants.DefaultDurationMillis) and Material's standard transition (medium2) are 300 ms.
+MOTION_MAX_MS = 300
 MIN_REASON_WORDS = 3
 
 
@@ -165,12 +170,31 @@ def swift_animations(code):
         yield start, arg, bool(SWIFT_REPEATED.search(arg))
 
 
+def swift_timed(arg):
+    """The milliseconds of each timed curve an animation writes: .easeOut(duration: 0.3), UIView.animate's
+    withDuration; None for one with no duration written (SwiftUI's own 0.35 s). A spring's duration is left out."""
+    for m in re.finditer(SWIFT_MEMBER + r"(?:easeIn|easeOut|easeInOut|linear|timingCurve)\b", arg):
+        rest = arg[m.end():].lstrip()
+        if not rest.startswith("("):
+            yield None
+            continue
+        given = re.search(r"\bduration\s*:\s*" + NUM + r"\s*[,)]", rest[:close(rest, 0)])
+        if given:
+            yield float(given.group(1)) * 1000
+    if not re.search(r"usingSpringWithDamping|dampingRatio", arg):
+        for m in re.finditer(r"(?:\bwithDuration|^\s*duration)\s*:\s*" + NUM + r"\s*(?:,|$)", arg):
+            yield float(m.group(1)) * 1000
+
+
 def swift(code):
     hits = []
     for start, arg, repeated in swift_animations(code):
         ln = line_of(code, start)
         if not repeated and SWIFT_LINEAR.search(arg):
             hits.append((ln, "ease", "animates with a linear curve: it starts and stops at full speed."))
+        longest = max((ms for ms in swift_timed(arg) if ms is not None), default=0)
+        if not repeated and longest > MOTION_MAX_MS:
+            hits.append((ln, "duration", f"animates for {longest:g} ms, over {MOTION_MAX_MS} ms."))
     for start, a, b in calls(code, r"\.transition"):
         arg = code[a:b]
         # An asymmetric transition enters by its insertion only.
@@ -209,6 +233,15 @@ def inside(offset, regions):
     return any(a <= offset < b for a, b in regions)
 
 
+def tween_ms(inside_call):
+    """The milliseconds a tween(...) writes: durationMillis = 500, or 500 as its first argument."""
+    args = args_of(inside_call)
+    named = [x for x in args if re.match(r"durationMillis\s*=", x)]
+    if named:
+        return literal(named[0].split("=", 1)[1])
+    return literal(args[0]) if args and "=" not in args[0] else None
+
+
 def kotlin(code):
     hits = []
     repeated = spans(code, r"\b(?:infiniteRepeatable|repeatable)")
@@ -216,6 +249,17 @@ def kotlin(code):
         if inside(m.start(), repeated) or re.match(r"\s*import\b", code[code.rfind("\n", 0, m.start()) + 1:]):
             continue
         hits.append((line_of(code, m.start()), "ease", "LinearEasing moves at one speed: it starts and stops at full speed."))
+    for start, a, b in calls(code, r"\btween" + GENERIC):
+        if inside(start, repeated):
+            continue
+        ms = tween_ms(code[a:b])
+        if ms is not None and ms > MOTION_MAX_MS:
+            hits.append((line_of(code, start), "duration", f"tween runs {ms:g} ms, over {MOTION_MAX_MS} ms."))
+    for m in re.finditer(r"\bkeyframes" + GENERIC + r"\s*\{", code):
+        body = code[m.end() - 1:close(code, m.end() - 1, "{}")]
+        given = re.search(r"\bdurationMillis\s*=\s*" + NUM, body)
+        if given and not inside(m.start(), repeated) and float(given.group(1)) > MOTION_MAX_MS:
+            hits.append((line_of(code, m.start()), "duration", f"keyframes run {float(given.group(1)):g} ms, over {MOTION_MAX_MS} ms."))
     for start, a, b in calls(code, r"\bscaleIn"):
         args = args_of(code[a:b])
         named = [x for x in args if re.match(r"initialScale\s*=", x)]
@@ -240,6 +284,18 @@ def javascript(code, raw):
         if not inside(m.start(), repeated):
             name = re.sub(r"\s", "", m.group(0))
             hits.append((line_of(code, m.start()), "ease", f"{name} moves at one speed: it starts and stops at full speed."))
+    timed = [(start, a, b) for start, a, b in calls(code, r"\bAnimated\s*\.\s*timing|\bwithTiming|\.animate")]
+    for start, a, b in timed:
+        given = re.search(r"\bduration\s*:\s*" + NUM + r"\s*[,}]", code[a:b])
+        if given and not inside(start, repeated) and not re.search(r"\biterations\s*:", code[a:b]) \
+                and float(given.group(1)) > MOTION_MAX_MS:
+            hits.append((line_of(code, start), "duration", f"runs {float(given.group(1)):g} ms, over {MOTION_MAX_MS} ms."))
+    # Reanimated's layout animations take theirs as .duration(300); LayoutAnimation.create its first argument.
+    reanimated = "react-native-reanimated" in raw
+    for m in re.finditer(r"\.\s*duration\s*\(\s*" + NUM + r"\s*\)|\bLayoutAnimation\s*\.\s*create\s*\(\s*" + NUM, code):
+        ms = float(m.group(1) or m.group(2))
+        if (reanimated or m.group(2)) and not inside(m.start(), repeated) and ms > MOTION_MAX_MS:
+            hits.append((line_of(code, m.start()), "duration", f"runs {ms:g} ms, over {MOTION_MAX_MS} ms."))
     # Reanimated's ZoomIn animations start at scale 0.
     for m in re.finditer(r"\bentering\s*=\s*\{\s*(ZoomIn\w*)", code):
         hits.append((line_of(code, m.start()), "enter", f"{m.group(1)} enters from scale 0: it grows out of nothing."))
@@ -313,8 +369,21 @@ def css(code):
                 continue
             if prop in (kind, kind + "-timing-function") and CSS_LINEAR.search(value):
                 hits.append((line_of(code, at), "ease", f"{prop} is timed linear: it starts and stops at full speed."))
+            longest = max(css_durations(prop, kind, value), default=0)
+            if longest > MOTION_MAX_MS:
+                hits.append((line_of(code, at), "duration", f"{prop} runs {longest:g} ms, over {MOTION_MAX_MS} ms."))
         hits += css_entries(code, name, around, decls)
     return hits
+
+
+def css_durations(prop, kind, value):
+    """The milliseconds of each item: the first time in a shorthand's item (the second is its delay), every
+    time in a -duration."""
+    for item in args_of(value):
+        times = re.findall(r"(?<![\w.-])" + NUM + r"(ms|s)\b", item)
+        if prop == kind + "-duration" or (prop == kind and times):
+            for number, unit in (times if prop != kind else times[:1]):
+                yield float(number) * (1 if unit == "ms" else 1000)
 
 
 def scales(decls):
