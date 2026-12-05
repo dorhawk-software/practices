@@ -151,14 +151,18 @@ def hit_audit(text, code, lines):
         if not any(PLAIN.match(x) for x in mods) or any(x.startswith("contentShape(") for x in mods):
             continue
         label = button_label(code, m.start())
-        root, inner = label_chain(label) if label else (None, [])
+        read = label_chain(label) if label else (None, [])
+        if read is None:  # a label of several views is left to review (ui/visual-craft.md)
+            continue
+        root, inner = read
+        drawn = bool(DRAWN_ROOT.match(root or "")) or "resizable()" in inner
         framed = None
         for i, mod in enumerate(inner):
-            if GROWS.match(mod) and not DRAWN_ROOT.match(root or "") and "resizable()" not in inner[:i] \
+            if GROWS.match(mod) and not drawn and "resizable()" not in inner[:i] \
                     and not any(DRAWN.match(x) for x in inner[i + 1:]):
                 framed = mod
                 break
-        if framed is None and not any(x.startswith("contentShape(") for x in inner):
+        if framed is None and not drawn and not any(x.startswith("contentShape(") for x in inner):
             framed = next((x for x in mods if GROWS.match(x)), None)
         if framed:
             style = next(x for x in mods if PLAIN.match(x))

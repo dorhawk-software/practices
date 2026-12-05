@@ -1184,8 +1184,9 @@ its colour, so its finding there had been excused. The fix was #D73E17,
 2. Measure each text colour against each ground it can sit on: both
    halves of a two-tone fill, each stop of a gradient, the pressed state.
 3. Fix the constant, not the view, so every place that uses it follows.
-4. Large is 24 pt, or 18.66 pt bold. iOS's `.headline` (17 pt) and
-   `.title2` (22 pt) aren't large unless bold.
+4. Large is 24 pt, or 18.66 pt bold. iOS's `.headline` (17 pt) is
+   never large; `.title3` (20 pt) and `.title2` (22 pt) are large only
+   when bold.
 
 **Check.** `check-ui` (contrast) measures every text on the boards
 against the pixels behind it, drawings and gradients included.

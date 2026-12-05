@@ -2224,6 +2224,15 @@ struct Taps: View {
             // practices-allow hit: a link inside a sentence, its words the target
             Button { open() } label: { Text("terms").frame(minHeight: 20) }
                 .buttonStyle(.plain)
+            Button { dot() } label: { Circle().fill(Theme.accent) }
+                .buttonStyle(.plain)
+                .frame(width: 44, height: 44)
+            Button { both() } label: {
+                Image(systemName: "star")
+                Text("Both")
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
         }
     }
 }
@@ -2235,7 +2244,7 @@ for want in '[hit] 2 findings. Rule: A plain-style button takes taps on its whol
     'App/Quiet.swift:10 a button in .buttonStyle(.borderless) drawn in .frame(maxWidth:.infinity,minHeight:44)' 'Fix: add .contentShape(Rectangle()) in the label'; do
     case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
 done
-case $out in *Taps.swift*) bad "check-views passes a content shape, a filling background, a resizable image, a shape, another style, a bounded width, a shape on the button and a marked link" "$out" ;; *) ok ;; esac
+case $out in *Taps.swift*) bad "check-views passes a content shape, a filling background, a resizable image, a shape, another style, a bounded width, a shape on the button, a marked link, a shape framed on the button and a label of several views" "$out" ;; *) ok ;; esac
 # --- check-views lone: a line that breaks stays one block (ui/visual-craft.md)
 p=$(project)
 mkdir -p "$p/App"

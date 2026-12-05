@@ -37,7 +37,7 @@
 #   width while the other's span it (view_lines.py).
 # The reading is in view-audit.py and its modules (view_read.py,
 # view_words.py, view_shapes.py, view_lines.py); design boards are
-# measured by check-ui (join, stack, menu, stripe, lone).
+# measured by check-ui (join, stack, menu, stripe, contrast, lone).
 #
 #   .practices/bin/check-views            # every Swift file
 #   .practices/bin/check-views FILE...    # just these

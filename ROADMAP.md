@@ -649,8 +649,9 @@ rows are this list's source; the most valuable first.
     folder) and its own strings from i18n JSON, Fluent (`.ftl`) and
     `strings.xml`, not only `.xcstrings`.
   - [ ] check-views' rules that boards can't show (tap, load, stretch,
-    end) read from React Native's JSX and the web's code; the visual
-    ones (join, stack, menu, stripe, back) are already on the boards.
+    end, detent, hit) read from React Native's JSX and the web's code;
+    the visual ones (join, stack, menu, stripe, back, contrast, lone) are
+    already on the boards.
   - [x] Rules filed under one platform that hold on every platform move
     to `common/` or `ui/`, with the platform's how beside them (this
     changes `.practices/rules.md` in every project: a minor version, and
