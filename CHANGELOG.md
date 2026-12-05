@@ -3,7 +3,7 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
-## Unreleased
+## 1.31.1 (2026-12-05)
 
 ### Fixed
 
@@ -15,9 +15,9 @@ newest first, in the kinds common/changelog.md describes.
   `spacing:` or `rounded:`. After this update, such a project fails lint,
   the agent's gates and every commit until it writes one, from its real
   code and with its owner (the format:
-  `.practices/docs/templates/DESIGN.md.example`). Nothing turns it off
-  and no baseline holds it; a project with no UI is told "DESIGN.md not
-  required".
+  `.practices/docs/templates/DESIGN.md.example`), and commits it: an
+  ignored DESIGN.md doesn't count. Nothing turns it off and no baseline
+  holds it; a project with no UI is told "DESIGN.md not required".
 
 ## 1.31.0 (2026-12-05)
 
