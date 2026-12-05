@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for twelve of the craft
+"""check-views' reading half: SwiftUI views read for thirteen of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -58,6 +58,11 @@ rules. Each finding names its rule.
   minimum or an infinite maximum, and no .background or .contentShape
   after it (or .contentShape on the button). Only the label's drawn
   content takes taps.
+- contrast (ui/visual-craft.md, "Text meets its contrast, on boards and
+  in the app's code"): a text's .foregroundStyle on its chain's first
+  .background, both resolved from the project's colour constants, under
+  4.5:1 (3:1 for large text) in either theme. contrast-audit.py reads
+  and measures; every run prints the pairs measured and left unread.
 
     view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
 
@@ -80,6 +85,7 @@ of three words or more:
     // practices-allow end: a sheet, not a tab, with its own close button
     // practices-allow detent: two words that never grow past one line
     // practices-allow hit: a link inside a sentence, its words the target
+    // practices-allow contrast: a disabled label, which says it is disabled
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -105,8 +111,11 @@ _spec = importlib.util.spec_from_file_location("motion_audit", os.path.join(os.p
 _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
 strip, matching, line_of = _motion.strip, _motion.matching, _motion.line_of
+_spec = importlib.util.spec_from_file_location("contrast_audit", os.path.join(os.path.dirname(os.path.abspath(__file__)), "contrast-audit.py"))
+_contrast = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_contrast)
 
-ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap", "ring", "end", "detent", "hit")}
+ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap", "ring", "end", "detent", "hit", "contrast")}
 TEXT = re.compile(r"(?<![\w.])Text\s*\(")
 # A separator beside an ordinary space, where a line may break. Tied with no-break spaces
 # (U+00A0) on both sides, it can't: that passes, the fix for a dot inside a sentence.
@@ -772,12 +781,18 @@ def audit(text, project):
             + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code)))
             + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code))
             + ring_audit(text, code, lines) + end_audit(text, code, lines) + detent_audit(text, code, lines)
-            + hit_audit(text, code, lines))
+            + hit_audit(text, code, lines) + contrast_audit(code, lines, project["contrast"]))
 
 
-def project_calls(listing):
-    """Every Button's calls in the listed files, every call outside one, and whether a tap ends editing app-wide; a
-    file that can't be read counts for nothing, and is checked on its own."""
+def contrast_audit(code, lines, contrast):
+    found = (judged("contrast", lines, ln, f"{msg}.") for ln, msg in contrast.audit(code, chain, line_of))
+    return [f for f in found if f]
+
+
+def project_calls(listing, contrast):
+    """Every Button's calls in the listed files, every call outside one, whether a tap ends editing app-wide, and
+    every colour and ButtonStyle made (into contrast); a file that can't be read counts for nothing, and is checked
+    on its own."""
     names, elsewhere, ends = set(), set(), False
     for path in open(listing, encoding="utf-8").read().split("\n") if listing else []:
         if not path:
@@ -787,6 +802,7 @@ def project_calls(listing):
         except (OSError, UnicodeDecodeError):
             continue
         names |= button_calls(code)
+        contrast.read(path, code, line_of)
         elsewhere |= calls_elsewhere(code)
         ends = ends or ends_editing(code)
     return names, elsewhere, ends
@@ -829,6 +845,9 @@ RULES = {
     "hit": ("A plain-style button takes taps on its whole frame", "ui/visual-craft.md",
             "add .contentShape(Rectangle()) in the label, after its .frame (or the label's own shape: .contentShape(Capsule())); a background that fills the frame works too.",
             "an app's quiet button under a big one was drawn .frame(maxWidth: .infinity, minHeight: 44) in .buttonStyle(.plain) (4 Dec 2026): only its words took taps, and iOS's accessibility audit said \"Hit area is too small\"."),
+    "contrast": ("Text meets its contrast, on boards and in the app's code", "ui/visual-craft.md",
+                 "darken the ground or the text (lighten it in the dark theme) until each pair meets its ratio, in the constant every view takes it from; large text (24 pt, or 18.66 pt bold) needs 3:1.",
+                 "an app's main button drew white 17 pt heavy words on a flap whose upper half was #E8532C (5 Dec 2026): 3.68:1 since its 1.0 release, and check-ui measured contrast on the boards only, never on the app's Swift."),
 }
 
 
@@ -842,8 +861,9 @@ def main(argv):
     except (OSError, ValueError) as e:
         print(f"check-views could not read a String Catalog, so it can't say the buttons are clean: {e}")
         return 2
-    buttons, elsewhere, ends = project_calls(lists["--buttons"])
-    project = {"buttons": buttons, "elsewhere": elsewhere, "ends": ends, "catalog": catalog}
+    contrast = _contrast.Contrast()
+    buttons, elsewhere, ends = project_calls(lists["--buttons"], contrast)
+    project = {"buttons": buttons, "elsewhere": elsewhere, "ends": ends, "catalog": catalog, "contrast": contrast}
     for path in argv:
         try:
             text = open(path, encoding="utf-8").read()
@@ -883,6 +903,8 @@ def main(argv):
     n = 0 if mode == "held" else len(shown) + len(notes)
     print(f"\ncheck-views: {len(argv)} file{'s' if len(argv) != 1 else ''}: {n or 'no'} finding{'s' if n != 1 else ''}.")
     ratchet.held_line(held, "check-views", "file", baseline, mode == "held")
+    # Silence isn't a pass: the pairs it could read, and those it couldn't.
+    print(f"check-views contrast: {contrast.measured} pair{'s' if contrast.measured != 1 else ''} of text and ground measured, {contrast.unread} left unread (a colour, or which text goes on which ground, it can't resolve).")
     return 1 if n else 0
 
 

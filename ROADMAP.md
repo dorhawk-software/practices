@@ -279,6 +279,16 @@ Three bugs fixed in an iPhone app, each now a rule with a check:
 - [ ] check-views hit sees a `.buttonStyle(.plain)` set on a container
   around its buttons, and a label of several views; then Compose (a
   `clickable` on a child smaller than its row).
+- [x] Text meets its contrast in the app's code: `check-views` contrast,
+  on colour constants and the background in a text's own chain
+  (Unreleased).
+- [ ] check-views contrast reads asset-catalog colours (`Color("Name")`,
+  the `.colorset`'s JSON per theme), composites a colour with `.opacity`
+  over the ground under it, and follows a ButtonStyle's text into the
+  caller's `Text` and a ground a parent view draws.
+- [ ] check-views contrast measures at the smallest Dynamic Type size an
+  app allows, and reads Kotlin and Compose (`Color(0xFF…)` constants,
+  `Text(color =)` on a `background(…)`).
 
 ## Next: the design-system rules (the owner's choice, 4 Dec 2026)
 

@@ -2228,6 +2228,86 @@ for want in '[hit] 2 findings. Rule: A plain-style button takes taps on its whol
     case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
 done
 case $out in *Taps.swift*) bad "check-views passes a content shape, a filling background, a resizable image, a shape, another style, a bounded width, a shape on the button and a marked link" "$out" ;; *) ok ;; esac
+# --- check-views contrast: text meets its contrast, on boards and in the app's code (ui/visual-craft.md)
+p=$(project)
+mkdir -p "$p/App"
+cat >"$p/App/Brand.swift" <<'SWIFT'
+enum Brand {
+    static let flapTop = Color(hex: 0xE8532C)
+    static let flapBottom = Color(hex: 0xBE3219)
+    static let chip = Color(light: 0xFFFFFF, dark: 0x1C1C1E)
+    static let chipInk = Color(light: 0x8A8A8A, dark: 0x8A8A8A)
+    static let sun = Color(red: 1.0, green: 0.8, blue: 0.0)
+    static let ink = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xFFFFFF) : UIColor(hex: 0x777777) })
+    static let page = Color(light: 0xFFFFFF, dark: 0x000000)
+}
+
+struct FlapStyle: ButtonStyle {
+    var top = Brand.flapTop
+    var bottom = Brand.flapBottom
+    var text = Color.white
+    var font: Font = .headline.weight(.heavy)
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(font)
+            .foregroundStyle(text)
+            .padding(15)
+            .background {
+                VStack(spacing: 0) {
+                    Rectangle().fill(configuration.isPressed ? bottom : top)
+                    Rectangle().fill(Color.white).frame(height: 1)
+                    Rectangle().fill(bottom)
+                }
+            }
+    }
+}
+
+extension ButtonStyle where Self == FlapStyle {
+    static var quiet: FlapStyle { FlapStyle(top: Brand.chip, bottom: Brand.chip, text: Brand.chipInk, font: .body) }
+}
+SWIFT
+cat >"$p/App/Chips.swift" <<'SWIFT'
+struct Chips: View {
+    var body: some View {
+        HStack {
+            Text("CLOSED").font(.caption.bold()).foregroundStyle(.white).padding(4).background(Brand.sun, in: Capsule())
+            Text("Count").font(.title2).foregroundStyle(.white).background(Brand.flapTop)
+            Text("Ink").foregroundStyle(Brand.ink).background(Brand.page)
+        }
+    }
+}
+SWIFT
+cat >"$p/App/Fine.swift" <<'SWIFT'
+struct Fine: View {
+    var body: some View {
+        HStack {
+            Text("Big").font(.largeTitle).foregroundStyle(.white).background(Brand.flapTop)
+            Text("Bold").font(.title2.bold()).foregroundStyle(.white).background(Brand.flapTop)
+            Text("Deep").foregroundStyle(.white).background(Brand.flapBottom)
+            Text("Quiet").foregroundStyle(.secondary).background(Brand.flapTop)
+            Text("Both").foregroundStyle(on ? .white : Brand.chipInk).background(on ? Brand.flapBottom : Brand.chip)
+            // practices-allow contrast: a disabled label, which says it is disabled
+            Text("Off").foregroundStyle(Brand.chipInk).background(Brand.chip)
+            HStack { Text("Pair"); Image(systemName: "star") }
+                .foregroundStyle(.white)
+                .background(Brand.flapBottom.opacity(0.5))
+        }
+    }
+}
+SWIFT
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] || bad "check-views fails on text under its contrast" "$out"
+for want in "[contrast] 5 findings. Rule: Text meets its contrast, on boards and in the app's code (.practices/docs/ui/visual-craft.md)" \
+    'App/Brand.swift:18 FlapStyle with its defaults: 17 pt heavy text needs 4.5:1: text (Color.white) #FFFFFF on top (Brand.flapTop) #E8532C is 3.68:1 in both themes.' \
+    'App/Brand.swift:18 FlapStyle as made at App/Brand.swift:33: 17 pt text needs 4.5:1: text (Brand.chipInk) #8A8A8A on bottom (Brand.chip) #FFFFFF is 3.45:1 in the light theme.' \
+    'App/Chips.swift:4 12 pt bold text needs 4.5:1: .white #FFFFFF on Brand.sun #FFCC00 is 1.51:1 in both themes.' \
+    'App/Chips.swift:5 22 pt text needs 4.5:1' \
+    'App/Chips.swift:6 text of unknown size needs 4.5:1: Brand.ink #777777 on Brand.page #FFFFFF is 4.48:1 in the light theme.' \
+    'check-views contrast: 10 pairs of text and ground measured, 3 left unread'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
+done
+case $out in *Fine.swift* | *'#FFFFFF on Color.white'*) bad "check-views passes large text at 3:1, bold title2, a deep ground, unresolved and unpaired colours, a hairline and a marked label" "$out" ;; *) ok ;; esac
 # --- check-views ratchet: an app adopting the kit holds today's findings per file and rule (common/gates.md)
 p=$(project)
 mkdir -p "$p/App"

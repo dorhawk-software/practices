@@ -21,6 +21,16 @@ newest first, in the kinds common/changelog.md describes.
   `.contentShape(Rectangle())` after the frame, in the label. After this
   update, such a button fails until it has one or is marked
   `practices-allow hit: <reason>`.
+- **Text meets its contrast, on boards and in the app's code**
+  (`ui/visual-craft.md`). `check-views` (contrast) resolves an app's
+  colour constants (`Color(hex:)`, `Color(light:dark:)`,
+  `Color(red:green:blue:)`, a `UIColor` closure per theme) and measures
+  each text's colour on its background, in both themes, against WCAG's
+  4.5:1 (3:1 for large text). A ButtonStyle is measured with its
+  defaults and each way the app makes it. Every run says how many pairs
+  it measured and how many it couldn't read. After this update, text
+  under its ratio fails until its colour changes or it is marked
+  `practices-allow contrast: <reason>`.
 
 ## 1.30.2 (2026-12-05)
 

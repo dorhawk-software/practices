@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The views gate: SwiftUI views read for twelve rules. In the Swift
+# The views gate: SwiftUI views read for thirteen rules. In the Swift
 # files (MOTION_FILES, the same files check-motion reads) it finds:
 # - join (ui/visual-craft.md, "A joined line breaks between its parts"):
 #   a Text joining parts with " · " or " | " that may wrap at the dot;
@@ -26,7 +26,12 @@
 #   nothing in it that scrolls;
 # - hit (ui/visual-craft.md, "A plain-style button takes taps on its whole
 #   frame"): a plain or borderless button framed larger than its label
-#   draws, with no content shape.
+#   draws, with no content shape;
+# - contrast (ui/visual-craft.md, "Text meets its contrast, on boards and
+#   in the app's code"): a text's colour on its background, both resolved
+#   from the app's colour constants, under WCAG's 4.5:1 (3:1 large) in
+#   either theme; contrast-audit.py measures, and every run says how many
+#   pairs it measured and left unread.
 # The reading is in view-audit.py; design boards are measured by check-ui
 # (join, stack, menu, stripe).
 #
@@ -54,6 +59,7 @@
 #   // practices-allow end: a sheet, not a tab, with its own close button
 #   // practices-allow detent: two words that never grow past one line
 #   // practices-allow hit: a link inside a sentence, its words the target
+#   // practices-allow contrast: a disabled label, which says it is disabled
 #
 # Why: one iPhone app on 25 Nov 2026. Today read "tento týden ·" over
 # "celkem 18"; the Focus card had "Close all until 04:00" and "Until a

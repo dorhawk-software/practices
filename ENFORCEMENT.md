@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 122 partial, 129 todo, 54 review
+Today: 18 gate, 123 partial, 129 todo, 54 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -395,6 +395,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | One reading only | review | - | Ambiguity of a word or limit is decided only by a reader; regex for 'at most N' or 'N of M' without a subject would be noise. |
 | A counting mark keeps one scale | todo | - | check-ui: every element with data-count-unit has the same size and centre-to-centre pitch per unit across all boards. |
 | Decoration never half-hides what you read or click | partial | check-ui contrast against the pixels behind text, drawings included; covered text skipped (claude-hook, Stop, pre-commit) | A row or control partly covered by a drawing in front of it (elementsFromPoint across its box). |
+| Text meets its contrast, on boards and in the app's code | partial | check-ui contrast on boards, against the pixels behind each text (claude-hook, Stop, pre-commit); check-views contrast in Swift (lint, claude-hook, Stop, pre-commit): colour constants from Color(hex:), Color(light:dark:), Color(red:green:blue:), a UIColor closure per theme, .white and .black, paired as a text's .foregroundStyle and its chain's first .background (fills, gradient stops, both sides of a ternary) in a view or a ButtonStyle (its defaults and each construction), WCAG 2.x per theme; every run counts the pairs measured and left unread; practices-allow contrast | Asset-catalog and system colours, colours with .opacity composited over their ground, a ground drawn by a parent view or a ButtonStyle's text in its caller, Dynamic Type sizes other than the default, Kotlin and Compose. |
 | Nothing anyone reads under 11 px | gate | check-ui text-size, SVG text at its drawn size; glyphs in shapes marked data-allow (claude-hook, Stop, pre-commit) | - |
 | One anatomy per job | partial | check-ui same-look: like targets (same tag, classes and role; icon buttons apart) share height, type, radius and padding; unclassed ones are asked to name their component (claude-hook, Stop, pre-commit) | Non-target components (toasts, cards) by a declared component name; that the classes match the design doc's component list. |
 | A choice changes everything it owns | partial | check-ui state: a focus, hover, active or pressed state never moves or resizes content; same-look (claude-hook, Stop, pre-commit) | Icon colour and dependent fields after a click: a test that clicks each option in a prototype. |

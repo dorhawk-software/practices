@@ -1111,7 +1111,45 @@ reviewers had passed it.
 **Check.** Screenshot the scroll at several offsets. No frame shows a
 row partly covered by a drawing. `check-ui` (contrast) measures every
 label against the exact pixels behind it, drawings and gradients
-included, and skips text that something opaque covers.
+included, and skips text that something opaque covers
+([below](#text-meets-its-contrast-on-boards-and-in-the-apps-code)).
+
+## Text meets its contrast, on boards and in the app's code
+
+**What.** Text meets WCAG 2.x contrast against what it is drawn on, in
+each theme: 4.5:1, or 3:1 for large text (24 pt, or 18.66 pt bold). It
+is measured on the design boards, and again in the app's code, where
+the colours are named constants.
+
+**Why.** An iPhone app's main button drew white 17 pt heavy words on a
+flap whose upper half was #E8532C: 3.68:1, from its 1.0 release until
+5 Dec 2026. `check-ui` measured contrast on the boards only, never on
+the app's Swift. iOS's accessibility audit flagged every flap, whatever
+its colour, so its finding there had been excused. The fix was #D73E17,
+4.57:1.
+
+**Apply.**
+1. Name each colour once, both themes in one place:
+   `Color(light: 0x…, dark: 0x…)`.
+2. Measure each text colour against each ground it can sit on: both
+   halves of a two-tone fill, each stop of a gradient, the pressed state.
+3. Fix the constant, not the view, so every place that uses it follows.
+4. Large is 24 pt, or 18.66 pt bold. iOS's `.headline` (17 pt) and
+   `.title2` (22 pt) aren't large unless bold.
+
+**Check.** `check-ui` (contrast) measures every text on the boards
+against the pixels behind it, drawings and gradients included.
+`check-views` (contrast) reads the Swift. It resolves colour constants
+written as `Color(hex:)`, `Color(light:dark:)`, `Color(red:green:blue:)`,
+a `UIColor` closure per theme, `.white` and `.black`. It pairs a text's
+`.foregroundStyle` with its chain's first `.background`: each `.fill`,
+each gradient stop, both sides of `a ? b : c`. A ButtonStyle is read
+with its defaults, and again for each way the project makes it. Every
+run prints how many pairs it measured and how many it left unread. It
+runs in lint, claude-hook and pre-commit. Marked
+`practices-allow contrast: <the reason>`. Asset-catalog and system
+colours, a colour with `.opacity`, a ground drawn by a parent view, and
+Kotlin and Compose aren't read ([ROADMAP.md](../ROADMAP.md)).
 
 ## Nothing anyone reads under 11 px
 
