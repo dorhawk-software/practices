@@ -241,7 +241,7 @@ RULES = {
 
 def main(argv):
     findings, broken = [], []
-    lists = {"--buttons": "", "--catalogs": "", "--baseline": "", "--ratchet": "", "--design": "", "--apart": ""}
+    lists = {"--buttons": "", "--catalogs": "", "--baseline": "", "--ratchet": "", "--design": "", "--design-note": "", "--apart": ""}
     while argv[:1] and argv[0] in lists:
         lists[argv[0]], argv = argv[1], argv[2:]
     try:
@@ -296,7 +296,7 @@ def main(argv):
     print(f"\ncheck-views: {len(argv)} file{'s' if len(argv) != 1 else ''}: {n or 'no'} finding{'s' if n != 1 else ''}.")
     ratchet.held_line(held, "check-views", "file", baseline, mode == "held")
     # Silence isn't a pass: the pairs it could read, and those it couldn't.
-    print(view_design.summary(design, lists["--design"]))
+    print(view_design.summary(design, lists["--design"], lists["--design-note"]))
     print(f"check-views contrast: {contrast.measured} pair{'s' if contrast.measured != 1 else ''} of text and ground measured, {contrast.unread} left unread (a colour, or which text goes on which ground, it can't resolve).")
     return 1 if n else 0
 

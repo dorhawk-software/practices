@@ -96,6 +96,7 @@ class Code:
     def __init__(self):
         self.palette = contrast.Palette()
         self.decls, self.drawn, self.unread, self.texts = [], set(), 0, {}
+        self.read = 0  # colours resolved: constants and literals; the tokens are held to these only
 
     def read_swift(self, path, text):
         code = code_scan.strip(text, "swift")
@@ -117,6 +118,7 @@ class Code:
             c = self.palette.resolve(m.group(0))
             if c:
                 self.drawn |= set(c)
+                self.read += 1
         for m in SWIFT_SYSTEM.finditer(code):
             self.drawn.add((255, 255, 255) if "white" in m.group(0) else (0, 0, 0))
 
@@ -127,15 +129,21 @@ class Code:
             c = design_md.rgb(m.group(0))
             if c:
                 self.drawn.add(c)
+                self.read += 1
         for m in CSS_DECL.finditer(code):
-            values = [design_md.rgb(x.group(0)) for x in CSS_COLOUR.finditer(m.group(2))]
-            if values and all(values):
-                self.decls.append((path, line_of(code, m.start()), m.group(1), tuple(values[:2]), None))
+            found = [x.group(0) for x in CSS_COLOUR.finditer(m.group(2))]
+            values = [design_md.rgb(x) for x in found]
+            if not values or not all(values) or not all(opaque(x) for x in found):
+                continue  # a shadow's rgba(0,0,0,.2), a colour the kit doesn't read: not a palette colour
+            two = "light-dark(" in m.group(2)
+            if len(values) == (2 if two else 1):
+                self.decls.append((path, line_of(code, m.start()), m.group(1), (values[0], values[-1]), None))
 
     def colours(self):
         """(path, line, name, (light, dark)) for each declaration that resolves; the others counted as unread."""
         for path, ln, name, expr, scope in self.decls:
             if isinstance(expr, tuple):
+                self.read += 1
                 yield path, ln, name, (expr[0], expr[-1])
                 continue
             c = self.palette.resolve(expr, scope)
@@ -143,7 +151,22 @@ class Code:
                 self.unread += 1
                 continue
             self.drawn |= set(c)
+            self.read += 1
             yield path, ln, name, c
+
+
+def opaque(value):
+    """Whether a CSS colour is fully opaque: #RRGGBBAA, #RGBA and rgba()'s alpha under 1 aren't."""
+    v = value.strip()
+    if re.fullmatch(r"#[0-9A-Fa-f]{8}", v):
+        return v[-2:].lower() == "ff"
+    if re.fullmatch(r"#[0-9A-Fa-f]{4}", v):
+        return v[-1].lower() == "f"
+    parts = [x for x in re.split(r"[\s,/]+", v[v.find("(") + 1:-1]) if x] if v.endswith(")") else []
+    if len(parts) < 4:
+        return True
+    alpha = parts[3]
+    return float(alpha.rstrip("%")) >= (100 if alpha.endswith("%") else 1)
 
 
 def drift(design, code):
@@ -159,7 +182,9 @@ def drift(design, code):
         else:
             what = f"{name} is " + " and ".join(f"{design_md.hex_of(c)} in the {t} theme" for t, c in off) + ", which no token in DESIGN.md holds"
         out.append((path, ln, what + "."))
-    if code.decls or code.drawn:
+    # Whether a token is drawn: only against colours that were read, and only when none was left unread
+    # (an asset-catalog colour may be the one that draws it).
+    if code.read and not code.unread:
         for p, (c, ln) in design.colors().items():
             if c and c not in code.drawn:
                 out.append((design.path, ln, f"{p} ({design_md.hex_of(c)}) is drawn nowhere in the code: use it, or take it out."))
@@ -285,6 +310,9 @@ def held_to_design(opts, files):
         print("check-design could not read these, so it can't say their colours are tokens:\n" + "\n".join(f"  - {b}" for b in broken))
         return 2
     design = design_md.Design(opts["--design"])
+    if design.unreadable:
+        print(f"check-design: {design.path} {design.unreadable}; its tokens are unchecked.")
+        return 2
     raw = {design.path: getattr(design, "raw", [])}
     raw.update(code.texts)
     found, marks = [], []
@@ -314,6 +342,9 @@ def held_to_design(opts, files):
     ratchet.held_line(held, "check-design", "file", baseline, mode == "held")
     # Silence isn't a pass: what it read, and what it couldn't.
     print(f"check-design: {len(code.decls)} colour constant{'s' if len(code.decls) != 1 else ''} in the code, {code.unread} left unread (an asset, a system colour, a colour with .opacity).")
+    if code.unread or not code.read:
+        print("check-design: whether each token is drawn isn't checked: "
+              + ("the code's colours it left unread may draw them." if code.unread else "it read no colour in the code."))
     return 1 if n else 0
 
 

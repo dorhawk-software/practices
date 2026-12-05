@@ -1096,6 +1096,14 @@ sed -i.bak '/^  button: /d' "$p/DESIGN.md" && rm "$p/DESIGN.md.bak"
 out=$("$p/.practices/bin/check-ui" design/design.html 2>&1)
 case $out in *"is a rectangle (6 px corners), where the board's other buttons are pills; DESIGN.md records no rounded.button."*) ok ;;
 *) bad "check-ui holds a board's buttons to one shape when DESIGN.md declares none" "$out" ;; esac
+# check-ui reads DESIGN.md with check-design's reader: CRLF lines, a comment after a value, a {reference}.
+printf -- '---\r\nname: ACME board\r\ncolors:\r\n  primary: "#2B4C7E" # the action\r\n  ink: "#1F2328"\r\n  link: "{colors.primary}"\r\nrounded:\r\n  full: 9999px\r\n  button: "{rounded.full}"\r\n---\r\n' >"$p/DESIGN.md"
+out=$("$p/.practices/bin/check-ui" design/design.html 2>&1)
+case $out in *'"Kept for a year." (p.lede) is set in the action colour #2B4C7E'*"DESIGN.md's rounded.button is a pill"*) ok ;;
+*) bad "check-ui reads a CRLF DESIGN.md, a value with a comment after it and a {reference} as check-design does" "$out" ;; esac
+rm "$p/DESIGN.md"
+out=$(DESIGN_FILE=design/brand.md "$p/.practices/bin/check-ui" design/design.html 2>&1)
+case $out in *"DESIGN_FILE ('design/brand.md') isn't read by check-ui yet"*) ok ;; *) bad "check-ui says it doesn't read DESIGN_FILE yet" "$out" ;; esac
 # --- check-ui ratchet: a board's findings held per rule while their count doesn't rise; every run says what it holds, --held lists it (common/gates.md)
 p=$(project)
 mkdir -p "$p/design"
@@ -2552,7 +2560,8 @@ for want in '[action] 4 findings. Rule: The action colour marks actions and sele
     '[shape] 2 findings. Rule: One button shape, and one radius per role (.practices/docs/ui/visual-craft.md)' \
     "App/Theme.swift:18 BoxStyle is drawn as a rectangle (8 pt corners); DESIGN.md's rounded.button is pill." \
     "App/Bad.swift:13 a sheet rounded 12 pt, where DESIGN.md's rounded.sheet is 24." \
-    'check-views design (DESIGN.md): action colour colors.primary #2B4C7E; palette 4 colour tokens, 1 colours in pictures, 0 in debug-only code, 0 files by PALETTE_EXCLUDE left out; rounded.button a pill'; do
+    'check-views design (DESIGN.md' \
+    'action colour colors.primary #2B4C7E; palette 4 colour tokens, 1 colours in pictures, 0 in debug-only code, 0 files by PALETTE_EXCLUDE left out; rounded.button a pill'; do
     case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
 done
 case $out in *Good.swift*) bad "check-views passes a tinted link in a button, a selection, a quiet and a branched main button, a Canvas, a token's white, a marked colour and a ForEach's rows" "$out" ;; *) ok ;; esac
@@ -2596,6 +2605,14 @@ out=$("$p/.practices/bin/check-views" 2>&1)
 case $out in *'App/Art.swift:27 Color(hex:0x7E44B3) draws #7E44B3'*) ok ;; *) bad "check-views holds a control's colours to the palette, shapes or not" "$out" ;; esac
 case $out in *'App/Art.swift:'[0-9]' '* | *'App/Art.swift:1'[0-9]' '* | *'App/Art.swift:2'[0-2]' '* | *Promo.swift*) bad "check-views leaves a drawn mascot, a Shape, debug-only code and PALETTE_EXCLUDE's files out of the palette" "$out" ;; *) ok ;; esac
 case $out in *'palette 4 colour tokens, 5 colours in pictures, 1 in debug-only code, 1 files by PALETTE_EXCLUDE left out'*) ok ;; *) bad "check-views counts what the palette left out" "$out" ;; esac
+# A release build's branch of #if DEBUG … #else is the product: its colours keep the palette.
+printf 'struct Plate: View {\n    var body: some View {\n#if DEBUG\n        Text("Debug").foregroundStyle(Color(hex: 0x5B8CFF))\n#else\n        Text("Notes").foregroundStyle(Color(hex: 0x9C3D1C))\n#endif\n    }\n}\n' >"$p/App/Plate.swift"
+out=$("$p/.practices/bin/check-views" 2>&1)
+case $out in *'App/Plate.swift:6 Color(hex:0x9C3D1C) draws #9C3D1C'*) ok ;; *) bad "check-views reads the #else branch of #if DEBUG as the product" "$out" ;; esac
+case $out in *'App/Plate.swift:4 '*) bad "check-views leaves the DEBUG branch out of the palette" "$out" ;; *) ok ;; esac
+mkdir -p "$p/design" && mv "$p/DESIGN.md" "$p/design/brand.md"
+out=$(DESIGN_FILE=design/brand.md "$p/.practices/bin/check-views" 2>&1)
+case $out in *"check-views design: no DESIGN.md (DESIGN_FILE ('design/brand.md') isn't read by check-views yet"*) ok ;; *) bad "check-views says it doesn't read DESIGN_FILE yet" "$out" ;; esac
 # --- check-views ratchet: an app adopting the kit holds today's findings per file and rule (common/gates.md)
 p=$(project)
 mkdir -p "$p/App"
@@ -2920,6 +2937,53 @@ sed -i.bak '/^spacing:/,/^  row:/d' "$p/DESIGN.md" && rm "$p/DESIGN.md.bak"
 out=$("$p/.practices/bin/check-design" 2>&1)
 [ $? = 1 ] && case $out in *'declares no spacing:'*) true ;; *) false ;; esac && ok ||
     bad "check-design's baseline can't hold a front matter that doesn't declare the design" "$out"
+export DESIGN_FILE=design-test.md
+# --- check-design reading: the YAML forms DESIGN.md may take, colours the code reads, and a ratchet that falls (ui/design-before-build.md)
+unset DESIGN_FILE
+p=$(project)
+mkdir -p "$p/App" "$p/web"
+cp "$here/templates/DESIGN.md.example" "$p/DESIGN.md"
+# Every colour an asset catalog's: no token can be said to be drawn nowhere.
+printf 'import SwiftUI\n\nenum Brand {\n    static let brand = Color("Brand")\n}\n' >"$p/App/Brand.swift"
+out=$("$p/.practices/bin/check-design" 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *"whether each token is drawn isn't checked"*) true ;; *) false ;; esac && ok ||
+    bad "check-design holds tokens only to colours it read: asset-catalog colours draw what it can't see" "$out"
+# A BOM, CRLF lines, a block scalar, a flow map and a reference: valid YAML, read as presence reads it.
+printf 'import SwiftUI\n\nenum Brand {\n    static let action = Color(hex: 0x2B4C7E)\n    static let ink = Color(hex: 0x1F2328)\n}\n' >"$p/App/Brand.swift"
+{
+    printf '\357\273\277---\r\nname: ACME\r\ndescription: |\r\n  Notes kept\r\n  for a year.\r\n'
+    printf 'colors: {primary: "#2B4C7E", ink: "#1F2328", link: "{colors.primary}"}\r\n'
+    printf 'typography:\r\n  body:\r\n    fontSize: 17px\r\nspacing:\r\n  row: 8px\r\nrounded:\r\n  card: 16px\r\n---\r\n\r\n'
+    printf "## Do's and Don'ts\r\n\r\n- **Do** use \`primary\` and \`link\` for what acts.\r\n- **Don't** set body text in \`primary\` or \`link\`.\r\n"
+    printf -- "- **Do** set text in \`ink\`.\r\n- **Don't** fill a page with \`ink\`.\r\n\r\n## Known gaps\r\n\r\nNone.\r\n"
+} >"$p/DESIGN.md"
+out=$("$p/.practices/bin/check-design" 2>&1)
+st=$?
+[ $st = 0 ] || bad "check-design reads a BOM, CRLF, a block scalar, a flow map and a {reference} as valid" "$out"
+# Translucent and many-colour CSS values aren't palette colours; light-dark() is two themes.
+printf ':root {\n  --shadow: 0 1px 2px rgba(0, 0, 0, .2);\n  --fade: linear-gradient(#2B4C7E, #FF00AA);\n  --mist: #1F232833;\n  --flag: light-dark(#2B4C7E, #FF00AA);\n}\n' >"$p/web/site.css"
+out=$("$p/.practices/bin/check-design" 2>&1)
+case $out in *'web/site.css:5 --flag is #FF00AA in the dark theme'*) ok ;; *) bad "check-design reads light-dark() as two themes" "$out" ;; esac
+case $out in *--shadow* | *--fade* | *--mist*) bad "check-design leaves a shadow's rgba, a gradient and a translucent hex out of drift" "$out" ;; *) ok ;; esac
+rm "$p/web/site.css"
+# No Do's and Don'ts yet: one finding per colour token from the start, so writing the heading never raises the count.
+sed -i.bak "/^## Do's/,/^- \*\*Don't\*\* fill/d" "$p/DESIGN.md" && rm "$p/DESIGN.md.bak"
+out=$("$p/.practices/bin/check-design" 2>&1)
+case $out in *'[format] 3 findings.'*"colors.link has no Do line and no Don't line naming it (\`link\`) (there is no \"## Do's and Don'ts\" section yet)."*) ok ;;
+*) bad "check-design counts a missing Do's and Don'ts as one finding per colour token" "$out" ;; esac
+# The spec's plural section name keeps its place in the order.
+printf "\n## Components\n\n## Motion & Micro-interactions\n" >>"$p/DESIGN.md"
+out=$("$p/.practices/bin/check-design" 2>&1)
+case $out in *'"## Motion & Micro-interactions" comes after a section the format puts later'*) ok ;; *) bad "check-design knows Motion & Micro-interactions" "$out" ;; esac
+# A quoted key with a dot, holding a list: a finding, never a traceback; a front matter it can't follow exits 2.
+printf -- '---\nname: ACME\ncolors:\n  primary: "#2B4C7E"\ntypography:\n  body:\n    fontSize: 17px\nspacing:\n  "1.5x":\n    - 6px\nrounded:\n  card: 1rem\n---\n' >"$p/DESIGN.md"
+out=$("$p/.practices/bin/check-design" 2>&1)
+case $out in *Traceback*) bad "check-design reads a dotted key holding a list without a traceback" "$out" ;; *'spacing.1.5x is'*) ok ;; *) bad "check-design names a dotted key's list as not a dimension" "$out" ;; esac
+case $(python3 "$p/.practices/bin/design_md.py" --boards "$p/DESIGN.md") in *'"card": 16.0'*) ok ;; *) bad "a rem radius is 16 px a rem, as check-ui measures it" "$(python3 "$p/.practices/bin/design_md.py" --boards "$p/DESIGN.md")" ;; esac
+printf -- '---\nname: ACME\ncolors: {primary: "#2B4C7E"\ntypography:\n  body:\n    fontSize: 17px\nspacing:\n  row: 8px\nrounded:\n  card: 8px\n---\n' >"$p/DESIGN.md"
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 2 ] && case $out in *"can't follow"*) true ;; *) false ;; esac && ok || bad "check-design exits 2 on a front matter it can't follow" "$out"
 export DESIGN_FILE=design-test.md
 # --- check-surface: what the system draws was tried on these sources (mobile/devices.md)
 p=$(project)

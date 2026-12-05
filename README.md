@@ -212,7 +212,7 @@ own extra checks in `.practices/lint.d/`.
 | `design-audit.py` | check-design's reading half (python3, no packages) |
 | `check-scale` | every spacing, padding and radius in Swift and CSS a step of the scale in `DESIGN.md`'s front matter, and SwiftUI corners concentric around their padding; a ratchet per file and rule, `.practices/scale-baseline` (`--write-baseline`), whose held findings every run counts per rule and `--held` lists; a deliberate one is marked `practices-allow scale|concentric: reason` |
 | `scale-audit.py` | check-scale's reading half (python3, no packages) |
-| `design_md.py` | a `DESIGN.md` read as Google's format writes it: its tokens by dot path, the action colour, the radius per role, the sections; check-design and check-views use it |
+| `design_md.py` | a `DESIGN.md` read as Google's format writes it: its tokens by dot path, the action colour, the radius per role, the sections (block scalars, flow maps, references, a BOM); check-design and check-views use it, and check-ui through `design_md.py --boards`, its JSON |
 | `ratchet.py` | the Python checks' ratchet, as `ratchet.mjs` is check-ui's: a count per file and rule that may only fall; what it holds is counted per rule on every run and listed by `--held` (check-scale, check-views) |
 | `check-cutoff` | the pictures an app's UI tests keep, once per shipped language: no line cut short with "…" that the app's own strings don't end in (macOS's text recognition reads them); `cutoff-audit.py` judges, `ocr-lines.swift` reads |
 | `cutoff-audit.py` | check-cutoff's judging half (Python, standard library), and the String Catalogs' languages for check-ui-tests |

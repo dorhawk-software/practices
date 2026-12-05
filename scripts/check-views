@@ -38,10 +38,11 @@
 # - action, palette, shape (ui/visual-craft.md, "The action colour marks
 #   actions and selection only", "A palette of neutrals and the declared
 #   accents", "One button shape, and one radius per role"): read against
-#   DESIGN.md, the file check-scale and check-design read (SCALE_FILE, or
-#   the first DESIGN.md), in view_design.py; without one, the action
-#   colour is the system tint, the palette is left out, and buttons are
-#   held to each other's shape.
+#   DESIGN.md, the file check-scale reads (SCALE_FILE, or the first
+#   DESIGN.md; not DESIGN_FILE yet, and a run says so when DESIGN_FILE names
+#   another file), read by check-design's reader, in view_design.py; without
+#   one, the action colour is the system tint, the palette is left out, and
+#   buttons are held to each other's shape.
 # The reading is in view-audit.py and its modules (view_read.py,
 # view_words.py, view_shapes.py, view_lines.py, view_design.py); design boards are
 # measured by check-ui (join, stack, menu, stripe, contrast, lone, action, palette, shape).
@@ -133,13 +134,17 @@ if [ -z "$design" ]; then
         fi
     done
 fi
+note=
+if [ -n "${DESIGN_FILE:-}" ] && [ "$DESIGN_FILE" != "$design" ]; then
+    note="DESIGN_FILE ('$DESIGN_FILE') isn't read by check-views yet: it reads SCALE_FILE, or DESIGN.md, design/DESIGN.md, docs/DESIGN.md"
+fi
 # The Swift files PALETTE_EXCLUDE leaves out of the palette: all of them, less those it keeps.
 read -r -a apart <<<"$PALETTE_EXCLUDE"
 git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.swift' | LC_ALL=C sort >"$all.swift"
 git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.swift' ${apart[@]+"${apart[@]}"} | LC_ALL=C sort |
     LC_ALL=C comm -23 "$all.swift" - >"$all.apart"
 python3 "$PRACTICES_BIN/view-audit.py" --buttons "$all" --catalogs "$all.catalogs" --baseline "$VIEWS_BASELINE" --ratchet "$mode" \
-    --design "$design" --apart "$all.apart" "${files[@]}"
+    --design "$design" --design-note "$note" --apart "$all.apart" "${files[@]}"
 st=$?
 rm -f "$all" "$all.catalogs" "$all.swift" "$all.apart"
 exit $st

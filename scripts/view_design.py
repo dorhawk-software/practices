@@ -39,7 +39,7 @@ SETS_TEXT = re.compile(r"(?<![\w.])(?:Text|Label)\s*\(")
 HAS_CONTROL = re.compile(r"(?<![\w.])(?:Button|Toggle|Picker|Link|NavigationLink|Menu|TextField|SecureField|TextEditor|Stepper|"
                          r"Slider|DatePicker|List|Form)\s*[({]")
 SHAPE_TYPE = re.compile(r"(?<![\w.])(?:struct|enum)\s+\w+\s*:\s*[^{]*\b(?:Shape|InsettableShape)\b[^{]*\{")
-DIRECTIVE = re.compile(r"^[ \t]*#(if|endif)\b(.*)$", re.M)
+DIRECTIVE = re.compile(r"^[ \t]*#(if|elseif|else|endif)\b(.*)$", re.M)
 
 
 class Ctx:
@@ -263,14 +263,20 @@ def pictures(code, contrast):
         if draws and draws > len(SETS_TEXT.findall(body)) and not HAS_CONTROL.search(body):
             out.append((a, b, "picture"))
     out += [(m.start(), contrast.group(code, m.end() - 1)[1], "picture") for m in SHAPE_TYPE.finditer(code)]
-    stack = []
+    stack = []  # each open #if: where its DEBUG branch began, or None while in another branch
     for m in DIRECTIVE.finditer(code):
-        if m.group(1) == "if":
-            stack.append((m.start(), m.group(2).strip() == "DEBUG"))
-        elif stack:
-            start, debug = stack.pop()
-            if debug:
-                out.append((start, m.end(), "debug"))
+        kind, debug = m.group(1), m.group(2).strip() == "DEBUG"
+        if kind == "if":
+            stack.append(m.start() if debug else None)
+            continue
+        if not stack:
+            continue
+        if stack[-1] is not None:
+            out.append((stack[-1], m.start(), "debug"))  # the DEBUG branch ends at #else, #elseif or #endif
+        if kind == "endif":
+            stack.pop()
+        else:
+            stack[-1] = m.start() if kind == "elseif" and debug else None
     return out
 
 
@@ -388,10 +394,11 @@ def shape_name(kind, r):
     return "pill" if kind == "pill" else f"rectangle ({r:g} pt corners)" if r is not None else "rectangle"
 
 
-def summary(ctx, path):
+def summary(ctx, path, note=""):
     """The line every run prints: what DESIGN.md declared for the three rules, and what was left out."""
+    note = f" ({note})" if note else ""
     if not ctx.design:
-        return ("check-views design: no DESIGN.md: action knows only the system tint, palette is left out, "
+        return (f"check-views design: no DESIGN.md{note}: action knows only the system tint, palette is left out, "
                 "and buttons and sheets are held to each other's shape.")
     act = ", ".join(f"{p} {design_md.hex_of(c)}" for p, c in ctx.design.action().items()) or "none (only the system tint)"
     button = ctx.design.radius("button")
@@ -399,5 +406,5 @@ def summary(ctx, path):
     left = ctx.left
     apart = (f", {left['picture']} colours in pictures, {left['debug']} in debug-only code, {left['PALETTE_EXCLUDE']} files by "
              "PALETTE_EXCLUDE left out") if ctx.tokens else ""
-    return (f"check-views design ({path}): action colour {act}; palette {len(ctx.tokens)} colour tokens"
+    return (f"check-views design ({path}{note}): action colour {act}; palette {len(ctx.tokens)} colour tokens"
             f"{apart if ctx.tokens else ' (left out)'}; rounded.button {shape}; {len(ctx.shapes)} button shapes read.")

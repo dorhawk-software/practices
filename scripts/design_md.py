@@ -1,9 +1,14 @@
 """A project's DESIGN.md, read as Google's DESIGN.md format writes it (github.com/google-labs-code/design.md,
 docs/spec.md, version alpha): YAML front matter holding the tokens, then "## " sections of prose. check-design,
-check-views and the boards' declarations use it. Python 3, standard library only: the front matter is read as the
-subset of YAML the format uses (nested maps of scalars, a list under omitted:), not as all of YAML."""
+check-views and check-ui (through --boards, its JSON) use it. Python 3, standard library only: the front matter is
+read as the subset of YAML the format uses (nested maps of scalars, block scalars, flow maps and lists, a list under
+omitted:), not as all of YAML.
+
+  design_md.py --boards DESIGN.md   # {"action", "tokens", "roles"} for check-ui, as JSON; null with none declared"""
 import difflib
+import json
 import re
+import sys
 
 KEYS = ("version", "name", "description", "omitted", "colors", "typography", "rounded", "spacing", "motion", "components")
 GROUPS = ("colors", "typography", "rounded", "spacing", "motion")
@@ -13,7 +18,7 @@ LEAF_PROPS = {"typography": {"fontFamily", "fontSize", "fontWeight", "lineHeight
 # The body's sections, in Google's order, each with the names it also goes by; the kit adds Known gaps, last.
 SECTIONS = (("overview", ("overview", "brand & style")), ("colors", ("colors",)), ("typography", ("typography",)),
             ("layout", ("layout", "layout & spacing")), ("elevation", ("elevation & depth", "elevation")),
-            ("shapes", ("shapes",)), ("motion", ("motion & micro-interaction", "motion")),
+            ("shapes", ("shapes",)), ("motion", ("motion & micro-interactions", "motion & micro-interaction", "motion")),
             ("voice", ("voice & content strategy",)), ("components", ("components",)),
             ("dos", ("do's and don'ts", "dos and don'ts")), ("gaps", ("known gaps",)))
 ORDER = "Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Motion, Voice & Content Strategy, Components, Do's and Don'ts, Known gaps"
@@ -21,6 +26,8 @@ DIMENSION = re.compile(r"^-?\d+(?:\.\d+)?(px|em|rem|pt|dp)$")
 REF = re.compile(r"\{([A-Za-z][\w.-]*)\}")
 CSS_COLOR = re.compile(r"^(#[0-9A-Fa-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(.*\)|[a-zA-Z]+)$")
 PILL = 999  # a radius this big is a pill, the format's "full"
+REM = 16  # px in a rem or an em, as a browser's default: check-ui's boards measure the same
+BLOCK = re.compile(r"^[|>][+-]?\d*$")  # a block scalar's indicator: description: |
 
 
 def rgb(value):
@@ -51,11 +58,11 @@ class Design:
 
     def __init__(self, path):
         self.path, self.tree, self.lines, self.errors = path, {}, {}, []
-        self.sections, self.text = [], ""
+        self.sections, self.text, self.unreadable, self.raw, self.body_from = [], "", None, [], 0
         try:
-            self.text = open(path, encoding="utf-8").read()
+            self.text = open(path, encoding="utf-8-sig").read()
         except (OSError, UnicodeDecodeError) as e:
-            self.errors.append((1, f"can't be read: {e}"))
+            self.unreadable = f"can't be read: {e}"
             return
         self.raw = self.text.split("\n")
         m = re.match(r"---\n(.*?)\n---[ \t]*(?:\n|$)", self.text, re.S)
@@ -63,27 +70,36 @@ class Design:
             self.errors.append((1, "has no front matter: the tokens go between two --- lines at its top (Google's format)."))
             self.body_from = 0
         else:
-            self.front(m.group(1).split("\n"))
+            try:
+                self.front(m.group(1).split("\n"))
+            except (KeyError, TypeError, ValueError, IndexError) as e:
+                # A form of YAML this reader doesn't follow: never a pass, never a traceback.
+                self.unreadable = f"has a front matter this reader can't follow ({type(e).__name__}: {e}); write it as the kit's template does"
             self.body_from = m.group(0).count("\n")
         self.read_sections()
 
     def front(self, rows):
         """The front matter's nested maps, by indentation; each key's line kept by its dot path."""
-        stack = [(-1, self.tree, "")]
+        stack = [(-1, self.tree, "", None, None)]
+        block = None  # (indent of its key, parent, key) while a block scalar's lines are read
         for i, row in enumerate(rows):
             ln = i + 2
+            indent = len(row) - len(row.lstrip(" "))
+            if block and (not row.strip() or indent > block[0]):
+                parent, key = block[1], block[2]
+                parent[key] = (parent[key] + "\n" + row.strip()).strip()
+                continue
+            block = None
             if not row.strip() or row.lstrip().startswith("#"):
                 continue
-            indent = len(row) - len(row.lstrip(" "))
             while stack[-1][0] >= indent:
                 stack.pop()
-            _, node, path = stack[-1]
+            _, node, path, parent, pkey = stack[-1]
             item = re.match(r"^\s*-\s*(.*)$", row)
             if item:
-                if isinstance(node, dict) and not node:
-                    node = []
-                    self.replace(path, node)
-                    stack[-1] = (stack[-1][0], node, path)
+                if isinstance(node, dict) and not node and parent is not None:
+                    node = parent[pkey] = []
+                    stack[-1] = (stack[-1][0], node, path, parent, pkey)
                 if isinstance(node, list):
                     node.append(scalar(item.group(1))[0])
                 continue
@@ -98,19 +114,25 @@ class Design:
             self.lines[full] = ln
             if rest == "":
                 node[key] = {}
-                stack.append((indent, node[key], full))
+                stack.append((indent, node[key], full, node, key))
+                continue
+            if BLOCK.match(rest):
+                node[key], block = "", (indent, node, key)
+                continue
+            if rest[:1] in "{[":
+                node[key] = flow(rest)
+                self.flow_lines(node[key], full, ln)
                 continue
             value, bare_hash = scalar(rest)
             if bare_hash:
                 self.errors.append((ln, f"{full}'s value starts with an unquoted #, which YAML reads as a comment (no value): quote it, \"{rest.split()[0]}\"."))
             node[key] = value
 
-    def replace(self, path, new):
-        node = self.tree
-        parts = path.split(".")
-        for p in parts[:-1]:
-            node = node[p]
-        node[parts[-1]] = new
+    def flow_lines(self, value, path, ln):
+        """Every key of a flow map takes its line: {primary: "#2B4C7E", ink: "#1F2328"} on one line."""
+        for k, v in (value.items() if isinstance(value, dict) else []):
+            self.lines[f"{path}.{k}"] = ln
+            self.flow_lines(v, f"{path}.{k}", ln)
 
     def read_sections(self):
         fenced = False
@@ -139,8 +161,12 @@ class Design:
         return out
 
     def colors(self):
-        """{dot path: ((r, g, b) or None, line)}: every colour token."""
-        return {p: (rgb(v) if isinstance(v, str) else None, ln) for p, (v, ln) in self.tokens("colors").items()}
+        """{dot path: ((r, g, b) or None, line)}: every colour token, a {colors.x} reference followed."""
+        out = {}
+        for p, (v, ln) in self.tokens("colors").items():
+            v = resolve(self, v)
+            out[p] = (rgb(v) if isinstance(v, str) else None, ln)
+        return out
 
     def action(self):
         """The action colour's tokens: colors.primary and its variants (primary-dark, light.primary), never on-primary."""
@@ -155,7 +181,8 @@ class Design:
                     return float(PILL)
                 m = DIMENSION.match(v.strip()) if isinstance(v, str) else None
                 if m:
-                    return float(re.match(r"-?\d+(?:\.\d+)?", v.strip()).group(0))
+                    n = float(re.match(r"-?\d+(?:\.\d+)?", v.strip()).group(0))
+                    return n * REM if m.group(1) in ("rem", "em") else n
         return None
 
     def roles(self):
@@ -173,6 +200,37 @@ def scalar(text):
     if t.startswith("#"):
         return "", True
     return re.sub(r"\s+#.*$", "", t).strip(), False
+
+
+def flow(text):
+    """A flow map or list ({a: 1, b: {c: "#fff"}}, [x, y]), as YAML writes it on one line."""
+    t = text.strip()
+    if t[:1] not in "{[" or t[-1:] not in "}]":
+        raise ValueError(f"`{t}` opens a flow map or list it doesn't close on its line")
+    parts, depth, quote, last = [], 0, None, 1
+    for k, c in enumerate(t[1:-1], start=1):
+        if quote:
+            quote = None if c == quote else quote
+        elif c in "\"'":
+            quote = c
+        elif c in "{[":
+            depth += 1
+        elif c in "}]":
+            depth -= 1
+        elif c == "," and not depth:
+            parts.append(t[last:k])
+            last = k + 1
+    parts = [p.strip() for p in parts + [t[last:-1]] if p.strip()]
+    if t[0] == "[":
+        return [flow(p) if p[:1] in "{[" else scalar(p)[0] for p in parts]
+    out = {}
+    for p in parts:
+        key, sep, value = p.partition(":")
+        if not sep:
+            raise ValueError(f"`{p}` in a flow map isn't key: value")
+        value = value.strip()
+        out[key.strip().strip("\"'")] = flow(value) if value[:1] in "{[" else scalar(value)[0]
+    return out
 
 
 def resolve(design, value, depth=0):
@@ -197,6 +255,8 @@ def section_key(title):
 def format_findings(d):
     """(line, message) for every part of Google's format the file breaks, and the kit's two additions."""
     out = list(d.errors)
+    if d.unreadable:
+        return [(1, d.unreadable)]
     if not d.tree and not d.errors:
         out.append((1, "has an empty front matter: declare name: and the tokens (colors:, rounded:, spacing:, typography:)."))
     if d.tree and not d.tree.get("name"):
@@ -232,7 +292,7 @@ def format_findings(d):
             out.append((ln, f"\"## {title}\" comes after a section the format puts later: {ORDER}, in that order."))
         last = max(last, order.index(k))
     keys = {section_key(t) for _, t in d.sections}
-    if "dos" not in keys:
+    if "dos" not in keys and not d.tokens("colors"):
         out.append((len(d.raw) if d.text else 1, "has no \"## Do's and Don'ts\" section: each colour token gets a Do and a Don't there."))
     if "gaps" not in keys:
         out.append((len(d.raw) if d.text else 1, "has no \"## Known gaps\" section: say what the design doesn't settle yet, or \"None.\""))
@@ -288,10 +348,10 @@ def do_lines(d):
 def do_findings(d, has_section):
     """A colour token no Do line or no Don't line names, in backticks (`chestnut` or `colors.chestnut`). Colours
     only: a colour is misused in ways a type size or a spacing isn't (the owner, 5 Dec 2026, after 31 such
-    findings on an iOS app, 18 of them on type, spacing and radii)."""
-    if not has_section:
-        return []
-    lines = do_lines(d)
+    findings on an iOS app, 18 of them on type, spacing and radii). With no section yet, each colour token is
+    its own finding all the same: a ratchet then falls as lines are written, never rises when the heading is."""
+    lines = do_lines(d) if has_section else []
+    where = "in Do's and Don'ts" if has_section else "(there is no \"## Do's and Don'ts\" section yet)"
     out = []
     for group in ("colors",):
         for path, (_, ln) in d.tokens(group).items():
@@ -300,5 +360,24 @@ def do_findings(d, has_section):
             missing = [k for k in ("do", "dont") if not any(kind == k and any(n in text for n in names) for kind, text in lines)]
             if missing:
                 word = "Do line and no Don't line" if len(missing) == 2 else "Do line" if missing[0] == "do" else "Don't line"
-                out.append((ln, f"{path} has no {word} naming it (`{short}`) in Do's and Don'ts."))
+                out.append((ln, f"{path} has no {word} naming it (`{short}`) {where}."))
     return out
+
+
+def boards(path):
+    """What check-ui measures boards against: the action colours, every colour token, each role's radius."""
+    d = Design(path)
+    if d.unreadable:
+        return None
+    tokens = [c for c, _ in d.colors().values() if c]
+    roles = {k: v for k, v in d.roles().items() if v is not None}
+    if not tokens and not roles:
+        return None
+    return {"action": [list(c) for c in d.action().values()], "tokens": [list(c) for c in tokens], "roles": roles}
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] != ["--boards"] or len(sys.argv) != 3:
+        print("usage: design_md.py --boards DESIGN.md", file=sys.stderr)
+        sys.exit(2)
+    print(json.dumps(boards(sys.argv[2])))

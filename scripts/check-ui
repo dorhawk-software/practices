@@ -105,7 +105,8 @@ if [ -z "${SCALE_OFF-}" ]; then
     fi
 fi
 
-# The design system (ui-design.mjs): the same DESIGN.md, whatever SCALE_OFF says.
+# The design system (ui-design.mjs): the same DESIGN.md, whatever SCALE_OFF says, read by design_md.py,
+# the reader check-design and check-views use, so the three never disagree on a token.
 design=${SCALE_FILE-}
 if [ -z "$design" ]; then
     for f in DESIGN.md design/DESIGN.md docs/DESIGN.md; do
@@ -114,6 +115,20 @@ if [ -z "$design" ]; then
             break
         fi
     done
+fi
+note=
+if [ -n "${DESIGN_FILE:-}" ] && [ "$DESIGN_FILE" != "$design" ]; then
+    note="; DESIGN_FILE ('$DESIGN_FILE') isn't read by check-ui yet: it reads SCALE_FILE, or DESIGN.md, design/DESIGN.md, docs/DESIGN.md"
+fi
+declared=
+if [ -n "$design" ]; then
+    if command -v python3 >/dev/null; then
+        declared=$(mktemp)
+        trap 'rm -f "$declared"' EXIT
+        python3 "$PRACTICES_BIN/design_md.py" --boards "$design" >"$declared" || exit 2
+    else
+        note="$note; reading DESIGN.md needs python3, which isn't installed"
+    fi
 fi
 
 list=()
@@ -124,5 +139,6 @@ $boards
 EOF
 
 nice -n 10 node "$PRACTICES_BIN/ui-audit.mjs" --chrome "$chrome" --root "$UI_ROOT" --supplied "$UI_SUPPLIED" --widths "$UI_WIDTHS" \
-    --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" --scale "$scale" --design "$design" \
+    --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" --scale "$scale" --design "$declared" \
+    --design-note "$note" \
     --ratchet "$ratchet" --baseline "$UI_BASELINE" "${list[@]}"

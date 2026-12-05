@@ -16,10 +16,13 @@ newest first, in the kinds common/changelog.md describes.
   must be a token's colour, in both themes, and every token must be
   drawn. A part with a palette of its own, such as a website, is named in
   `PALETTE_EXCLUDE` with its reason, and left out. Start from
-  `.practices/docs/templates/DESIGN.md.example`. After this update, a
-  project whose code declares colours fails until `DESIGN.md` holds them,
-  or a line is marked `practices-allow drift: <reason>`;
-  `check-design --write-baseline` holds today's.
+  `.practices/docs/templates/DESIGN.md.example`. After this update, every
+  `DESIGN.md` that 1.31.1 accepted also fails `format` until it names a
+  `primary` ("has no primary") and gives each colour token a Do and a
+  Don't line (one finding per colour token, a `## Do's and Don'ts`
+  section or not), and fails `drift` until it holds every colour the code
+  declares; `check-design --write-baseline` holds today's, and the count
+  only falls as lines are written.
 - **The action colour marks actions and selection only**
   (`ui/visual-craft.md`). `check-views` and `check-ui` (action) find
   text in the action colour (`DESIGN.md`'s `primary`, or the app's tint)
@@ -27,9 +30,12 @@ newest first, in the kinds common/changelog.md describes.
   screen, and two primary buttons side by side. On boards they read the
   product's screens only (`data-frame`, or a `.phone` or `.device`
   frame), not a proposal's page around them. After this update, such
-  a view fails until it changes or is marked
+  a view or a board fails `action` until it changes or is marked
   `practices-allow action: <reason>`; `check-views --write-baseline` and
-  `check-ui --write-baseline` hold today's.
+  `check-ui --write-baseline` hold today's. `check-views` and `check-ui`
+  don't read `DESIGN_FILE` yet: they read `SCALE_FILE`, or `DESIGN.md`,
+  `design/DESIGN.md`, `docs/DESIGN.md`, and say so when `DESIGN_FILE`
+  names another file.
 - **A palette of neutrals and the declared accents**
   (`ui/visual-craft.md`). With `DESIGN.md` colours, `check-views` and
   `check-ui` (palette) find a colour with a hue that no token holds, and
@@ -38,11 +44,16 @@ newest first, in the kinds common/changelog.md describes.
   a flag, a `Canvas`), code inside `#if DEBUG`, images, an app's icon or
   a logo, `data-content`, and the parts `PALETTE_EXCLUDE` names. On
   boards, only the screens are read. Fix with a token, or record the
-  colour in `DESIGN.md` first.
+  colour in `DESIGN.md` first. After this update, such a view or board
+  fails `palette`; `check-views --write-baseline` and
+  `check-ui --write-baseline` hold today's.
 - **One button shape, and one radius per role** (`ui/visual-craft.md`).
   `check-views` and `check-ui` (shape) hold every button to `DESIGN.md`'s
   `rounded.button` (a pill at `9999px`), or, with none, to the project's
   most common shape; sheets, cards and fields to their `rounded:` token.
+  After this update, a button or a role off its shape fails `shape`;
+  `check-views --write-baseline` and `check-ui --write-baseline` hold
+  today's.
 
 ### Changed
 

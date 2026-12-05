@@ -37,7 +37,7 @@ import { loadRules } from "./copy-audit.mjs";
 
 const opts = { widths: "1100 1440", themes: "light dark", targets: "button, a[href], [role=button], input, select, textarea, summary",
   states: "focus hover active pressed", "min-text": "11", gap: "8", halo: "16", chrome: "", root: "", supplied: "",
-  "safe-top": "54", "safe-bottom": "34", "safe-gap": "8", "copy-rules": "", scale: "", design: "",
+  "safe-top": "54", "safe-bottom": "34", "safe-gap": "8", "copy-rules": "", scale: "", design: "", "design-note": "",
   "mark-stroke": "1", "mark-brand": "10", "mark-small": "24" };
 const files = [];
 const argv = process.argv.slice(2);

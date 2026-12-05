@@ -34,42 +34,11 @@ import { readFileSync } from "node:fs";
 // The boards whose action colour and palette weren't read: they mark no screen (ui-report.mjs prints the count).
 export const screenless = new Set();
 
-// --- DESIGN.md's front matter: { action, tokens, roles }, or null when it declares no colour and no radius.
+// --- What DESIGN.md declares, as design_md.py --boards wrote it (check-ui runs it): { action, tokens, roles },
+// or null when it declares no colour and no radius. One reader for check-design, check-views and the boards.
 export function readDesign(path) {
   if (!path) return null;
-  let text;
-  try { text = readFileSync(path, "utf8"); } catch { return null; }
-  const m = /^---\n([\s\S]*?)\n---/.exec(text);
-  if (!m) return null;
-  const colors = {}, rounded = {}, stack = [];
-  for (const line of m[1].split("\n")) {
-    if (!line.trim() || line.trim().startsWith("#")) continue;
-    const kv = /^(\s*)([^:#]+?)\s*:\s*(.*)$/.exec(line);
-    if (!kv) continue;
-    const indent = kv[1].length;
-    while (stack.length && stack[stack.length - 1][0] >= indent) stack.pop();
-    const path = [...stack.map((x) => x[1]), kv[2].trim()];
-    const value = kv[3].trim().replace(/^["']|["']$/g, "");
-    if (!kv[3].trim()) { stack.push([indent, kv[2].trim()]); continue; }
-    if (path[0] === "colors") colors[path.slice(1).join(".")] = value;
-    if (path[0] === "rounded") rounded[path[path.length - 1]] = value;
-  }
-  const rgb = (v) => {
-    const h = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(v);
-    if (h) { const x = h[1].length === 3 ? [...h[1]].map((c) => c + c).join("") : h[1].slice(0, 6); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); }
-    const r = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(v);
-    return r ? r.slice(1, 4).map(Number) : null;
-  };
-  const tokens = Object.values(colors).map(rgb).filter(Boolean);
-  const action = Object.entries(colors).filter(([k]) => /^primary(-[\w-]+)?$/.test(k.split(".").pop())).map(([, v]) => rgb(v)).filter(Boolean);
-  const roles = {};
-  for (const [k, v] of Object.entries(rounded)) {
-    const n = v === "full" ? 9999 : /^(-?\d+(?:\.\d+)?)(px|pt|dp|rem|em)?$/.exec(v);
-    if (n === 9999) roles[k] = 9999;
-    else if (n) roles[k] = +n[1] * (n[2] === "rem" || n[2] === "em" ? 16 : 1);
-  }
-  if (!tokens.length && !Object.keys(roles).length) return null;
-  return { action, tokens, roles };
+  try { return JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
 }
 
 // --- What runs in the page: the findings for one render.

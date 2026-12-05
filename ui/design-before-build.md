@@ -446,9 +446,20 @@ and `check-ui` measure contrast where it's drawn). Drift: each Swift
 colour constant, resolved as `check-views` contrast resolves it
 (`Color(hex:)`, `Color(light:dark:)`, RGB literals, a `UIColor` closure
 per theme), and each CSS custom property or SCSS variable holding a
-colour, must be a token's colour, in both themes. A token no constant,
-literal, `.white` or `.black` draws is a finding too, once the code
-declares a colour it can read. An asset-catalog
+colour, must be a token's colour, in both themes; a translucent colour
+(a shadow's `rgba(0, 0, 0, .2)`) and a value of several colours (a
+gradient) aren't palette colours, and `light-dark()` is two themes. A
+token no constant, literal, `.white` or `.black` draws is a finding
+too, once the code's colours are all read: while any is an asset's,
+whether each token is drawn isn't checked, and the run says so. The
+front matter is read as the YAML the format writes: nested maps, block
+scalars (`description: |`), flow maps and lists
+(`colors: {primary: "#2B4C7E"}`), `{group.token}` references, a BOM or
+CRLF lines; one it can't follow exits 2, never a pass. With no
+`## Do's and Don'ts` section yet, each colour token is its own finding,
+so a ratchet only falls as the lines are written. `check-views` and
+`check-ui` read the same file through the same reader (`design_md.py`),
+but not `DESIGN_FILE` yet: they say so when it names another file. An asset-catalog
 colour, a system colour and a colour with `.opacity` aren't read; every
 run counts them. It runs in lint, on every claude-hook call and Stop,
 and on every commit. An app adopting it holds today's format and drift
