@@ -1578,7 +1578,7 @@ git -C "$p" commit -qm "Chart" >/dev/null 2>&1 && bad "pre-commit refuses an ani
 # a page, step or route state nothing animates is a hard cut. Scops, 4 Dec
 # 2026: 7 lines of animation in 127 Swift files, every screen change a cut.
 p=$(project)
-mo() { (cd "$p" && .practices/bin/check-motion); }
+mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
 mkdir -p "$p/App"
 cat >"$p/App/Root.swift" <<'SWIFT'
 struct Root: View {
@@ -1632,7 +1632,6 @@ out=$(mo) && bad "a cut marked without a reason passes" || { case $out in *'with
 
 # --- check-motion ratchet: an app's findings from before a rule are held per file and rule (common/gates.md)
 p=$(project)
-mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
 mkdir -p "$p/App"
 pick='        Row().onTapGesture { withAnimation { selected = 1 } }'
 printf 'struct Days: View {\n    var body: some View {\n        VStack {\n%s\n%s\n        }\n    }\n}\n' "$pick" "$pick" >"$p/App/Days.swift"
@@ -1653,7 +1652,6 @@ out=$(mo 2>&1) && bad "check-motion asks for its baseline to be lowered once a f
 # --- check-motion ease: motion starts fast and lands soft (ui/behaviour.md), in Swift, Compose, React Native and CSS;
 # continuous motion repeats or is marked
 p=$(project)
-mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
 ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
 mkdir -p "$p/App" "$p/android" "$p/web"
 cat >"$p/App/Spin.swift" <<'SWIFT'
@@ -1717,7 +1715,6 @@ out=$(ev PostToolUse Edit | "$p/.practices/bin/claude-hook" 2>&1)
 
 # --- check-motion enter: nothing enters from scale 0 (ui/behaviour.md), in Swift, Compose, React Native and CSS
 p=$(project)
-mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
 mkdir -p "$p/App" "$p/android" "$p/web"
 cat >"$p/App/Chips.swift" <<'SWIFT'
 struct Chips: View {
@@ -1768,7 +1765,6 @@ case $out in *Chips*) bad "check-motion enter leaves alone what starts near full
 
 # --- check-motion duration: interface transitions stay under about 300 ms (ui/behaviour.md), in Swift, Compose, React Native and CSS
 p=$(project)
-mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
 mkdir -p "$p/App" "$p/android" "$p/web"
 cat >"$p/App/Quick.swift" <<'SWIFT'
 struct Quick: View {
@@ -1814,7 +1810,6 @@ case $out in *'Ticker.swift:4'*) bad "practices-allow continuous excuses the cur
 
 # --- check-motion press: a press answers in the same frame (ui/behaviour.md), in SwiftUI button styles and Compose
 p=$(project)
-mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
 mkdir -p "$p/App" "$p/android"
 cat >"$p/App/Quick.swift" <<'SWIFT'
 struct Squeeze: ButtonStyle {
@@ -1856,7 +1851,6 @@ case $out in *Quick.swift* | *'[duration]'*) bad "check-motion press leaves a qu
 
 # --- check-motion repeats: a spinner built apart from its loop, a looping loader, an underline, iterations: 1, a file not in UTF-8 (ui/behaviour.md)
 p=$(project)
-mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
 mkdir -p "$p/android" "$p/web"
 printf 'const spin = Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear });\nAnimated.loop(spin).start();\n' >"$p/web/spinner.tsx"
 printf 'val spec = tween<Float>(1000, easing = LinearEasing)\nval turn = rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(spec))\n' >"$p/android/Spinner.kt"
