@@ -467,7 +467,8 @@ entered from 0 and an onboarding view from 0.8.
   line or the line above: `// practices-allow enter: <the reason>`.
 
 **Check.** `check-motion` (enter) finds a start under 0.9 of full size
-(`ENTER_MIN_SCALE`, room for a deliberate 0.92 below the 0.97 aimed at):
+(a fixed limit of the check, not a setting: room for a deliberate 0.92
+below the 0.97 aimed at):
 SwiftUI's `.transition(.scale)` (0) or `.scale(scale:)` under 0.9, the
 insertion only when it is asymmetric, and a `.scaleEffect(x ? 1 : 0)`;
 Compose's `scaleIn()` with no `initialScale` (0) or one under 0.9;
@@ -504,8 +505,9 @@ app's clone, four of its website's transitions took 350 to 550 ms.
   ([Motion starts fast and lands soft](#motion-starts-fast-and-lands-soft)).
 
 **Check.** `check-motion` (duration) finds a written duration over 300 ms
-(`MOTION_MAX_MS`: the place rule's "under about 300 ms"; Compose's default
-tween and Material's standard transition are 300 ms too). It reads
+(a fixed limit of the check, not a setting: the place rule's "under about
+300 ms"; Compose's default tween and Material's standard transition are
+300 ms too). It reads
 SwiftUI's timed curves in `withAnimation` and `.animation`
 (`.easeOut(duration:)`, `.timingCurve(…, duration:)`), UIKit's
 `withDuration:`, Compose's `tween` and `keyframes`, React Native's
@@ -547,8 +549,8 @@ so.
 **Check.** `check-motion` (press) reads Swift and Compose. In Swift: an
 `.animation(_:value:)` on a press state (`configuration.isPressed`, a
 name bound to it, `isPressed`, `pressed`) with a `.delay` or a timed
-curve over 150 ms (`PRESS_MAX_MS`; a curve with no duration written is
-SwiftUI's 0.35 s). In Compose: an `animate*AsState` that reads a
+curve over 150 ms (a fixed limit of the check, not a setting; a curve with
+no duration written is SwiftUI's 0.35 s). In Compose: an `animate*AsState` that reads a
 `collectIsPressedAsState()` value through a `tween` over 150 ms or with
 a `delayMillis`. CSS `:active`, React Native's Pressable and a press
 read through a gesture under another name aren't read: review.

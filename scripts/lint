@@ -19,8 +19,9 @@
 # no "we" in the copy (check-voice); each language's
 # grammar in the copy (check-copy); no "Allow" on a button before a
 # permission prompt (check-permission-words); no selection that
-# cross-fades, no screen swapped with a hard cut and no linear curve on
-# interface motion (check-motion); no joined line that wraps at its dot, no
+# cross-fades, no screen swapped with a hard cut, no linear curve, nothing
+# entering from scale 0, no transition over 300 ms and no slow press look
+# (check-motion); no joined line that wraps at its dot, no
 # alike buttons stacked loose, no menu built from data (check-views); every
 # spacing and radius a step of the scale, corners concentric (check-scale); a project with a UI
 # has a DESIGN.md in Google's format, holding every colour the code declares (check-design); an Xcode project's targets
@@ -75,7 +76,7 @@ step "warnings are errors" "$PRACTICES_BIN/check-warnings"
 step "the product's voice" "$PRACTICES_BIN/check-voice"
 step "the copy's grammar" "$PRACTICES_BIN/check-copy"
 step "permission buttons" "$PRACTICES_BIN/check-permission-words"
-step "selections" "$PRACTICES_BIN/check-motion"
+step "motion" "$PRACTICES_BIN/check-motion"
 step "SwiftUI views" "$PRACTICES_BIN/check-views"
 step "the design source" "$PRACTICES_BIN/check-design"
 step "the spacing scale" "$PRACTICES_BIN/check-scale"

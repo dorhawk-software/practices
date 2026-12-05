@@ -35,7 +35,8 @@
 # - press: a press answers in the same frame. A SwiftUI .animation(_:value:)
 #   on a press state (configuration.isPressed, a name bound to it,
 #   isPressed, pressed), or a Compose animate*AsState reading
-#   collectIsPressedAsState(), with a delay or a curve over 150 ms.
+#   collectIsPressedAsState(), with a delay or a curve over 150 ms. A slow
+#   press look on purpose is marked practices-allow press: <the reason>.
 # The reading is in motion-audit.py and motion_timing.py.
 #
 #   .practices/bin/check-motion            # every file it reads
@@ -54,6 +55,9 @@
 # is marked on the line or the line above, with a reason of three words
 # or more:
 #   // practices-allow motion: the capsule slides between tabs
+# The motion rules take their own names (practices-allow ease, enter,
+# duration, press); practices-allow continuous excuses ease and duration
+# only, and repetition never excuses enter or press.
 #
 # Why: on 25 Nov 2026 an iPhone app's two-week chart flickered on every
 # tap on a bar. withAnimation(.snappy) set the selected day, and the old

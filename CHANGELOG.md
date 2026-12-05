@@ -56,8 +56,10 @@ newest first, in the kinds common/changelog.md describes.
   writes today's findings per file and rule to `.practices/motion-baseline`
   (`MOTION_BASELINE`). A count may only fall: one more fails and lists them
   all, one fewer asks you to lower it. Every run says how many findings it
-  holds, and `--held` lists each with its fix. Nothing fails after this
-  update that passed before.
+  holds, and `--held` lists each with its fix. The ratchet itself fails
+  nothing that passed before; the new motion rules above do, until held.
+- **lint's step for `check-motion` is called "motion"**, not "selections":
+  it runs every motion rule, so its findings read "motion failed:".
 
 ## 1.32.0 (2026-12-05)
 

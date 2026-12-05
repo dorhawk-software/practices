@@ -1571,7 +1571,7 @@ st=$?
     bad "claude-hook hands an animated selection back to the agent" "$out"
 out=$("$p/.practices/bin/lint" 2>&1)
 st=$?
-[ $st != 0 ] && case $out in *"selections failed"*) true ;; *) false ;; esac && ok || bad "lint fails while a selection is animated" "$out"
+[ $st != 0 ] && case $out in *"motion failed"*) true ;; *) false ;; esac && ok || bad "lint fails while a selection is animated, under its motion step" "$out"
 git -C "$p" add App/Chart.swift
 git -C "$p" commit -qm "Chart" >/dev/null 2>&1 && bad "pre-commit refuses an animated selection" || ok
 # A change of place moves (ui/behaviour.md): a view that swaps screens on

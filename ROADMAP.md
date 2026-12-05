@@ -732,7 +732,7 @@ rows are this list's source; the most valuable first.
     enters from (Unreleased).
   - [x] Interface transitions under about 300 ms unless marked:
     `check-motion` (duration) finds a written duration over 300 ms
-    (`MOTION_MAX_MS`) in SwiftUI, UIKit, Compose, React Native and CSS;
+    (a fixed limit) in SwiftUI, UIKit, Compose, React Native and CSS;
     springs and SwiftUI's unwritten 0.35 s aren't read (Unreleased).
   - [x] A press answers in the same frame: `check-motion` (press) finds a
     SwiftUI press state or a Compose `collectIsPressedAsState()` animated
