@@ -131,6 +131,9 @@
 # The app's own names for a state a view swaps screens on, added to page,
 # screen, route, step, destination and names ending in one (a regex):
 #MOTION_PLACES='panel|sheetMode'
+# check-motion's ratchet: today's findings per file and rule, held while no
+# count rises (check-motion --write-baseline; --held lists them).
+#MOTION_BASELINE='.practices/motion-baseline'
 # check-views' ratchet: today's findings per file and rule, held while no
 # count rises (check-views --write-baseline; --held lists them).
 #VIEWS_BASELINE='.practices/views-baseline'

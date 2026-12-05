@@ -3,6 +3,18 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Changed
+
+- **`check-motion` holds an app's findings from before a rule** (`common/gates.md`,
+  "A ratchet for a rule you can't meet yet"). `check-motion --write-baseline`
+  writes today's findings per file and rule to `.practices/motion-baseline`
+  (`MOTION_BASELINE`). A count may only fall: one more fails and lists them
+  all, one fewer asks you to lower it. Every run says how many findings it
+  holds, and `--held` lists each with its fix. Nothing fails after this
+  update that passed before.
+
 ## 1.32.0 (2026-12-05)
 
 ### New

@@ -710,6 +710,9 @@ rows are this list's source; the most valuable first.
 - **Motion and craft, from seven UI videos** (4 Dec 2026; the owner
   chose all four groups, and found a new app with no screen transitions
   "boring"):
+  - [x] A ratchet for check-motion (`.practices/motion-baseline`,
+    ratchet.py), so a new motion rule holds an app's findings from
+    before it instead of failing its next commit (Unreleased).
   - [x] A change of place moves, in the direction of travel
     (`ui/behaviour.md`): `check-motion` (place) finds a Swift view that
     swaps screens on a page, step or route state nothing animates

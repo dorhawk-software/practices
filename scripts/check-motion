@@ -16,6 +16,14 @@
 #
 #   .practices/bin/check-motion            # every Swift file
 #   .practices/bin/check-motion FILE...    # just these
+#   .practices/bin/check-motion --write-baseline  # the ratchet, from today's code
+#   .practices/bin/check-motion --held     # what the ratchet holds, each finding with its fix
+#
+# An app with findings from before a rule holds them in a ratchet,
+# MOTION_BASELINE (.practices/motion-baseline, "path<TAB>rule<TAB>count",
+# ratchet.py): a count per file and rule may only fall, and every run that
+# holds findings says how many, per rule. Until 5 Dec 2026 there was none, and
+# a new rule failed an app's next commit with every finding at once.
 #
 # A highlight that slides from the old choice to the new one on purpose
 # is marked on the line or the line above, with a reason of three words
@@ -31,8 +39,17 @@
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
+# The ratchet (here, not in lib.sh, as check-views' is).
+MOTION_BASELINE=${MOTION_BASELINE-.practices/motion-baseline}
+mode=
+case ${1:-} in
+--write-baseline | --held)
+    mode=${1#--}
+    shift
+    ;;
+esac
 
-if [ $# -gt 0 ]; then
+if [ $# -gt 0 ] && [ "$mode" != write-baseline ]; then
     files=()
     for f in "$@"; do
         case $f in *.swift) files+=("$f") ;; esac
@@ -55,4 +72,5 @@ fi
 context=$(mktemp)
 trap 'rm -f "$context"' EXIT
 motion_files >"$context"
-python3 "$PRACTICES_BIN/motion-audit.py" --names "$MOTION_SELECTION" --places "$MOTION_PLACES" --context "$context" "${files[@]}"
+python3 "$PRACTICES_BIN/motion-audit.py" --names "$MOTION_SELECTION" --places "$MOTION_PLACES" --context "$context" \
+    --baseline "$MOTION_BASELINE" --ratchet "$mode" "${files[@]}"

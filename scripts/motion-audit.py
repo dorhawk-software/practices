@@ -13,7 +13,11 @@ default below, MOTION_SELECTION in .practices/config adds the app's
 own, added to these). Animated, the old and the new choice cross-fade: for a moment both
 are half lit, which reads as a flicker.
 
-    motion-audit.py [--names REGEX] FILE...
+    motion-audit.py [--names REGEX] [--places REGEX] [--context LIST]
+                    [--baseline FILE --ratchet write-baseline|held] FILE...
+
+Findings an app had before a rule are held in a ratchet (--baseline,
+MOTION_BASELINE, ratchet.py): a count per file and rule may only fall.
 
 A deliberate moving highlight (a capsule that slides to the new tab) is
 marked on the line of withAnimation or .animation, or the line above,
@@ -25,10 +29,16 @@ Why: on 25 Nov 2026 an iPhone app's two-week chart flickered on every tap
 on a bar: withAnimation(.snappy) set the selected day, and the old and the
 new bar faded across each other.
 """
+import collections
+import os
 import re
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ratchet  # noqa: E402
+
+Finding = collections.namedtuple("Finding", "file line rule msg")
 
 NAMES = r"selected\w*|selection\w*|highlighted\w*|\w+Selection|\w+Selected"
 ALLOW = re.compile(r"practices-allow\s+motion\s*:\s*(.*)")
@@ -192,48 +202,78 @@ def read_all(paths, broken):
     return texts
 
 
+# Each rule: its name, its practice, the fix, a deliberate one and its mark, and why.
+RULES = {
+    "motion": ("A selection switches at once", "ui/visual-craft.md",
+               "set the selection without animation (drop withAnimation, or the .animation(_:value:) on it). Animate only what moves, such as a scroll to the chosen item.",
+               "A highlight that slides from the old choice to the new one on purpose? Mark it on the line or the line above: practices-allow motion: <the reason>.",
+               "an iPhone app's chart flickered on every tap on a bar (25 Nov 2026): the old and the new bar faded across each other."),
+    "place": ("A change of place moves, in the direction of travel", "ui/behaviour.md",
+              "a deeper screen slides in from the trailing edge and back slides it out; a step slides the way it goes; a sheet rises; tabs still switch at once. With Reduce Motion, a cross-fade.",
+              "A cut on purpose (a screen that replaces the whole app, like a lock)? Mark it: practices-allow motion: <the reason>.",
+              "an app's every screen change was a hard cut, 7 lines of animation in 127 Swift files, and its owner found it boring (4 Dec 2026)."),
+}
+
+
+def report(listed):
+    """Each rule's findings, under its name, its fix and how to mark a deliberate one."""
+    for rule, (name, doc, fix, deliberate, why) in RULES.items():
+        mine = [f for f in listed if f.rule == rule]
+        if not mine:
+            continue
+        n = len(mine)
+        print(f"[{rule}] {n} finding{'s' if n > 1 else ''}. Rule: {name} (.practices/docs/{doc}).")
+        print(f"  Fix: {fix}")
+        print(f"  {deliberate}")
+        print(f"  Why: {why}")
+        for f in mine:
+            print(f"  - {f.file}:{f.line} {f.msg}")
+
+
 def main(argv):
-    names, places, context = NAMES, PLACES, None
-    while argv[:1] in (["--names"], ["--places"], ["--context"]):
+    names, places, context, baseline, mode = NAMES, PLACES, None, "", ""
+    while argv[:1] in (["--names"], ["--places"], ["--context"], ["--baseline"], ["--ratchet"]):
         if argv[0] == "--names":
             names = NAMES + ("|" + argv[1] if argv[1] else "")
         elif argv[0] == "--places":
             places = PLACES + ("|" + argv[1] if argv[1] else "")
-        else:
+        elif argv[0] == "--context":
             context = [f for f in open(argv[1], encoding="utf-8").read().split("\n") if f]
+        elif argv[0] == "--baseline":
+            baseline = argv[1]
+        else:
+            mode = argv[1]
         argv = argv[2:]
-    findings, broken = [], []
+    broken = []
     texts = read_all(argv, broken)
     # Where a place is animated may be another file: read every Swift file for that.
     others = read_all([f for f in (context or []) if f not in texts], [])
     animated = animated_places([strip(t) for t in list(texts.values()) + list(others.values())], places)
-    selection, place = [], []
+    findings = []
     for path, text in texts.items():
-        selection += [(path, ln, msg) for ln, msg in sorted(audit(path, text, names))]
-        place += [(path, ln, msg) for ln, msg in sorted(cuts(text, places, animated))]
-    findings = selection + place
+        findings += [Finding(path, ln, "motion", msg) for ln, msg in sorted(audit(path, text, names))]
+        findings += [Finding(path, ln, "place", msg) for ln, msg in sorted(cuts(text, places, animated))]
     if broken:
         print("check-motion could not read these, so it can't say they are clean:")
         for b in broken:
             print(f"  - {b}")
-    if selection:
-        n = len(selection)
-        print(f"[motion] {n} finding{'s' if n > 1 else ''}. Rule: A selection switches at once (.practices/docs/ui/visual-craft.md).")
-        print("  Fix: set the selection without animation (drop withAnimation, or the .animation(_:value:) on it). Animate only what moves, such as a scroll to the chosen item.")
-        print("  A highlight that slides from the old choice to the new one on purpose? Mark it on the line or the line above: practices-allow motion: <the reason>.")
-        print("  Why: an iPhone app's chart flickered on every tap on a bar (25 Nov 2026): the old and the new bar faded across each other.")
-        for path, ln, msg in selection:
-            print(f"  - {path}:{ln} {msg}")
-    if place:
-        n = len(place)
-        print(f"[place] {n} finding{'s' if n > 1 else ''}. Rule: A change of place moves, in the direction of travel (.practices/docs/ui/behaviour.md).")
-        print("  Fix: a deeper screen slides in from the trailing edge and back slides it out; a step slides the way it goes; a sheet rises; tabs still switch at once. With Reduce Motion, a cross-fade.")
-        print("  A cut on purpose (a screen that replaces the whole app, like a lock)? Mark it: practices-allow motion: <the reason>.")
-        print("  Why: an app's every screen change was a hard cut, 7 lines of animation in 127 Swift files, and its owner found it boring (4 Dec 2026).")
-        for path, ln, msg in place:
-            print(f"  - {path}:{ln} {msg}")
-    print(f"\ncheck-motion: {len(argv)} file{'s' if len(argv) != 1 else ''}: {len(findings) or 'no'} finding{'s' if len(findings) != 1 else ''}.")
-    return 2 if broken else 1 if findings else 0
+        return 2
+    if mode == "write-baseline":
+        ratchet.write_baseline(baseline, findings, "check-motion", "Motion that breaks a rule (ui/visual-craft.md, ui/behaviour.md)", "file")
+        return 0
+    try:
+        allowed = ratchet.read_baseline(baseline)
+    except ratchet.OldBaseline as e:
+        print(f"check-motion can't read {baseline} (\"{e}\"): a line is \"path<TAB>rule<TAB>count\". Fix: run .practices/bin/check-motion --write-baseline.")
+        return 2
+    shown, held, notes = ratchet.ratchet(findings, allowed, set(argv), baseline)
+    if mode != "held":
+        ratchet.print_notes(notes)
+    report(held if mode == "held" else shown)
+    n = 0 if mode == "held" else len(shown) + len(notes)
+    print(f"\ncheck-motion: {len(argv)} file{'s' if len(argv) != 1 else ''}: {n or 'no'} finding{'s' if n != 1 else ''}.")
+    ratchet.held_line(held, "check-motion", "file", baseline, mode == "held")
+    return 1 if n else 0
 
 
 if __name__ == "__main__":

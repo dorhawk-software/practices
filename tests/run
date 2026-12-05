@@ -1630,6 +1630,26 @@ case $out in *'Root.swift:20'*|*'stepUp'*|*'Root.swift:31'*) bad "a transition o
 sed -i '' 's|^        switch step {$|        // practices-allow motion: steps\n        switch step {|' "$p/App/Root.swift" 2>/dev/null || sed -i 's|^        switch step {$|        // practices-allow motion: steps\n        switch step {|' "$p/App/Root.swift"
 out=$(mo) && bad "a cut marked without a reason passes" || { case $out in *'without its reason'*) ok ;; *) bad "check-motion asks a marked cut for its reason" "$out" ;; esac; }
 
+# --- check-motion ratchet: an app's findings from before a rule are held per file and rule (common/gates.md)
+p=$(project)
+mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
+mkdir -p "$p/App"
+pick='        Row().onTapGesture { withAnimation { selected = 1 } }'
+printf 'struct Days: View {\n    var body: some View {\n        VStack {\n%s\n%s\n        }\n    }\n}\n' "$pick" "$pick" >"$p/App/Days.swift"
+out=$(mo) && bad "check-motion fails two animated selections before a baseline" "$out" || ok
+mo --write-baseline >/dev/null 2>&1
+grep -qx "$(printf 'App/Days.swift\tmotion\t2')" "$p/.practices/motion-baseline" && ok || bad "check-motion --write-baseline counts per file and rule" "$(cat "$p/.practices/motion-baseline" 2>&1)"
+out=$(mo 2>&1) && case $out in *'check-motion: 2 findings held on 1 file (motion 2; .practices/motion-baseline); list them with check-motion --held.'*) ok ;; *) bad "check-motion says what its baseline holds, per rule" "$out" ;; esac ||
+    bad "check-motion passes what its baseline holds" "$out"
+out=$(mo --held 2>&1) && case $out in *'[motion] 2 findings'*'App/Days.swift:4'*'App/Days.swift:5'*'listed above'*) ok ;; *) bad "check-motion --held lists each held finding with its fix" "$out" ;; esac ||
+    bad "check-motion --held passes" "$out"
+printf 'struct Days: View {\n    var body: some View {\n        VStack {\n%s\n%s\n%s\n        }\n    }\n}\n' "$pick" "$pick" "$pick" >"$p/App/Days.swift"
+out=$(mo 2>&1) && bad "check-motion fails one finding more than its baseline holds" "$out" ||
+    { case $out in *'App/Days.swift [motion]: 3 findings, more than the 2'*) ok ;; *) bad "check-motion names the count that rose" "$out" ;; esac; }
+printf 'struct Days: View {\n    var body: some View {\n        VStack {\n%s\n        }\n    }\n}\n' "$pick" >"$p/App/Days.swift"
+out=$(mo 2>&1) && bad "check-motion asks for its baseline to be lowered once a finding is fixed" "$out" ||
+    { case $out in *'App/Days.swift [motion]: down to 1: lower its number'*) ok ;; *) bad "check-motion says which count to lower" "$out" ;; esac; }
+
 # --- check-views: a joined line breaks between its parts (ui/visual-craft.md);
 # a quoted dot is marked with its reason
 p=$(project)
