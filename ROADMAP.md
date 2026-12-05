@@ -320,8 +320,13 @@ a check on boards and in SwiftUI.
   records why (57 and 32 brands).
 - [ ] One button shape, recorded once in the identity (pill or rectangle; 52
   and 36 brands, both say never mix), and one radius per role (88, 32).
-- [ ] The DESIGN.md template follows Google's format (tokens, a Do and a
-  Don't per token, known gaps), checked by `@google/design.md lint`.
+- [x] The DESIGN.md template follows Google's format (tokens, a Do and a
+  Don't per token, known gaps): `templates/DESIGN.md.example`, checked by
+  the kit's own `check-design` (no npm package: python3, as the other
+  checks), and every colour of the code a token there (Unreleased).
+- [ ] check-design reads asset-catalog colours (`.colorset`, per theme),
+  Kotlin and Compose colours, and the format's typography and motion
+  values and components' properties.
 - [x] Kept as it is: "Tone, not outlines". 46 brands separate surfaces with
   hairlines and 12 by tone alone; the owner kept the rule (4 Dec 2026). The
   counter-view is beside it in ui/visual-craft.md.

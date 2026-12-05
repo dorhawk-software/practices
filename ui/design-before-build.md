@@ -127,7 +127,7 @@ says how many UI files it found, or "no UI found (…): DESIGN.md not
 required". It runs in lint, on every claude-hook call and Stop, and on
 every commit. No switch turns it off and no baseline holds it;
 `DESIGN_EXCLUDE` leaves out paths that aren't the product's UI. Whether
-the tokens match the code: review.
+the tokens match the code: the next practice's `format` and `drift`.
 
 ## A touch-up gets its own before and after
 
@@ -391,6 +391,66 @@ frame (`data-frame`) is measured inside the frame only. Marked
 `data-allow="scale: <the reason>"`; `SCALE_OFF` leaves both checks
 out. Kotlin, Compose, GPUI and JS style objects aren't read yet
 (ROADMAP.md).
+
+## DESIGN.md is in Google's format, and holds every colour the code draws
+
+**What.** The design system lives in one `DESIGN.md`, written in
+[Google's DESIGN.md format](https://github.com/google-labs-code/design.md):
+the tokens in its front matter (`colors:`, `typography:`, `rounded:`,
+`spacing:`), the prose in `## ` sections in the format's order. The kit
+adds two parts: a Do line and a Don't line naming each token, and a
+`## Known gaps` section. Every colour the code declares is a token there,
+in both themes, and every token is drawn somewhere.
+
+**Why.** On 5 Dec 2026 an iOS app darkened its main button's upper half
+for contrast. Its `DESIGN.md` had never listed the button's orange at
+all. The design source and the code had drifted apart, and no check
+noticed: the scale was checked, the colours weren't. The format is
+Google's because agents and design tools read it, and its tokens win
+where the prose disagrees. The Do's and Don'ts per token come from the
+owner's count of 134 published brand DESIGN.md analyses (4 Dec 2026):
+a token without them is a value nobody knows how to use.
+
+**Apply.**
+1. Take the format from the template,
+   `.practices/docs/templates/DESIGN.md.example`, and the values from the
+   code (see "A project with a UI has a DESIGN.md"). Name the action
+   colour `primary`; give a dark theme's value its own token
+   (`primary-dark`).
+2. Name the radii by role: `button`, `control`, `card`, `sheet`; a pill
+   is `9999px`. Native apps may write `pt` or `dp` where Google writes
+   `px`.
+3. Every token gets a `**Do**` and a `**Don't**` line naming it in
+   backticks: `` `primary` ``.
+4. A new colour in code is a new token first, with its two lines. A
+   colour nothing draws any more leaves the file.
+5. Say what isn't settled under `## Known gaps`, or write "None.".
+
+**Check.** `check-design` (rules `format` and `drift`), once `DESIGN.md`
+is there and declares the design, reads it (`DESIGN_FILE`, `SCALE_FILE`)
+and the Swift and CSS `check-scale` reads. Of Google's
+format it checks: the front matter and `name:`, the format's keys only
+(a typo is named), colours that parse, `rounded:` and `spacing:` values
+that are dimensions, `{group.token}` references that resolve, a
+`primary` colour, the sections in order and none twice, and a value
+starting with an unquoted `#` (YAML reads it as a comment). It doesn't
+check typography and motion values, components' properties, external
+`@` references, or contrast between a component's colours (`check-views`
+and `check-ui` measure contrast where it's drawn). Drift: each Swift
+colour constant, resolved as `check-views` contrast resolves it
+(`Color(hex:)`, `Color(light:dark:)`, RGB literals, a `UIColor` closure
+per theme), and each CSS custom property or SCSS variable holding a
+colour, must be a token's colour, in both themes. A token no constant,
+literal, `.white` or `.black` draws is a finding too, once the code
+declares a colour it can read. An asset-catalog
+colour, a system colour and a colour with `.opacity` aren't read; every
+run counts them. It runs in lint, on every claude-hook call and Stop,
+and on every commit. An app adopting it holds today's format and drift
+findings in a ratchet (`check-design --write-baseline`,
+`.practices/design-baseline`); a missing `DESIGN.md`, or one whose front
+matter doesn't declare the design, is never held. Marked
+`practices-allow format:` or `drift:` with a reason, in a comment on the
+line or the one above. Nothing turns it off.
 
 ## Review a proposal in its place, with fresh eyes
 

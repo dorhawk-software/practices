@@ -89,7 +89,7 @@ surface_list() { "$bin/check-surface" --files; }
 # shellcheck disable=SC2317,SC2329 # called by its name, in gate
 scale_files() { "$bin/check-scale" --files; }
 # Every call, not only on a changed file: a deleted DESIGN.md changes no file the hashes see, and
-# the check takes 0.1 s (ui/design-before-build.md, "A project with a UI has a DESIGN.md").
+# the check takes 0.3 s on an iOS app of 87 files (ui/design-before-build.md, "A project with a UI has a DESIGN.md").
 design_gate() {
     local out
     [ -n "$gitdir" ] || return 0

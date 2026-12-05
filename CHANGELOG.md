@@ -5,6 +5,20 @@ newest first, in the kinds common/changelog.md describes.
 
 ## Unreleased
 
+### New
+
+- **DESIGN.md is in Google's format, and holds every colour the code
+  draws** (`ui/design-before-build.md`). `check-design` reads `DESIGN.md`
+  as Google's DESIGN.md format writes it (front matter, its keys, colours,
+  dimensions, references, a `primary` colour, the sections in order), and
+  asks for a Do and a Don't line naming each token and a `## Known gaps`
+  section. Every colour constant in the Swift and CSS must be a token's
+  colour, in both themes, and every token must be drawn. Start from
+  `.practices/docs/templates/DESIGN.md.example`. After this update, a
+  project whose code declares colours fails until `DESIGN.md` holds them,
+  or a line is marked `practices-allow drift: <reason>`;
+  `check-design --write-baseline` holds today's.
+
 ### Changed
 
 - **"Tone, not outlines" carries its counter-view** (`ui/visual-craft.md`).

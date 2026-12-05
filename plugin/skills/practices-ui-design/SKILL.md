@@ -132,7 +132,9 @@ sometimes edits it.
   screens show; `data-object="NAME"` on each appearance of one object, so
   `check-ui` can hold every appearance to one drawing; the spacing and
   radius scale in `DESIGN.md`'s front matter (`spacing:`, `rounded:`), which
-  `check-scale` reads (visual-craft.md, design-before-build.md).
+  `check-scale` reads (visual-craft.md, design-before-build.md); that
+  `DESIGN.md` in Google's format, every colour of the code a token there
+  (`check-design`; the template is `.practices/docs/templates/DESIGN.md.example`).
 - The product speaks as itself or names who acts, never "we" (and in
   Czech, never the -me verb): common/voice.md, checked by `check-voice`.
   A companion's inclusive "we" (it and the person together) stays,

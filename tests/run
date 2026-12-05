@@ -2498,8 +2498,9 @@ printf -- '---\nname: Acme\ncolors: {}\ntypography:\n  body:\n    fontSize: "17p
 out=$(cd "$q" && env -u DESIGN_FILE .practices/bin/check-design 2>&1)
 case $out in *'no colors:'*'no spacing:'*) ok ;; *) bad "check-design takes {} and ~ for no tokens" "$out" ;; esac
 printf -- '\357\273\277---\nname: Acme\ndescription: >\n    A long line,\n    folded.\ncolors:\n    ink: "#111111"\ntypography:\n  body:\n    fontSize: "17pt"\nspacing:\n  page: "24pt"\nrounded:\n  card: "16pt"\n---\n' >"$q/DESIGN.md"
-out=$(cd "$q" && env -u DESIGN_FILE .practices/bin/check-design 2>&1) &&
-    case $out in *'declares the design'*) true ;; *) false ;; esac && ok || bad "check-design reads a BOM, a folded description and each map at its own indentation" "$out"
+out=$(cd "$q" && env -u DESIGN_FILE .practices/bin/check-design 2>&1)
+case $out in *'DESIGN.md declares the design'*) ok ;; *) bad "check-design reads a BOM, a folded description and each map at its own indentation" "$out" ;; esac
+cp "$here/templates/DESIGN.md.example" "$q/DESIGN.md" # Google's format in full, for the gates below
 # A commit needs the file in git: an ignored DESIGN.md would let every commit through.
 "$q/.practices/bin/install-hooks" >/dev/null 2>&1
 printf 'DESIGN.md\n' >"$q/.gitignore"
@@ -2634,6 +2635,116 @@ out=$("$p/.practices/bin/lint" 2>&1)
 st=$?
 [ $st != 0 ] && case $out in *"the spacing scale failed"*) true ;; *) false ;; esac && ok || bad "lint fails while a value is off the scale" "$out"
 
+# --- check-design: DESIGN.md in Google's format holds every colour the code draws (ui/design-before-build.md)
+unset DESIGN_FILE
+p=$(project)
+mkdir -p "$p/App" "$p/web"
+printf 'import SwiftUI\n\nenum Brand {\n    static let flap = Color(hex: 0xE8532C)\n}\n' >"$p/App/Brand.swift"
+"$p/.practices/bin/check-design" --write-baseline >/dev/null 2>&1
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 1 ] && case $out in *'no DESIGN.md'*'DESIGN.md.example'*) true ;; *) false ;; esac && ok ||
+    bad "check-design's baseline can't hold a missing DESIGN.md, and the finding names the template" "$out"
+# The template, and code that draws each of its colours: clean.
+cp "$here/templates/DESIGN.md.example" "$p/DESIGN.md"
+cat >"$p/App/Brand.swift" <<'SWIFT'
+import SwiftUI
+
+enum Brand {
+    static let action = Color(light: 0x2B4C7E, dark: 0x8FB3E8)
+    static let page = Color(light: 0xF7F5F0, dark: 0x16181B)
+    static let ink = Color(light: 0x1F2328, dark: 0xE8E6E1)
+    static let accent = action
+    static let muted = Color(red: 92 / 255, green: 100 / 255, blue: 112 / 255)
+    static let shades: [Color] = [Color(hex: 0xB3261E)]
+    func button() -> some View {
+        let local = Color(hex: 0x123456)
+        return Text("Save").foregroundStyle(.white).background(local)
+    }
+}
+SWIFT
+expect 0 "check-design passes the kit's template, every colour of the code a token, every token drawn" "$p/.practices/bin/check-design"
+# The incident: the button's orange in code, never in DESIGN.md; a CSS variable off the tokens; a token nothing draws.
+printf '    static let flap = Color(hex: 0xE8532C)\n' >>"$p/App/Brand.swift"
+printf 'extension Brand {\n%s\n}\n' "$(tail -1 "$p/App/Brand.swift")" >"$p/App/Flap.swift"
+sed -i.bak '$d' "$p/App/Brand.swift" && rm "$p/App/Brand.swift.bak"
+printf ':root {\n  --page: #f7f5f0;\n  --badge: light-dark(#2b4c7e, #ff00aa);\n}\n' >"$p/web/site.css"
+sed -i.bak 's/  error: "#B3261E"/  error: "#B3261E"\n  unused: "#00FF00"/' "$p/DESIGN.md" && rm "$p/DESIGN.md.bak"
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 1 ] || bad "check-design fails on colours the code and DESIGN.md don't share" "$out"
+for want in "[drift] 3 findings. Rule: DESIGN.md is in Google's format, and holds every colour the code draws (.practices/docs/ui/design-before-build.md)" \
+    'App/Flap.swift:2 Brand.flap is #E8532C, a colour no token in DESIGN.md holds.' \
+    'web/site.css:3 --badge is #FF00AA in the dark theme, which no token in DESIGN.md holds.' \
+    'colors.unused (#00FF00) is drawn nowhere in the code' 'check-design: 7 colour constants in the code'; do
+    case $out in *"$want"*) ok ;; *) bad "check-design finds $want" "$out" ;; esac
+done
+case $out in *Brand.accent* | *local* | *--page*) bad "check-design passes another name for a token's colour, a local colour and a CSS token" "$out" ;; *) ok ;; esac
+printf 'extension Brand {\n    // practices-allow drift: the old orange, until the owner picks\n    static let flap = Color(hex: 0xE8532C)\n}\n' >"$p/App/Flap.swift"
+out=$("$p/.practices/bin/check-design" 2>&1)
+case $out in *Flap.swift*) bad "check-design passes a colour marked with its reason" "$out" ;; *) ok ;; esac
+printf 'extension Brand {\n    static let flap = Color(hex: 0xE8532C) // practices-allow drift: old\n}\n' >"$p/App/Flap.swift"
+out=$("$p/.practices/bin/check-design" 2>&1)
+case $out in *'App/Flap.swift:2 marks an exception without its reason'*) ok ;; *) bad "check-design refuses a mark without its reason" "$out" ;; esac
+rm "$p/App/Flap.swift" "$p/web/site.css"
+# Google's format, broken one way each.
+cat >"$p/DESIGN.md" <<'MD'
+---
+name: ACME
+colours:
+  primary: "#2B4C7E"
+colors:
+  primary: #2B4C7E
+  action: "{colors.missing}"
+  ink: "not a colour"
+rounded:
+  card: "a lot"
+typography:
+  body:
+    fontSize: 17px
+spacing:
+  row: 8px
+---
+
+## Colors
+
+`action` and `ink`.
+
+## Overview
+
+## Colors
+
+## Do's and Don'ts
+
+- **Do** use `primary` for the one main button.
+- **Don't** set text in `primary`.
+- **Do** keep `ink` for text.
+MD
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 1 ] || bad "check-design fails a DESIGN.md that breaks Google's format" "$out"
+for want in "DESIGN.md:3 colours: isn't a key of the format, so no tool reads its tokens. Did you mean colors:?" \
+    "DESIGN.md:6 colors.primary's value starts with an unquoted #, which YAML reads as a comment" \
+    'DESIGN.md:7 colors.action refers to {colors.missing}, which no token is.' \
+    'DESIGN.md:8 colors.ink is "not a colour", not a colour' \
+    'DESIGN.md:10 rounded.card is "a lot", not a dimension' \
+    "DESIGN.md:5 colors: has no primary" \
+    '"## Overview" comes after a section the format puts later' \
+    '"## Colors" is a second section of that name (first at line 18)' \
+    "colors.ink has no Don't line naming it (\`ink\`)" \
+    'rounded.card has no Do line and no Don'"'"'t line naming it' \
+    'has no "## Known gaps" section'; do
+    case $out in *"$want"*) ok ;; *) bad "check-design finds $want" "$out" ;; esac
+done
+# The ratchet holds today's, and every run says so; off only with a reason.
+"$p/.practices/bin/check-design" --write-baseline >/dev/null 2>&1
+out=$("$p/.practices/bin/check-design" 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'check-design: 19 findings held on 2 files (drift 4, format 15; .practices/design-baseline)'*) true ;; *) false ;; esac && ok ||
+    bad "check-design passes what its baseline holds, and says so" "$out"
+# A front matter that no longer declares the design is never held, whatever the baseline says.
+sed -i.bak '/^spacing:/,/^  row:/d' "$p/DESIGN.md" && rm "$p/DESIGN.md.bak"
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 1 ] && case $out in *'declares no spacing:'*) true ;; *) false ;; esac && ok ||
+    bad "check-design's baseline can't hold a front matter that doesn't declare the design" "$out"
+export DESIGN_FILE=design-test.md
 # --- check-surface: what the system draws was tried on these sources (mobile/devices.md)
 p=$(project)
 mkdir -p "$p/Widgets"

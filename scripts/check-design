@@ -1,11 +1,26 @@
 #!/usr/bin/env bash
-# The design-source gate: a project with a UI has a DESIGN.md, and its
-# front matter declares the design (ui/design-before-build.md, "A project
-# with a UI has a DESIGN.md"). The reading is in design-audit.py, beside
-# this script.
+# The design-source gate (ui/design-before-build.md): a project with a UI
+# has a DESIGN.md, and its front matter declares the design ("A project
+# with a UI has a DESIGN.md"); then DESIGN.md is read as Google's format,
+# and holds every colour the code draws ("DESIGN.md is in Google's format,
+# and holds every colour the code draws"), two rules:
+# - format: front matter with name:, the format's keys only, colours and
+#   dimensions that are what they say, references that resolve, a primary
+#   colour, the sections in the format's order and none twice; and the
+#   kit's two additions, a Do and a Don't line naming each token, a Known
+#   gaps section (github.com/google-labs-code/design.md, docs/spec.md,
+#   alpha; its contrast lint and component checks aren't read);
+# - drift: every colour constant the code declares (Swift, resolved as
+#   check-views contrast resolves it; CSS custom properties and SCSS
+#   variables) is a colour token in DESIGN.md, in both themes, and, once
+#   the code declares a colour it can read, every colour token is drawn
+#   somewhere in the code.
+# The reading is in design-audit.py and design_md.py, beside this script.
 #
-#   .practices/bin/check-design           # the project
-#   .practices/bin/check-design FILE...   # the same: it judges the project, not files
+#   .practices/bin/check-design                   # the project
+#   .practices/bin/check-design FILE...           # the same: it judges the project, not files
+#   .practices/bin/check-design --write-baseline  # the ratchet, from today's format and drift findings
+#   .practices/bin/check-design --held            # what the ratchet holds, each with its fix
 #
 # A UI is any tracked or new file, without EXCLUDE and DESIGN_EXCLUDE, and
 # never the kit's own in .practices/: a Swift file that imports SwiftUI,
@@ -22,8 +37,16 @@
 # also be in git: an ignored DESIGN.md would let every commit through.
 #
 # There is no switch that turns it off in a project with a UI, and no
-# baseline holds it: the owner, 5 Dec 2026, "once people upgrade to latest
+# baseline holds a missing DESIGN.md or one whose front matter doesn't
+# declare the design: the owner, 5 Dec 2026, "once people upgrade to latest
 # practices, absence of design.md is a fail and the project must define it".
+# The code whose colours drift reads is check-scale's files (SCALE_FILES,
+# SCALE_EXCLUDE). An app adopting the format keeps a ratchet of format and
+# drift findings, DESIGN_BASELINE (.practices/design-baseline,
+# "path<TAB>rule<TAB>count", ratchet.py). A deliberate one is marked on its
+# line or the comment line above, with a reason of three words or more:
+#   // practices-allow drift: the flag's own colours, drawn as content
+#   # practices-allow format: the owner decides this token's Don't next week
 #
 # Why: on 5 Dec 2026 an iOS app darkened its big button's orange for
 # contrast. Its DESIGN.md had never listed that orange: the design source
@@ -39,6 +62,7 @@
 # paths that aren't the product's UI (generated reports, a vendored
 # widget), as git pathspecs.
 DESIGN_FILE=${DESIGN_FILE:-${SCALE_FILE:-}}
+DESIGN_BASELINE=${DESIGN_BASELINE-.practices/design-baseline}
 DESIGN_EXCLUDE=${DESIGN_EXCLUDE-':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/build/** :(exclude,glob)**/vendor/** :(exclude,glob)**/target/** :(exclude,glob)**/coverage/**'}
 
 design_file() {
@@ -70,6 +94,10 @@ ui_files() {
     } | awk 'NF && !seen[$0]++'
 }
 
+mode=
+case ${1:-} in
+--write-baseline | --held) mode=${1#--} ;;
+esac
 if ! command -v python3 >/dev/null; then
     echo "check-design: needs python3, which isn't installed; the design source is unchecked." >&2
     exit 2
@@ -87,4 +115,6 @@ tracked=yes
 if [ -n "${PRACTICES_COMMIT:-}" ] && [ -n "$design" ] && ! git ls-files --cached --error-unmatch -- "$design" >/dev/null 2>&1; then
     tracked=no
 fi
-python3 "$PRACTICES_BIN/design-audit.py" --ui "$work/ui" --design "$design" --tracked "$tracked"
+"$PRACTICES_BIN/check-scale" --files | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done >"$work/files"
+python3 "$PRACTICES_BIN/design-audit.py" --ui "$work/ui" --design "$design" --tracked "$tracked" \
+    --files "$work/files" --baseline "$DESIGN_BASELINE" --ratchet "$mode"

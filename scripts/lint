@@ -21,7 +21,8 @@
 # permission prompt (check-permission-words); no selection that
 # cross-fades and no screen swapped with a hard cut (check-motion); no joined line that wraps at its dot, no
 # alike buttons stacked loose, no menu built from data (check-views); every
-# spacing and radius a step of the scale, corners concentric (check-scale); an Xcode project's targets
+# spacing and radius a step of the scale, corners concentric (check-scale); a project with a UI
+# has a DESIGN.md in Google's format, holding every colour the code declares (check-design); an Xcode project's targets
 # with the device family and entitlements they need (check-xcode); UI
 # tests that pin the language and run on a small iPhone at a large text
 # size (check-ui-tests); names, paths and keys in English

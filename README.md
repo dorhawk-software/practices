@@ -125,7 +125,7 @@ guides/            how to use all of it, step by step
 examples/          a project that uses everything (CI runs the kit on it)
 scripts/, hooks/   the kit: synced into a project's .practices/
 bin/install        puts the kit into a project, or updates it
-templates/         files install copies into any project (update workflow, settings), and starters (a word list)
+templates/         files install copies into any project (update workflow, settings), and starters (a word list, a DESIGN.md)
 actions/           composite GitHub Actions (rust-setup, rust-lint, ...)
 .github/workflows/ reusable workflows (rust-ci, practices-update, ...)
 plugin/            the Claude Code plugin (skills)
@@ -207,10 +207,11 @@ own extra checks in `.practices/lint.d/`.
 | `view_shapes.py` | check-views' rules on shapes and sizes: stripe, stretch, ring, end, detent, hit |
 | `view_lines.py` | check-views' lone rule: a row of chips broken onto two lines, one line's chips at their natural width beside the other's |
 | `contrast-audit.py` | check-views' contrast: the app's colour constants resolved in both themes, each text paired with its background, WCAG 2.x ratios (python3, no packages; loaded by view-audit.py) |
-| `check-design` | a project with a UI (Swift importing SwiftUI, UIKit or AppKit, Compose, components, HTML, CSS, boards) has a `DESIGN.md` whose front matter holds `name:`, `colors:`, `typography:`, `spacing:` and `rounded:`; on every commit, with no switch and no baseline; every run says how many UI files it found, or "no UI found (…): DESIGN.md not required"; in a commit, the file must be in git (`DESIGN_FILE`, `DESIGN_EXCLUDE`) |
+| `check-design` | a project with a UI (Swift importing SwiftUI, UIKit or AppKit, Compose, components, HTML, CSS, boards) has a `DESIGN.md` whose front matter holds `name:`, `colors:`, `typography:`, `spacing:` and `rounded:`; on every commit, with no switch and no baseline; every run says how many UI files it found, or "no UI found (…): DESIGN.md not required"; in a commit, the file must be in git (`DESIGN_FILE`, `DESIGN_EXCLUDE`); then `DESIGN.md` in Google's DESIGN.md format (front matter, the format's keys, colours, dimensions, references, a `primary`, the sections in order) with a Do and a Don't line per token and a Known gaps section, and every colour the Swift and CSS declare a token there, every token drawn; those two in a ratchet per file and rule, `.practices/design-baseline` (`--write-baseline`, `--held`); marked `practices-allow format|drift: reason` |
 | `design-audit.py` | check-design's reading half (python3, no packages) |
 | `check-scale` | every spacing, padding and radius in Swift and CSS a step of the scale in `DESIGN.md`'s front matter, and SwiftUI corners concentric around their padding; a ratchet per file and rule, `.practices/scale-baseline` (`--write-baseline`), whose held findings every run counts per rule and `--held` lists; a deliberate one is marked `practices-allow scale|concentric: reason` |
 | `scale-audit.py` | check-scale's reading half (python3, no packages) |
+| `design_md.py` | a `DESIGN.md` read as Google's format writes it: its tokens by dot path, the action colour, the radius per role, the sections; check-design and check-views use it |
 | `ratchet.py` | the Python checks' ratchet, as `ratchet.mjs` is check-ui's: a count per file and rule that may only fall; what it holds is counted per rule on every run and listed by `--held` (check-scale, check-views) |
 | `check-cutoff` | the pictures an app's UI tests keep, once per shipped language: no line cut short with "…" that the app's own strings don't end in (macOS's text recognition reads them); `cutoff-audit.py` judges, `ocr-lines.swift` reads |
 | `cutoff-audit.py` | check-cutoff's judging half (Python, standard library), and the String Catalogs' languages for check-ui-tests |

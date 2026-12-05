@@ -1,23 +1,56 @@
-"""check-design's reading half (python3, no packages): is the project's
-DESIGN.md there, and does its front matter declare the design?
+#!/usr/bin/env python3
+"""check-design's reading half (python3, no packages; ui/design-before-build.md). First, before any
+baseline: is the project's DESIGN.md there, and does its front matter declare the design ("A project with a
+UI has a DESIGN.md"). Then two rules a ratchet may hold ("DESIGN.md is in Google's format, and holds every
+colour the code draws"), each finding with its fix:
 
-  design-audit.py --ui FILE --design PATH [--tracked yes|no]
+- format: DESIGN.md against Google's DESIGN.md format (design_md.py): front matter with name:, the format's keys
+  only, colours that are colours, dimensions that are dimensions, references that resolve, a primary colour, the
+  sections in the format's order, none twice; and the kit's two additions, a Do and a Don't line naming each token,
+  and a Known gaps section.
+- drift: every colour constant the code declares (Swift, resolved as check-views contrast resolves it; CSS custom
+  properties and SCSS variables) is a colour token of DESIGN.md, in both themes; and, once the code declares a
+  colour it can read, every colour token is drawn somewhere in the code (a constant, a literal, .white or .black).
 
---ui names a file listing the project's UI files, one per line; --design is
-the DESIGN.md to read ("" when none was found); --tracked no when a commit
-is being made and git doesn't hold the file. Exit 0 when it passes, 1 with
-the findings, 2 when it can't read what it was given.
+  design-audit.py --ui FILE --design PATH [--tracked yes|no] [--files LIST --baseline FILE --ratchet MODE]
 
-The front matter is the YAML between the first two --- lines (Google's
-DESIGN.md format). It is read as the format writes it: `key: value` lines,
-nested by indentation, each key's entries at the indentation of its first;
-a flow map or list counts as one value, an empty one ({}, [], ~, null, "")
-as none. It must hold name: and the maps colors:, typography:, spacing:
-and rounded:, each with at least one token.
+--ui names a file listing the project's UI files, one per line; --design is the DESIGN.md to read ("" when none
+was found); --tracked no when a commit is being made and git doesn't hold the file; --files lists the code whose
+colours are read; --ratchet is write-baseline, held or empty.
+
+The front matter's presence is read as the format writes it: `key: value` lines, nested by indentation, each
+key's entries at the indentation of its first; a flow map or list counts as one value, an empty one ({}, [], ~,
+null, "") as none. It must hold name: and the maps colors:, typography:, spacing: and rounded:, each with at least
+one token.
+
+Marked on the line or the comment line above, with a reason of three words or more:
+    // practices-allow drift: the flag's own colours, drawn as content
+    # practices-allow format: the board's yellow has no Don't yet, the owner decides
+Exit 0 clean, 1 findings, 2 it couldn't read what it must.
 """
+import importlib.util
 import os
+import re
 import sys
 
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import code_scan  # noqa: E402
+import design_md  # noqa: E402
+import ratchet  # noqa: E402
+from view_read import Finding  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("contrast_audit", os.path.join(HERE, "contrast-audit.py"))
+contrast = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(contrast)
+
+MARK = re.compile(r"practices-allow\s+(format|drift)\s*:\s*(.*?)\s*(?:-->|\*/)?\s*$")
+COLOURISH = re.compile(r"(?<![\w.])(?:Color|UIColor|NSColor)\s*[({.]")
+SWIFT_LITERAL = re.compile(r"(?<![\w.])(?:Color|UIColor)\s*\((?:[^()]|\([^()]*\))*\)")
+SWIFT_SYSTEM = re.compile(r"(?:(?<![\w])(?:Color|UIColor)\.(white|black)\b)|(?:(?:foregroundStyle|foregroundColor|background|fill|stroke|strokeBorder|tint)\s*\(\s*\.(white|black)\b)")
+CSS_DECL = re.compile(r"(?<![\w-])(--[\w-]+|\$[\w-]+)\s*:\s*([^;{}]+)")
+CSS_COLOUR = re.compile(r"#[0-9A-Fa-f]{3,8}\b|rgba?\([^)]*\)")
 RULE = ("A project with a UI has a DESIGN.md "
         "(.practices/docs/ui/design-before-build.md)")
 WHY = ("Why: on 5 Dec 2026 an iOS app darkened its big button's orange for contrast, and its DESIGN.md had "
@@ -28,6 +61,124 @@ MAPS = ("colors", "typography", "spacing", "rounded")
 EXAMPLE = ".practices/docs/templates/DESIGN.md.example"
 SHOWN = 3
 EMPTY = {"", "{}", "[]", "~", "null", '""', "''"}
+
+RULES = {
+    "format": ("DESIGN.md is in Google's format, and holds every colour the code draws", "ui/design-before-build.md",
+               "write it as the format asks (the message says which part); the kit's template is .practices/docs/templates/DESIGN.md.example.",
+               "a design file no tool can read is one only its author reads; Google's format is the one agents and tools read."),
+    "drift": ("DESIGN.md is in Google's format, and holds every colour the code draws", "ui/design-before-build.md",
+              "give the colour a token in DESIGN.md's colors: (a name for its role, a Do and a Don't), or draw with a token's colour; a token nothing draws goes.",
+              "on 5 Dec 2026 an iOS app darkened its main button's upper half for contrast, and its DESIGN.md had never listed the button's orange: design and code had drifted, and no check saw it."),
+}
+
+
+def marked(rule, raw, ln):
+    """The reason of a practices-allow mark for this rule on the line or the comment line above, or None."""
+    for k, need_comment in ((ln - 1, False), (ln - 2, True)):
+        if 0 <= k < len(raw):
+            line = raw[k]
+            if need_comment and not re.match(r"\s*(//|#|<!--|/\*)", line):
+                continue
+            m = MARK.search(line)
+            if m and m.group(1) == rule:
+                return m.group(2)
+    return None
+
+
+def member(code, at):
+    """Whether a declaration at `at` is a type's member or global, not a local inside a function or a view."""
+    depth = 0
+    for k in range(at - 1, -1, -1):
+        c = code[k]
+        if c == "}":
+            depth += 1
+        elif c == "{":
+            if depth:
+                depth -= 1
+                continue
+            head = code[max(0, k - 300):k].split("\n")[-1]
+            return bool(re.search(r"(?<![\w.])(?:enum|struct|extension|class|actor)\s+\w", head)) and "func " not in head
+    return True
+
+
+def line_of(code, at):
+    return code.count("\n", 0, at) + 1
+
+
+class Code:
+    """The colours the project's code declares, and every colour it draws."""
+
+    def __init__(self):
+        self.palette = contrast.Palette()
+        self.decls, self.drawn, self.unread, self.texts = [], set(), 0, {}
+
+    def read_swift(self, path, text):
+        code = code_scan.strip(text, "swift")
+        self.texts[path] = text.split("\n")
+        self.palette.read(code)
+        spans = contrast.scopes(code)
+        for m in contrast.DECL.finditer(code):
+            expr = contrast.statement(code, m.end())
+            if not COLOURISH.search(expr) or not member(code, m.start()):
+                continue
+            scope = contrast.owner(spans, m.start())
+            name = f"{scope}.{m.group(1)}" if scope else m.group(1)
+            parts = contrast.split_top(expr.strip()[1:-1], ",") if expr.strip().startswith("[") else [expr]
+            for i, part in enumerate(p for p in parts if p.strip()):
+                if re.fullmatch(r"\s*[A-Za-z_][\w.]*\s*", part):
+                    continue  # another name for a colour, not a colour of its own
+                self.decls.append((path, line_of(code, m.start()), name + (f"[{i}]" if len(parts) > 1 else ""), part, scope))
+        for m in SWIFT_LITERAL.finditer(code):
+            c = self.palette.resolve(m.group(0))
+            if c:
+                self.drawn |= set(c)
+        for m in SWIFT_SYSTEM.finditer(code):
+            self.drawn.add((255, 255, 255) if "white" in m.group(0) else (0, 0, 0))
+
+    def read_css(self, path, text):
+        code = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+        self.texts[path] = text.split("\n")
+        for m in CSS_COLOUR.finditer(code):
+            c = design_md.rgb(m.group(0))
+            if c:
+                self.drawn.add(c)
+        for m in CSS_DECL.finditer(code):
+            values = [design_md.rgb(x.group(0)) for x in CSS_COLOUR.finditer(m.group(2))]
+            if values and all(values):
+                self.decls.append((path, line_of(code, m.start()), m.group(1), tuple(values[:2]), None))
+
+    def colours(self):
+        """(path, line, name, (light, dark)) for each declaration that resolves; the others counted as unread."""
+        for path, ln, name, expr, scope in self.decls:
+            if isinstance(expr, tuple):
+                yield path, ln, name, (expr[0], expr[-1])
+                continue
+            c = self.palette.resolve(expr, scope)
+            if c is None:
+                self.unread += 1
+                continue
+            self.drawn |= set(c)
+            yield path, ln, name, c
+
+
+def drift(design, code):
+    """(path, line, message) for each colour constant no token holds, and each token nothing draws."""
+    tokens = {c: p for p, (c, _) in design.colors().items() if c}
+    out = []
+    for path, ln, name, (light, dark) in code.colours():
+        off = [(theme, c) for theme, c in (("light", light), ("dark", dark)) if c not in tokens]
+        if not off:
+            continue
+        if light == dark or len(off) == 2 and off[0][1] == off[1][1]:
+            what = f"{name} is {design_md.hex_of(off[0][1])}, a colour no token in DESIGN.md holds"
+        else:
+            what = f"{name} is " + " and ".join(f"{design_md.hex_of(c)} in the {t} theme" for t, c in off) + ", which no token in DESIGN.md holds"
+        out.append((path, ln, what + "."))
+    if code.decls or code.drawn:
+        for p, (c, ln) in design.colors().items():
+            if c and c not in code.drawn:
+                out.append((design.path, ln, f"{p} ({design_md.hex_of(c)}) is drawn nowhere in the code: use it, or take it out."))
+    return out
 
 
 def front_matter(text):
@@ -75,7 +226,8 @@ def top_keys(lines):
     return keys
 
 
-def findings(ui, design):
+def presence(ui, design):
+    """The findings no baseline holds: no DESIGN.md, or a front matter that doesn't declare the design."""
     count = len(ui)
     files = f"{count} file{'s' if count != 1 else ''}"
     shown = ", ".join(ui[:SHOWN]) + (f" and {count - SHOWN} more" if count > SHOWN else "")
@@ -111,25 +263,102 @@ def untracked(design):
             f"Fix: git add {design}, and take it out of .gitignore if it is there."]
 
 
-def main(argv):
-    opts = dict(zip(argv[1::2], argv[2::2]))
-    if "--ui" not in opts or "--design" not in opts:
-        print("usage: design-audit.py --ui FILE --design PATH", file=sys.stderr)
-        return 2
-    with open(opts["--ui"], encoding="utf-8") as f:
-        ui = [x.strip() for x in f if x.strip()]
-    found = findings(ui, opts["--design"])
+def present(opts, ui):
+    """Print the findings no baseline holds and return 1, or return 0 when DESIGN.md declares the design."""
+    found = presence(ui, opts["--design"])
     if not found and opts.get("--tracked") == "no":
         found = untracked(opts["--design"])
     if not found:
-        print(f"check-design: {opts['--design']} declares the design ({len(ui)} UI files).")
         return 0
     print(f"[design] {len(found)} finding{'s' if len(found) > 1 else ''}. Rule: {RULE}.")
     print(f"  {WHY}")
     for f in found:
         print(f"  - {f}")
+    if opts.get("--ratchet") == "write-baseline":
+        print("  No baseline holds these: DESIGN.md is written, never held.")
     print(f"\ncheck-design: {len(ui)} UI file{'s' if len(ui) != 1 else ''}: {len(found)} finding{'s' if len(found) > 1 else ''}.")
     return 1
+
+
+def read_code(files):
+    """The code's colours, and the files it couldn't read."""
+    code, broken = Code(), []
+    for path in files:
+        try:
+            text = open(path, encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError) as e:
+            broken.append(f"{path}: {e}")
+            continue
+        (code.read_swift if path.endswith(".swift") else code.read_css)(path, text)
+    return code, broken
+
+
+def held_to_design(opts, files):
+    """The format and drift findings, through the ratchet."""
+    code, broken = read_code(files)
+    if broken:
+        print("check-design could not read these, so it can't say their colours are tokens:\n" + "\n".join(f"  - {b}" for b in broken))
+        return 2
+    design = design_md.Design(opts["--design"])
+    raw = {design.path: getattr(design, "raw", [])}
+    raw.update(code.texts)
+    found, marks = [], []
+    items = [(design.path, ln, "format", msg) for ln, msg in design_md.format_findings(design)]
+    items += [(path, ln, "drift", msg) for path, ln, msg in drift(design, code)]
+    for path, ln, rule, msg in items:
+        reason = marked(rule, raw.get(path, []), ln)
+        if reason is None:
+            found.append(Finding(path, ln, rule, msg))
+        elif len(reason.split()) < 3:
+            marks.append(Finding(path, ln, rule, f"marks an exception without its reason (\"practices-allow {rule}: {reason}\"): say why in three words or more."))
+    found += marks
+    mode, baseline = opts.get("--ratchet", ""), opts.get("--baseline", "")
+    if mode == "write-baseline":
+        ratchet.write_baseline(baseline, found, "check-design", "DESIGN.md's format, and colours the code and DESIGN.md don't share (ui/design-before-build.md)", "file")
+        return 0
+    try:
+        allowed = ratchet.read_baseline(baseline)
+    except ratchet.OldBaseline as e:
+        print(f"check-design can't read {baseline} (\"{e}\"): a line is \"path<TAB>rule<TAB>count\". Fix: run .practices/bin/check-design --write-baseline.")
+        return 2
+    shown, held, notes = ratchet.ratchet(found, allowed, set(files) | {design.path}, baseline)
+    report(shown if mode != "held" else held, notes if mode != "held" else [])
+    n = 0 if mode == "held" else len(shown) + len(notes)
+    counts = ", ".join(f"{g} {len(design.tokens(g))}" for g in design_md.GROUPS if design.tokens(g))
+    print(f"\ncheck-design: {design.path} ({counts or 'no tokens'}) and {len(files)} file{'s' if len(files) != 1 else ''}: {n or 'no'} finding{'s' if n != 1 else ''}.")
+    ratchet.held_line(held, "check-design", "file", baseline, mode == "held")
+    # Silence isn't a pass: what it read, and what it couldn't.
+    print(f"check-design: {len(code.decls)} colour constant{'s' if len(code.decls) != 1 else ''} in the code, {code.unread} left unread (an asset, a system colour, a colour with .opacity).")
+    return 1 if n else 0
+
+
+def report(listed, notes):
+    ratchet.print_notes(notes)
+    for rule, (name, doc, fix, why) in RULES.items():
+        mine = sorted((f for f in listed if f.rule == rule), key=lambda f: (f.file, f.line))
+        if not mine:
+            continue
+        print(f"[{rule}] {len(mine)} finding{'s' if len(mine) > 1 else ''}. Rule: {name} (.practices/docs/{doc}).")
+        print(f"  Fix: {fix}")
+        print(f"  Deliberate? Mark it on the line or the comment line above: practices-allow {rule}: <the reason>.")
+        print(f"  Why: {why}")
+        for f in mine:
+            print(f"  - {f.file}:{f.line} {f.msg}")
+
+
+def main(argv):
+    opts = dict(zip(argv[1::2], argv[2::2]))
+    if "--ui" not in opts or "--design" not in opts:
+        print("usage: design-audit.py --ui FILE --design PATH [--tracked yes|no] [--files LIST --baseline FILE --ratchet MODE]", file=sys.stderr)
+        return 2
+    with open(opts["--ui"], encoding="utf-8") as f:
+        ui = [x.strip() for x in f if x.strip()]
+    if present(opts, ui):
+        return 1
+    print(f"check-design: {opts['--design']} declares the design ({len(ui)} UI files).")
+    listing = opts.get("--files", "")
+    files = [x for x in open(listing, encoding="utf-8").read().split("\n") if x] if listing else []
+    return held_to_design(opts, files)
 
 
 if __name__ == "__main__":

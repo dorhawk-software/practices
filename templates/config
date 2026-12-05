@@ -192,9 +192,15 @@
 # SCALE_FILE, or else DESIGN.md, design/DESIGN.md or docs/DESIGN.md), and
 # the paths that aren't the product's UI (generated reports, a vendored
 # widget); a DESIGN_EXCLUDE replaces the default below, so copy it whole.
-# There is no switch that turns it off in a project with a UI.
+# There is no switch that turns it off in a project with a UI. Once it is
+# there, DESIGN.md is read as Google's DESIGN.md format, and holds every
+# colour the code declares, each token drawn somewhere; check-views and
+# check-ui read its action colour, palette and radii too. The ratchet holds
+# those findings only, a count per file and rule (check-design
+# --write-baseline; --held), never a missing or unreadable DESIGN.md.
 #DESIGN_FILE='design/DESIGN.md'
 #DESIGN_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/build/** :(exclude,glob)**/vendor/** :(exclude,glob)**/target/** :(exclude,glob)**/coverage/**'
+#DESIGN_BASELINE='.practices/design-baseline'
 
 # check-scale: every spacing and radius is a step of the scale
 # (ui/design-before-build.md). The file whose front matter declares it

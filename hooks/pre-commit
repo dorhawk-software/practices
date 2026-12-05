@@ -5,7 +5,7 @@
 # its language's grammar (check-copy); no button before a permission prompt
 # says "Allow" (check-permission-words); no selection is animated
 # (check-motion); its views keep the craft rules check-views reads; its spacings and
-# radii keep the scale (check-scale); a project with a UI has its DESIGN.md (check-design); an Xcode project's targets and UI
+# radii keep the scale (check-scale); a project with a UI has its DESIGN.md, in Google's format, holding the code's colours (check-design); an Xcode project's targets and UI
 # tests hold (check-xcode, check-ui-tests), and what the system draws was tried (check-surface); its names, paths and keys
 # are English (check-english); its code is simple, its types say what
 # they hold, nothing in it is dead, and it trusts its contracts (check-simple, check-types, check-unused,
@@ -25,7 +25,9 @@ export PRACTICES_HOOK=1 PRACTICES_COMMIT=1
 "$bin/check-private" || exit 1
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
 # A project with a UI has a DESIGN.md that declares its design (check-design), on every
-# commit, whatever it holds: the owner, 5 Dec 2026, "absence of design.md is a fail".
+# commit, whatever it holds: the owner, 5 Dec 2026, "absence of design.md is a fail". It also
+# reads DESIGN.md as Google's format, holding every colour the code declares (the whole project:
+# a token is unused only if no file draws it).
 "$bin/check-design" >/dev/null || { "$bin/check-design"; exit 1; }
 
 # The design boards being committed pass the UI gate (as they are in the

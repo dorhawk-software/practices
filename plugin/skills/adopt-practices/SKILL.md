@@ -62,7 +62,8 @@ improve:
   it once and let it only fall: `.practices/bin/check-unsafe
   --write-baseline` (escapes: force unwraps, `!!`, `as unknown as`),
   `check-unused --write-baseline`, `check-english --write-baseline`;
-  `check-scale --write-baseline` and `check-views --write-baseline`,
+  `check-scale --write-baseline`, `check-views --write-baseline` and
+  `check-design --write-baseline`,
   whose held findings every run counts per rule and `--held` lists; for
   boards and copy that newer rules
   fail (an archived proposal page), `check-ui --write-baseline` and
