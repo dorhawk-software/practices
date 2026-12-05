@@ -760,6 +760,27 @@ rows are this list's source; the most valuable first.
       never an opaque grey over colour; an icon centred by eye (a play
       triangle nudged toward its point); a headline balanced so it
       doesn't end on one word.
+    - from more UI videos the owner sent (5 Dec 2026), measurable on
+      boards or in code:
+      - space inside a group is smaller than between groups (a label
+        to its field under a section's gap), and a box's padding grows
+        with the type it holds: a button's side padding is its top
+        padding plus half of (line height − cap height), the padding in
+        em so it scales with the text, and an icon inside it pulled in
+        by a negative margin of (top − side) so it sits the same
+        distance from both edges;
+      - what can be tapped looks tappable: the one main action is a
+        filled button, a link inside running text is underlined, and
+        the current tab is marked (an industry usability study found
+        flat pages took 22% longer);
+      - motion: actions from the keyboard and controls used many times
+        a minute aren't animated; a hover effect sits inside
+        `@media (hover: hover)`; something moving across the screen
+        eases in and out, while entering and leaving ease out;
+      - more tells for "check-ui tells of generated design" above: em
+        dashes in interface copy, "it's not X, it's Y", three feature
+        cards in a row, a bento grid, sparkle icons, purple on black,
+        made-up testimonials.
 - **UI:** the next checks for `check-ui`, in phase 7 above.
   - [x] A commit that changes an existing board names its before/after
     page (`check-commit-msg`, 1.6.2).
