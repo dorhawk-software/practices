@@ -32,6 +32,10 @@
 #   Compose's tween and keyframes, React Native's timing, a CSS duration.
 #   Repeated motion passes, as for the curve; a long one on purpose is
 #   marked practices-allow duration: <the reason>.
+# - press: a press answers in the same frame. A SwiftUI .animation(_:value:)
+#   on a press state (configuration.isPressed, a name bound to it,
+#   isPressed, pressed), or a Compose animate*AsState reading
+#   collectIsPressedAsState(), with a delay or a curve over 150 ms.
 # The reading is in motion-audit.py and motion_timing.py.
 #
 #   .practices/bin/check-motion            # every file it reads

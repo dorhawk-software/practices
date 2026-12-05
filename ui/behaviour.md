@@ -512,6 +512,43 @@ left out, as for the curve. Springs, a duration kept in a constant,
 SwiftUI's unwritten 0.35 s, `phaseAnimator` and `keyframeAnimator`
 aren't read; whether a marked long one earns its time is review.
 
+## A press answers in the same frame
+
+**What.** A pressed control looks pressed in the frame the finger lands:
+a darker fill, a small squeeze. Its pressed look may ease in over 150 ms
+at most, and never waits. The release may take longer. A press that
+starts slow work also shows that work
+([A press answers at once](feedback.md#a-press-answers-at-once)).
+
+**Why.** On 4 Dec 2026 the owner chose this rule from the same UI video,
+after an earlier iOS app of his with no transitions was found "boring":
+motion must never cost the response. A pressed look that waits or eases
+in slowly trails the finger, and the press feels missed. An iOS app's two
+button styles answer in 80 and 90 ms with no delay; the check keeps them
+so.
+
+**Apply.**
+- **SwiftUI:** in a `ButtonStyle`,
+  `.animation(.easeOut(duration: 0.1), value: configuration.isPressed)`,
+  or a spring; never a `.delay`.
+- **Compose:** `animateFloatAsState(if (pressed) 0.96f else 1f, spring())`,
+  or `tween(100)`, from `collectIsPressedAsState()`.
+- **Web:** an `:active` style whose element's transition is 150 ms or
+  less.
+- **React Native:** Pressable's `style={({ pressed }) => …}`, which
+  answers at once.
+- A slow press look on purpose is marked on its line or the line above:
+  `// practices-allow press: <the reason>`.
+
+**Check.** `check-motion` (press) reads Swift and Compose. In Swift: an
+`.animation(_:value:)` on a press state (`configuration.isPressed`, a
+name bound to it, `isPressed`, `pressed`) with a `.delay` or a timed
+curve over 150 ms (`PRESS_MAX_MS`; a curve with no duration written is
+SwiftUI's 0.35 s). In Compose: an `animate*AsState` that reads a
+`collectIsPressedAsState()` value through a `tween` over 150 ms or with
+a `delayMillis`. CSS `:active`, React Native's Pressable and a press
+read through a gesture under another name aren't read: review.
+
 ## A tap outside a field ends typing
 
 **What.** A tap anywhere outside the text field in use ends typing: the

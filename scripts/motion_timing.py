@@ -9,6 +9,8 @@ TypeScript and JavaScript (React Native, the web) and CSS:
     a keyframe's from, in @starting-style, or at rest under a transition.
   - duration: interface transitions stay under about 300 ms. A written duration over MOTION_MAX_MS: SwiftUI's
     timed curves, UIKit's withDuration, Compose's tween and keyframes, React Native's timing, CSS durations.
+  - press: a press answers in the same frame. A press state (SwiftUI's configuration.isPressed, Compose's
+    collectIsPressedAsState) animated with a delay or a curve over PRESS_MAX_MS.
 
 Continuous motion (a spinner, a progress bar, a ticker) may move at one speed and take its time. A repeated
 animation is read as continuous and left alone: repeatForever or repeatCount, infiniteRepeatable or repeatable,
@@ -37,6 +39,10 @@ NOTHING = 0.01
 # Interface transitions stay at or under 300 ms: the place rule's "under about 300 ms", Compose's default
 # tween (AnimationConstants.DefaultDurationMillis) and Material's standard transition (medium2) are 300 ms.
 MOTION_MAX_MS = 300
+# A press shows in the frame it happens: its look may ease in over at most 150 ms, and never waits.
+PRESS_MAX_MS = 150
+# SwiftUI's timed curves with no duration written (.easeOut) run 0.35 s.
+SWIFT_DEFAULT_MS = 350
 MIN_REASON_WORDS = 3
 
 
@@ -186,14 +192,36 @@ def swift_timed(arg):
             yield float(m.group(1)) * 1000
 
 
+def swift_press(code, start, arg):
+    """What keeps a press from showing at once, when this is .animation(_, value:) on a press state: a delay,
+    or a timed curve over PRESS_MAX_MS. None otherwise."""
+    if not code.startswith(".animation", start):
+        return None
+    value = re.search(r"\bvalue\s*:\s*(?:self\.)?([\w.]+)\s*$", arg)
+    names = {"configuration.isPressed", "isPressed", "pressed"}
+    names.update(re.findall(r"\b(?:let|var)\s+(\w+)\s*=\s*configuration\s*\.\s*isPressed\b", code))
+    if not value or value.group(1) not in names:
+        return None
+    delay = re.search(r"\.delay\s*\(([^()]*)\)", arg)
+    if delay and literal(delay.group(1)) != 0:
+        return f"the pressed look ({value.group(1)}) waits for .delay({delay.group(1).strip()}): it shows after the finger, not with it."
+    longest = max((SWIFT_DEFAULT_MS if ms is None else ms for ms in swift_timed(arg)), default=0)
+    if longest > PRESS_MAX_MS:
+        return f"the pressed look ({value.group(1)}) takes {longest:g} ms, over {PRESS_MAX_MS} ms: it trails the finger."
+    return None
+
+
 def swift(code):
     hits = []
     for start, arg, repeated in swift_animations(code):
         ln = line_of(code, start)
         if not repeated and SWIFT_LINEAR.search(arg):
             hits.append((ln, "ease", "animates with a linear curve: it starts and stops at full speed."))
+        pressed = swift_press(code, start, arg)
+        if pressed:
+            hits.append((ln, "press", pressed))
         longest = max((ms for ms in swift_timed(arg) if ms is not None), default=0)
-        if not repeated and longest > MOTION_MAX_MS:
+        if not repeated and not pressed and longest > MOTION_MAX_MS:
             hits.append((ln, "duration", f"animates for {longest:g} ms, over {MOTION_MAX_MS} ms."))
     for start, a, b in calls(code, r"\.transition"):
         arg = code[a:b]
@@ -260,6 +288,20 @@ def kotlin(code):
         given = re.search(r"\bdurationMillis\s*=\s*" + NUM, body)
         if given and not inside(m.start(), repeated) and float(given.group(1)) > MOTION_MAX_MS:
             hits.append((line_of(code, m.start()), "duration", f"keyframes run {float(given.group(1)):g} ms, over {MOTION_MAX_MS} ms."))
+    # A press read with collectIsPressedAsState, animated by an animate*AsState over PRESS_MAX_MS or with a delay.
+    pressed = re.findall(r"\bva[lr]\s+(\w+)\s*(?:by|=)[^\n]*\bcollectIsPressedAsState\b", code)
+    for start, a, b in calls(code, r"\banimate\w*AsState" + GENERIC):
+        inside_call = code[a:b]
+        name = next((n for n in pressed if re.search(r"\b" + n + r"\b", inside_call)), None)
+        if not name:
+            continue
+        slow = [tween_ms(inside_call[ta:tb]) for _, ta, tb in calls(inside_call, r"\btween" + GENERIC)]
+        waits = re.search(r"\bdelayMillis\s*=\s*" + NUM, inside_call)
+        longest = max((x for x in slow if x is not None), default=0)
+        if waits and float(waits.group(1)) > 0:
+            hits.append((line_of(code, start), "press", f"the pressed look ({name}) waits {float(waits.group(1)):g} ms: it shows after the finger, not with it."))
+        elif longest > PRESS_MAX_MS:
+            hits.append((line_of(code, start), "press", f"the pressed look ({name}) takes {longest:g} ms, over {PRESS_MAX_MS} ms: it trails the finger."))
     for start, a, b in calls(code, r"\bscaleIn"):
         args = args_of(code[a:b])
         named = [x for x in args if re.match(r"initialScale\s*=", x)]

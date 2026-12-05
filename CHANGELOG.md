@@ -37,6 +37,15 @@ newest first, in the kinds common/changelog.md describes.
   shortened or marked `practices-allow duration: <reason>` (continuous
   motion: `practices-allow continuous`); `check-motion --write-baseline`
   holds today's.
+- **A press answers in the same frame** (`ui/behaviour.md`). `check-motion`
+  (press) finds a pressed look that waits or eases in slowly: in a SwiftUI
+  button style, an `.animation(_:value: configuration.isPressed)` with a
+  `.delay` or a curve over 150 ms (an `.easeInOut` with no duration is
+  0.35 s); in Compose, an `animate*AsState` from `collectIsPressedAsState()`
+  with a tween over 150 ms or a `delayMillis`. After this update, such a
+  press fails `press` until it answers at once or is marked
+  `practices-allow press: <reason>`; `check-motion --write-baseline` holds
+  today's.
 
 ### Changed
 

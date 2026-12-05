@@ -1812,6 +1812,48 @@ printf 'struct Ticker: View {\n    var body: some View {\n        // practices-a
 out=$(mo "$p/App/Ticker.swift" 2>&1)
 case $out in *'Ticker.swift:4'*) bad "practices-allow continuous excuses the curve and the length" "$out" ;; *'[ease] 1 finding'*'Ticker.swift:5'*'[duration] 1 finding'*'Ticker.swift:5 animates for 40000 ms'*) ok ;; *) bad "an unmarked ticker fails its curve and its length" "$out" ;; esac
 
+# --- check-motion press: a press answers in the same frame (ui/behaviour.md), in SwiftUI button styles and Compose
+p=$(project)
+mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
+mkdir -p "$p/App" "$p/android"
+cat >"$p/App/Quick.swift" <<'SWIFT'
+struct Squeeze: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let down = configuration.isPressed
+        configuration.label
+            .scaleEffect(down ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+            .animation(.snappy, value: down)
+            .animation(.easeOut(duration: 0.12).delay(0), value: down)
+            .animation(.easeOut(duration: 0.3), value: open)
+            // practices-allow press: the long press fills its ring on purpose
+            .animation(.easeOut(duration: 0.3), value: configuration.isPressed)
+    }
+}
+SWIFT
+printf 'val pressed by source.collectIsPressedAsState()\nval a = animateFloatAsState(if (pressed) 0.96f else 1f, tween(100))\nval b = animateFloatAsState(if (pressed) 0.96f else 1f, spring())\nval c = animateFloatAsState(if (open) 1f else 0f, tween(250))\n' >"$p/android/Quick.kt"
+out=$(mo 2>&1) && ok || bad "check-motion passes a press that shows at once, springs, other states and a marked slow press" "$out"
+cat >"$p/App/Slow.swift" <<'SWIFT'
+struct Lag: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let down = configuration.isPressed
+        configuration.label
+            .opacity(down ? 0.6 : 1)
+            .animation(.easeOut(duration: 0.3), value: configuration.isPressed)
+            .animation(.easeOut(duration: 0.1).delay(0.1), value: down)
+            .animation(.easeInOut, value: down)
+    }
+}
+SWIFT
+printf 'val pressed by source.collectIsPressedAsState()\nval a = animateFloatAsState(if (pressed) 0.96f else 1f, tween(300))\nval b = animateFloatAsState(if (pressed) 0.96f else 1f, tween(durationMillis = 100, delayMillis = 50))\n' >"$p/android/Slow.kt"
+out=$(mo 2>&1) && bad "check-motion fails on a press that trails the finger" "$out" || ok
+for want in '[press] 5 findings. Rule: A press answers in the same frame' 'App/Slow.swift:6 the pressed look (configuration.isPressed) takes 300 ms, over 150 ms' \
+    'App/Slow.swift:7 the pressed look (down) waits for .delay(0.1)' 'App/Slow.swift:8 the pressed look (down) takes 350 ms' \
+    'android/Slow.kt:2 the pressed look (pressed) takes 300 ms' 'android/Slow.kt:3 the pressed look (pressed) waits 50 ms'; do
+    case $out in *"$want"*) ok ;; *) bad "check-motion press finds $want" "$out" ;; esac
+done
+case $out in *Quick.swift* | *'[duration]'*) bad "check-motion press leaves a quick press alone, and says a slow one once" "$out" ;; *) ok ;; esac
+
 # --- check-views: a joined line breaks between its parts (ui/visual-craft.md);
 # a quoted dot is marked with its reason
 p=$(project)

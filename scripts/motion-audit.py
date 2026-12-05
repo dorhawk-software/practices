@@ -229,6 +229,10 @@ RULES = {
                  "write 150 to 300 ms (SwiftUI .easeOut(duration: 0.25), Compose tween(250), CSS 200ms), or a spring for a longer move: it starts fast, so it reads as quick.",
                  "A long one on purpose (a website's first reveal)? Mark it on the line or the line above: practices-allow duration: <the reason>. Continuous motion that doesn't repeat: practices-allow continuous: <what runs>.",
                  "the owner, 4 Dec 2026, from a UI video: motion added to an app found \"boring\" must not make it slow; the place rule's \"under about 300 ms\" was measured by nothing."),
+    "press": ("A press answers in the same frame", "ui/behaviour.md",
+              "show the pressed look at once: no delay, and a curve of 150 ms or less (.easeOut(duration: 0.1), tween(100)) or a spring; the release may take longer.",
+              "A slow press look on purpose (a long press that fills a ring)? Mark it on the line or the line above: practices-allow press: <the reason>.",
+              "the owner, 4 Dec 2026, from a UI video: motion must never cost the response; a pressed look that waits trails the finger, and the press feels missed."),
 }
 
 

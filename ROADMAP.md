@@ -734,7 +734,11 @@ rows are this list's source; the most valuable first.
     `check-motion` (duration) finds a written duration over 300 ms
     (`MOTION_MAX_MS`) in SwiftUI, UIKit, Compose, React Native and CSS;
     springs and SwiftUI's unwritten 0.35 s aren't read (Unreleased).
-  - [ ] A press answers in the same frame.
+  - [x] A press answers in the same frame: `check-motion` (press) finds a
+    SwiftUI press state or a Compose `collectIsPressedAsState()` animated
+    with a delay or over 150 ms (Unreleased).
+  - [ ] check-motion press reads CSS `:active` (the transition on its
+    element) and React Native's Pressable.
   - [ ] check-ui geometry: more space above a heading than below; a
     button's side padding at least its top; a destructive button kept
     away from the main one; an overflowing horizontal scroller fades at
