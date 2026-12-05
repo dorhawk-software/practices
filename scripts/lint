@@ -19,7 +19,8 @@
 # no "we" in the copy (check-voice); each language's
 # grammar in the copy (check-copy); no "Allow" on a button before a
 # permission prompt (check-permission-words); no selection that
-# cross-fades and no screen swapped with a hard cut (check-motion); no joined line that wraps at its dot, no
+# cross-fades, no screen swapped with a hard cut and no linear curve on
+# interface motion (check-motion); no joined line that wraps at its dot, no
 # alike buttons stacked loose, no menu built from data (check-views); every
 # spacing and radius a step of the scale, corners concentric (check-scale); a project with a UI
 # has a DESIGN.md in Google's format, holding every colour the code declares (check-design); an Xcode project's targets

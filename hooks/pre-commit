@@ -78,15 +78,19 @@ if [ -n "$asked" ] && [ -n "$staged" ]; then
         printf '%s\n' "$perm" | tr '\n' '\0' | xargs -0 "$bin/check-permission-words" || exit 1
     fi
 fi
-# The Swift being committed never animates a selection (a cross-fade), and
-# its views keep the rules check-views reads (joins, stacks, menus).
-# shellcheck source=/dev/null
-moved=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && motion_files)
+# The motion being committed keeps check-motion's rules: no selection
+# animated (a cross-fade), no linear curve on interface motion (Swift,
+# Kotlin, TypeScript, JavaScript, CSS); the Swift views keep the rules
+# check-views reads (joins, stacks, menus).
+moved=$(cd "$(git rev-parse --show-toplevel)" && "$bin/check-motion" --files)
 if [ -n "$moved" ] && [ -n "$staged" ]; then
     motion=$(printf '%s\n' "$staged" | grep -Fx -f <(printf '%s\n' "$moved") || true)
     if [ -n "$motion" ]; then
         printf '%s\n' "$motion" | tr '\n' '\0' | xargs -0 "$bin/check-motion" || exit 1
-        printf '%s\n' "$motion" | tr '\n' '\0' | xargs -0 "$bin/check-views" || exit 1
+        views=$(printf '%s\n' "$motion" | grep '\.swift$' || true)
+        if [ -n "$views" ]; then
+            printf '%s\n' "$views" | tr '\n' '\0' | xargs -0 "$bin/check-views" || exit 1
+        fi
     fi
 fi
 # The Swift and CSS being committed keep the scale, and round concentric (check-scale).

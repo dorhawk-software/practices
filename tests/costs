@@ -7,8 +7,8 @@ scripts/check-copy	2b718ea55a2914ed	2026-12-04	102	0.1	0.1	0	0	0	0	0	-	8cb8724a
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
 scripts/check-coverage	0f752264ddd5d1e2	2026-12-04	950	0.0	0.0	0	0	0	0	0	-	2de00a04
 scripts/check-cutoff	ff38c1b3f51e1cbd	2026-12-04	382	0.4	0.4	0	0	0	0	0	-	4397eefe
-scripts/check-design	c2043e19dca6220d	2026-12-05	1047	0.4	0.4	0	0	0	0	0	-	917c40dd
-scripts/check-motion	330deaf385b4b32e	2026-12-05	1047	0.2	0.2	0	0	0	0	0	-	db5b87ad
+scripts/check-design	34b1b9464a4247fb	2026-12-05	1047	0.4	0.4	0	0	0	0	0	-	9973a32c
+scripts/check-motion	f0d457fb365a7502	2026-12-05	1047	0.3	0.3	0	0	0	0	0	-	22b4ef07
 scripts/check-page	60d25825fe363578	2026-12-04	102	10.2	10.3	0	0	0	0	0	measured on another project: on this one v1.30.0 takes 10.4 s then 10.2 s	27ae235d
 scripts/check-scale	5f0a04703df3828e	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	0475a8a5
 scripts/check-shots	ca7dcd35d95eec1e	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	82f17472
@@ -18,5 +18,5 @@ scripts/check-ui	6d0f681162cbba3b	2026-12-05	1041	9.3	8.4	0	0	0	0	0	-	35a70b79
 scripts/check-ui-tests	7c44458f228a0cfe	2026-12-04	984	0.9	0.9	0	0	0	0	0	-	a870b873
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	39adf7f03c3da767	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	80b84296
-scripts/check-views	2b283a4b75f589bd	2026-12-05	1047	0.8	0.8	0	0	0	0	0	-	0e405ac9
+scripts/check-views	54dd5319bf013c44	2026-12-05	1047	0.8	0.8	0	0	0	0	0	-	a2dce874
 scripts/check-warnings	c6b7a976bf8bd4db	2026-12-04	950	0.1	0.1	0	0	0	0	0	-	58f9fb9e

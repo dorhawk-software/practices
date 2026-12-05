@@ -1,0 +1,289 @@
+"""check-motion's reading of how interface motion moves (ui/behaviour.md), in Swift, Kotlin (Compose),
+TypeScript and JavaScript (React Native, the web) and CSS:
+
+  - ease: motion starts fast and lands soft. A linear curve on interface motion: SwiftUI's .linear in
+    withAnimation(...) or .animation(...), UIKit's .curveLinear; Compose's LinearEasing; React Native's
+    Easing.linear; a CSS transition or animation timed linear.
+
+Continuous motion (a spinner, a progress bar, a ticker) may move at one speed. A repeated animation is read as
+continuous and left alone: repeatForever or repeatCount, infiniteRepeatable or repeatable, Animated.loop or
+withRepeat, a CSS animation that runs more than once. Any other is marked on its line or the comment lines
+just above it, with a reason of three words or more:
+    // practices-allow continuous: the ticker scrolls at one speed
+and another deliberate one with its rule's name: practices-allow ease: <the reason>.
+
+    audit(path, text) -> [(line, rule, message)]
+"""
+import os
+import re
+
+# A number as code writes it: 300, 0.3, .3.
+NUM = r"(\d+(?:\.\d+)?|\.\d+)"
+SOURCES = {".swift": "swift", ".kt": "kotlin", ".kts": "kotlin", ".ts": "js", ".tsx": "js", ".js": "js",
+           ".jsx": "js", ".mjs": "js", ".css": "css", ".scss": "css"}
+MARK = re.compile(r"practices-allow\s+([\w-]+)\s*:\s*(.*?)\s*(?:\*/\s*)?$")
+COMMENT_LINE = re.compile(r"\s*(?://|/\*|\*)")
+# The rules a continuous motion's mark covers: its curve and its length.
+CONTINUOUS = ("ease", "duration")
+MIN_REASON_WORDS = 3
+
+
+def language(path):
+    return SOURCES.get(os.path.splitext(path)[1].lower())
+
+
+def blank(text, lang, line_comments=True):
+    """The code with comments and strings blanked, the same length, its newlines kept."""
+    out, i, n = list(text), 0, len(text)
+    quotes = {"swift": '"', "kotlin": "\"'", "js": "\"'`", "css": "\"'"}[lang]
+
+    def wipe(a, b):
+        for k in range(a, min(b, n)):
+            if out[k] != "\n":
+                out[k] = " "
+    while i < n:
+        if line_comments and text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            wipe(i, j)
+            i = j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            wipe(i, j)
+            i = j
+        elif lang in ("swift", "kotlin") and text.startswith('"""', i):
+            j = text.find('"""', i + 3)
+            j = n if j < 0 else j + 3
+            wipe(i + 1, j - 1)
+            i = j
+        elif text[i] in quotes:
+            q, j = text[i], i + 1
+            while j < n and text[j] != q and (text[j] != "\n" or q == "`"):
+                j += 2 if text[j] == "\\" else 1
+            wipe(i + 1, j)
+            i = j + 1
+        else:
+            i += 1
+    return "".join(out)
+
+
+def close(code, a, pair="()"):
+    """The index just past the bracket that closes the one at a."""
+    depth = 0
+    for k in range(a, len(code)):
+        if code[k] == pair[0]:
+            depth += 1
+        elif code[k] == pair[1]:
+            depth -= 1
+            if depth == 0:
+                return k + 1
+    return len(code)
+
+
+def calls(code, name):
+    """(start, inside start, inside end) of each call of name (a regex)."""
+    for m in re.finditer(r"(?:" + name + r")\s*\(", code):
+        b = close(code, m.end() - 1)
+        yield m.start(), m.end(), b - 1
+
+
+def args_of(text):
+    """The top-level arguments of a call's inside, split at its commas."""
+    parts, depth, start = [], 0, 0
+    for k, ch in enumerate(text):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(text[start:k])
+            start = k + 1
+    parts.append(text[start:])
+    return [p.strip() for p in parts if p.strip()]
+
+
+def literal(text):
+    """The number a whole argument writes, or None when it's a name or an expression."""
+    m = re.fullmatch(NUM + r"[fFdDL]?", text.strip())
+    return float(m.group(1)) if m else None
+
+
+def line_of(code, offset):
+    return code.count("\n", 0, offset) + 1
+
+
+def marks(lines, ln):
+    """The marks on a line and on the comment lines just above it: {rule: reason}."""
+    found, k = {}, ln
+    while k >= 1:
+        if k != ln and not COMMENT_LINE.match(lines[k - 1]):
+            break
+        m = MARK.search(lines[k - 1])
+        if m:
+            found.setdefault(m.group(1), m.group(2).strip())
+        k -= 1
+    return found
+
+
+def judged(lines, hits):
+    """The hits (line, rule, message) a mark doesn't excuse; a mark without its reason is a finding of its own."""
+    out = []
+    for ln, rule, msg in hits:
+        found = marks(lines, ln)
+        names = [rule] + (["continuous"] if rule in CONTINUOUS else [])
+        reason = next((found[x] for x in names if x in found), None)
+        name = next((x for x in names if x in found), rule)
+        if reason is None:
+            out.append((ln, rule, msg))
+        elif len(reason.split()) < MIN_REASON_WORDS:
+            out.append((ln, rule, f"marks an exception without its reason (\"practices-allow {name}: {reason}\"): say why in {MIN_REASON_WORDS} words or more."))
+    return sorted(set(out))
+
+
+# --- Swift (SwiftUI, UIKit)
+
+# Where SwiftUI and UIKit take an animation: withAnimation(...), .animation(...), UIView.animate(...).
+SWIFT_ANIMATION = r"\bwithAnimation|\.animation|\bUIView\s*\.\s*animate(?:Keyframes)?|\bUIViewPropertyAnimator"
+SWIFT_REPEATED = re.compile(r"\.repeat(?:Forever|Count)\b|\.repeat\b|\.autoreverse\b")
+# A member of Animation written .linear or Animation.linear; not someValue.linear, not .linearGradient.
+SWIFT_MEMBER = r"(?:\bAnimation|(?<![\w)\]]))\."
+SWIFT_LINEAR = re.compile(SWIFT_MEMBER + r"linear\b|\.curveLinear\b")
+
+
+def swift_animations(code):
+    """(start, argument) of each animation SwiftUI or UIKit is given, and whether it repeats."""
+    for start, a, b in calls(code, SWIFT_ANIMATION):
+        arg = code[a:b]
+        yield start, arg, bool(SWIFT_REPEATED.search(arg))
+
+
+def swift(code):
+    hits = []
+    for start, arg, repeated in swift_animations(code):
+        ln = line_of(code, start)
+        if not repeated and SWIFT_LINEAR.search(arg):
+            hits.append((ln, "ease", "animates with a linear curve: it starts and stops at full speed."))
+    return hits
+
+
+# --- Kotlin (Compose)
+
+GENERIC = r"(?:\s*<[^<>()]*>)?"
+
+
+def spans(code, name):
+    return [(a, b) for _, a, b in calls(code, name + GENERIC)]
+
+
+def inside(offset, regions):
+    return any(a <= offset < b for a, b in regions)
+
+
+def kotlin(code):
+    hits = []
+    repeated = spans(code, r"\b(?:infiniteRepeatable|repeatable)")
+    for m in re.finditer(r"\bLinearEasing\b", code):
+        if inside(m.start(), repeated) or re.match(r"\s*import\b", code[code.rfind("\n", 0, m.start()) + 1:]):
+            continue
+        hits.append((line_of(code, m.start()), "ease", "LinearEasing moves at one speed: it starts and stops at full speed."))
+    return hits
+
+
+# --- TypeScript and JavaScript (React Native, the web)
+
+def javascript(code, raw):
+    hits = []
+    repeated = spans(code, r"\bAnimated\s*\.\s*loop|\bwithRepeat")
+    for m in re.finditer(r"\bEasing\s*\.\s*linear\b|\bLayoutAnimation\s*\.\s*(?:Presets|Types)\s*\.\s*linear\b", code):
+        if not inside(m.start(), repeated):
+            name = re.sub(r"\s", "", m.group(0))
+            hits.append((line_of(code, m.start()), "ease", f"{name} moves at one speed: it starts and stops at full speed."))
+    # The web's element.animate(keyframes, {easing: "linear"}): the option is a string, read in the raw text.
+    for start, a, b in calls(code, r"\.animate"):
+        if re.search(r"\beasing\s*:\s*['\"]linear['\"]", raw[a:b]) and not re.search(r"\biterations\s*:\s*(?:Infinity|[2-9]|\d\d)", raw[a:b]):
+            hits.append((line_of(code, start), "ease", "animate() is timed linear: it starts and stops at full speed."))
+    return hits
+
+
+# --- CSS
+
+def css_blocks(code):
+    """(prelude, the preludes around it, start, its own text) of each {...} block: its own text keeps its
+    offsets, its nested blocks blanked."""
+    pairs, stack = [], []
+    for i, ch in enumerate(code):
+        if ch == "{":
+            stack.append(i)
+        elif ch == "}" and stack:
+            pairs.append((stack.pop(), i))
+    pairs.sort()
+    out = []
+    for a, b in pairs:
+        own = list(code[a + 1:b])
+        for ca, cb in pairs:
+            if a < ca and cb < b:
+                for k in range(ca - a - 1, cb - a):
+                    if own[k] != "\n":
+                        own[k] = " "
+        out.append((prelude(code, a), [prelude(code, pa) for pa, pb in pairs if pa < a and b < pb], a + 1, "".join(own)))
+    return out
+
+
+def prelude(code, a):
+    """The selector or at-rule written before the brace at a."""
+    k = max(code.rfind(c, 0, a) for c in ";{}")
+    return code[k + 1:a].strip()
+
+
+def declarations(own, start):
+    """(property, value, offset) of each declaration in a block's own text."""
+    for m in re.finditer(r"(?<![\w-])([a-z-]+)\s*:\s*([^;{}]*)", own):
+        yield m.group(1).lower(), m.group(2).strip(), start + m.start()
+
+
+def repeats(prop, value):
+    """Whether an animation declaration runs more than once (infinite, or a count over one)."""
+    if prop == "animation-iteration-count":
+        return any(t == "infinite" or (literal(t) or 0) > 1 for t in re.split(r"[\s,]+", value))
+    if prop != "animation":
+        return False
+    for item in args_of(value):
+        for token in re.findall(r"[\w.%-]+(?:\([^)]*\))?", item):
+            if token == "infinite" or (literal(token) is not None and literal(token) > 1):
+                return True
+    return False
+
+
+CSS_LINEAR = re.compile(r"(?<![\w-])linear(?![\w(-])")
+
+
+def css(code):
+    hits = []
+    for _, _, start, own in css_blocks(code):
+        decls = list(declarations(own, start))
+        looped = any(repeats(p, v) for p, v, _ in decls)
+        for prop, value, at in decls:
+            kind = prop.split("-")[0]
+            if kind not in ("transition", "animation") or (kind == "animation" and looped):
+                continue
+            if prop in (kind, kind + "-timing-function") and CSS_LINEAR.search(value):
+                hits.append((line_of(code, at), "ease", f"{prop} is timed linear: it starts and stops at full speed."))
+    return hits
+
+
+def audit(path, text):
+    """The findings in one file: (line, rule, message)."""
+    lang = language(path)
+    if lang is None:
+        return []
+    code = blank(text, lang, line_comments=not path.endswith(".css"))
+    if lang == "swift":
+        hits = swift(code)
+    elif lang == "kotlin":
+        hits = kotlin(code)
+    elif lang == "js":
+        hits = javascript(code, text)
+    else:
+        hits = css(code)
+    return judged(text.split("\n"), hits)

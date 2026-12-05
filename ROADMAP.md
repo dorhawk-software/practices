@@ -719,16 +719,16 @@ rows are this list's source; the most valuable first.
     (Unreleased).
   - [ ] check-motion place reads Compose (`when (screen)` with no
     `AnimatedContent`), React Native and the web.
-  - [ ] Motion starts fast and lands soft (the owner, 4 Dec 2026, from a
+  - [x] Motion starts fast and lands soft (the owner, 4 Dec 2026, from a
     video: animations "are not meant to be linear but … start fast and
-    ease out"): interface motion eases out or springs; `linear` only for
-    continuous motion (a spinner, a progress bar, a ticker), marked.
-    check-motion finds `.linear` in `withAnimation` or `.animation`,
-    Compose's `LinearEasing`, React Native's `Easing.linear` and a CSS
-    transition timed `linear`.
-  - [ ] Nothing enters from scale 0 (about 0.97 and a fade); interface
-    transitions under about 300 ms unless marked; a press answers in
-    the same frame.
+    ease out"): `check-motion` (ease) finds `.linear` in `withAnimation`
+    or `.animation`, Compose's `LinearEasing`, React Native's
+    `Easing.linear` and a CSS transition timed `linear`, in Swift and
+    the new `MOTION_OTHER_FILES`; a repeated animation is continuous and
+    passes, any other is marked `continuous` (Unreleased).
+  - [ ] Nothing enters from scale 0 (about 0.97 and a fade).
+  - [ ] Interface transitions under about 300 ms unless marked.
+  - [ ] A press answers in the same frame.
   - [ ] check-ui geometry: more space above a heading than below; a
     button's side padding at least its top; a destructive button kept
     away from the main one; an overflowing horizontal scroller fades at

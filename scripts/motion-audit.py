@@ -24,6 +24,10 @@ marked on the line of withAnimation or .animation, or the line above,
 with a reason of three words or more:
     // practices-allow motion: the capsule slides between tabs
 
+How motion moves (its curve) is read in motion_timing.py, in Swift and in
+Kotlin, TypeScript, JavaScript and CSS; the selection and place rules read
+Swift only.
+
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: on 25 Nov 2026 an iPhone app's two-week chart flickered on every tap
 on a bar: withAnimation(.snappy) set the selected day, and the old and the
@@ -36,6 +40,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import motion_timing  # noqa: E402
 import ratchet  # noqa: E402
 
 Finding = collections.namedtuple("Finding", "file line rule msg")
@@ -212,6 +217,10 @@ RULES = {
               "a deeper screen slides in from the trailing edge and back slides it out; a step slides the way it goes; a sheet rises; tabs still switch at once. With Reduce Motion, a cross-fade.",
               "A cut on purpose (a screen that replaces the whole app, like a lock)? Mark it: practices-allow motion: <the reason>.",
               "an app's every screen change was a hard cut, 7 lines of animation in 127 Swift files, and its owner found it boring (4 Dec 2026)."),
+    "ease": ("Motion starts fast and lands soft", "ui/behaviour.md",
+             "ease out or spring: SwiftUI .snappy, .spring or .easeOut(duration: 0.25); Compose spring() or FastOutSlowInEasing; React Native withSpring or Easing.out(Easing.cubic); CSS ease-out. A spinner repeats: .repeatForever, infiniteRepeatable, Animated.loop, infinite.",
+             "Continuous motion that doesn't repeat (a ticker, a progress bar's fill)? Mark it on the line or the line above: practices-allow continuous: <what runs>. Another deliberate one: practices-allow ease: <the reason>.",
+             "the owner, 4 Dec 2026, from a UI video: animations \"are not meant to be linear but … start fast and ease out\"; an earlier app with no transitions was \"boring\"."),
 }
 
 
@@ -248,11 +257,14 @@ def main(argv):
     texts = read_all(argv, broken)
     # Where a place is animated may be another file: read every Swift file for that.
     others = read_all([f for f in (context or []) if f not in texts], [])
-    animated = animated_places([strip(t) for t in list(texts.values()) + list(others.values())], places)
+    swift = {path: text for path, text in list(texts.items()) + list(others.items()) if path.endswith(".swift")}
+    animated = animated_places([strip(t) for t in swift.values()], places)
     findings = []
     for path, text in texts.items():
-        findings += [Finding(path, ln, "motion", msg) for ln, msg in sorted(audit(path, text, names))]
-        findings += [Finding(path, ln, "place", msg) for ln, msg in sorted(cuts(text, places, animated))]
+        if path.endswith(".swift"):
+            findings += [Finding(path, ln, "motion", msg) for ln, msg in sorted(audit(path, text, names))]
+            findings += [Finding(path, ln, "place", msg) for ln, msg in sorted(cuts(text, places, animated))]
+        findings += [Finding(path, ln, rule, msg) for ln, rule, msg in motion_timing.audit(path, text)]
     if broken:
         print("check-motion could not read these, so it can't say they are clean:")
         for b in broken:

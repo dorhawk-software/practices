@@ -392,6 +392,53 @@ around an assignment of it in any file, no `.animation(_:value:)` on it,
 no transition on the swapped views. Compose, React Native, the web and
 GPUI aren't read yet. Whether the direction is right is review.
 
+## Motion starts fast and lands soft
+
+**What.** Interface motion eases out or springs: it leaves at speed and
+slows into place, as a thrown thing comes to rest. A linear curve starts
+and stops at full speed, and reads as a machine. Linear is kept for
+continuous motion: a spinner, a progress bar, a ticker. An ease-in, slow
+to start, suits only something leaving.
+
+**Why.** On 4 Dec 2026 the owner chose this rule from a UI video:
+animations "are not meant to be linear but … start fast and ease out".
+The same day an earlier iOS app of his, with no transitions at all, was
+found "boring" ([A change of place moves](#a-change-of-place-moves-in-the-direction-of-travel)).
+Once motion is added, its curve decides whether it feels alive. Nothing
+checked the curve: on an iOS app's clone, check-motion found two linear
+curves, a shake and a 40-second ticker, both continuous and unmarked.
+
+**Apply.**
+- **SwiftUI:** `.snappy`, `.smooth`, `.spring(…)`, or
+  `.easeOut(duration: 0.25)`. A spinner:
+  `.linear(duration: 1).repeatForever(autoreverses: false)`.
+- **UIKit:** a spring (`usingSpringWithDamping:`) or `.curveEaseOut`.
+- **Compose:** `spring()`, or `tween(easing = FastOutSlowInEasing)`;
+  `LinearOutSlowInEasing` for what enters. A spinner:
+  `infiniteRepeatable(tween(1000, easing = LinearEasing))`.
+- **React Native:** `Animated.spring`, `withSpring`, or
+  `Easing.out(Easing.cubic)`. A spinner inside `Animated.loop` or
+  `withRepeat`.
+- **Web:** `ease-out` or `cubic-bezier(0.2, 0, 0, 1)`; a spring as CSS
+  `linear(…)` stops. A spinner: `animation: spin 1s linear infinite`.
+- Continuous motion that doesn't repeat (a ticker that scrolls once for
+  40 s, a progress bar's fill) is marked on its line or the line above:
+  `// practices-allow continuous: <what runs>`.
+  Another deliberate linear: `// practices-allow ease: <the reason>`.
+
+**Check.** `check-motion` (ease) reads the Swift files (`MOTION_FILES`)
+and the Kotlin, TypeScript, JavaScript and CSS files
+(`MOTION_OTHER_FILES`). It finds SwiftUI's `.linear` in `withAnimation`
+or `.animation`, UIKit's `.curveLinear`, Compose's `LinearEasing`, React
+Native's `Easing.linear` and LayoutAnimation's linear preset,
+`element.animate(…, {easing: "linear"})`, and a CSS transition or
+animation timed `linear` (CSS `linear(…)` stops are a curve, and pass).
+A repeated animation is continuous, and left alone: `repeatForever` or
+`repeatCount`, `infiniteRepeatable` or `repeatable`, `Animated.loop` or
+`withRepeat`, a CSS animation that runs more than once. A curve kept in a
+constant, the curves of `phaseAnimator`, `keyframeAnimator` and
+Core Animation, and an ease-in on something entering are review.
+
 ## A tap outside a field ends typing
 
 **What.** A tap anywhere outside the text field in use ends typing: the

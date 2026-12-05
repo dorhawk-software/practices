@@ -498,8 +498,8 @@ English fitted, so the screenshots never showed it.
    with a no-break space on both sides (`\u{00A0}·\u{00A0}`, `&nbsp;·&nbsp;`)
    in the source and in every translation.
 
-**Check.** `check-views` (join) reads the Swift files (`MOTION_FILES`, the ones
-`check-motion` reads). It finds a `Text` whose own string joins parts
+**Check.** `check-views` (join) reads the Swift files (`MOTION_FILES`, which
+`check-motion` reads too). It finds a `Text` whose own string joins parts
 with " · " or " | " beside an ordinary space, with no `.lineLimit(1)` or
 horizontal `.fixedSize` in its modifiers. A sum of `Text`s is read to
 its end. A dot that isn't a separator is marked

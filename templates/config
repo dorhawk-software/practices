@@ -131,6 +131,10 @@
 # The app's own names for a state a view swaps screens on, added to page,
 # screen, route, step, destination and names ending in one (a regex):
 #MOTION_PLACES='panel|sheetMode'
+# The Kotlin, TypeScript, JavaScript and CSS files check-motion reads for
+# how motion moves: its curve (git pathspecs; tests, node_modules, built
+# and minified files left out by default):
+#MOTION_OTHER_FILES=':(glob)web/**/*.css :(glob)android/**/*.kt'
 # check-motion's ratchet: today's findings per file and rule, held while no
 # count rises (check-motion --write-baseline; --held lists them).
 #MOTION_BASELINE='.practices/motion-baseline'

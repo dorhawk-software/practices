@@ -5,6 +5,20 @@ newest first, in the kinds common/changelog.md describes.
 
 ## Unreleased
 
+### New
+
+- **Motion starts fast and lands soft** (`ui/behaviour.md`). `check-motion`
+  (ease) finds a linear curve on interface motion: SwiftUI's `.linear` in
+  `withAnimation` or `.animation`, UIKit's `.curveLinear`, Compose's
+  `LinearEasing`, React Native's `Easing.linear`, and a CSS transition or
+  animation timed `linear`. It now reads Kotlin, TypeScript, JavaScript and
+  CSS too (`MOTION_OTHER_FILES`; tests, `node_modules` and built files
+  left out). Ease out or spring instead. A repeated animation (a spinner)
+  passes; continuous motion that doesn't repeat is marked
+  `practices-allow continuous: <what runs>`. After this update, a linear
+  curve fails `ease` until it eases or is marked;
+  `check-motion --write-baseline` holds today's.
+
 ### Changed
 
 - **`check-motion` holds an app's findings from before a rule** (`common/gates.md`,

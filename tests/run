@@ -1650,6 +1650,71 @@ printf 'struct Days: View {\n    var body: some View {\n        VStack {\n%s\n  
 out=$(mo 2>&1) && bad "check-motion asks for its baseline to be lowered once a finding is fixed" "$out" ||
     { case $out in *'App/Days.swift [motion]: down to 1: lower its number'*) ok ;; *) bad "check-motion says which count to lower" "$out" ;; esac; }
 
+# --- check-motion ease: motion starts fast and lands soft (ui/behaviour.md), in Swift, Compose, React Native and CSS;
+# continuous motion repeats or is marked
+p=$(project)
+mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
+ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+mkdir -p "$p/App" "$p/android" "$p/web"
+cat >"$p/App/Spin.swift" <<'SWIFT'
+struct Spin: View {
+    var body: some View {
+        Ring().onAppear { withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { turn = 360 } }
+        Card().onTapGesture { withAnimation(.snappy) { open = true } }
+        Card().animation(.easeOut(duration: 0.2), value: open)
+        // practices-allow continuous: the ticker scrolls at one speed
+        Ticker().onAppear { withAnimation(.linear(duration: 0.3)) { offset = -420 } }
+        Fill().background(.linearGradient(colors: [.red, .blue], startPoint: .top, endPoint: .bottom))
+        Text("withAnimation(.linear) { open = true }")
+    }
+}
+SWIFT
+cat >"$p/android/Spin.kt" <<'KOTLIN'
+import androidx.compose.animation.core.LinearEasing
+val spin = rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)))
+val soft = animateFloatAsState(if (shown) 1f else 0f, tween(200, easing = LinearOutSlowInEasing))
+KOTLIN
+cat >"$p/web/spin.tsx" <<'TSX'
+Animated.loop(Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear })).start();
+const pulse = withRepeat(withTiming(1, { easing: Easing.linear }), -1);
+Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic) }).start();
+const label = "Easing.linear";
+TSX
+cat >"$p/web/spin.css" <<'CSS'
+.spinner { animation: spin 1s linear infinite; }
+.soft { transition: opacity 0.2s linear(0, 0.6 30%, 1); background: linear-gradient(red, blue); }
+/* practices-allow continuous: the bar fills at one speed */
+.fill { transition: width 0.3s linear; }
+CSS
+out=$(mo 2>&1) && ok || bad "check-motion passes eased motion, repeated spinners, a marked ticker, gradients, linear() stops and strings" "$out"
+cat >"$p/App/Card.swift" <<'SWIFT'
+struct Card: View {
+    var body: some View {
+        Face().onTapGesture { withAnimation(.linear(duration: 0.2)) { open = true } }
+        Face().animation(Animation.linear, value: open)
+        Face().animation(.linear, value: open) // practices-allow ease: shakes
+    }
+    func slide() { UIView.animate(withDuration: 0.2, delay: 0, options: [.curveLinear], animations: { v.alpha = 1 }) }
+}
+SWIFT
+printf 'val fade = animateFloatAsState(if (shown) 1f else 0f, tween(200, easing = LinearEasing))\n' >"$p/android/Fade.kt"
+printf 'Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.linear }).start();\n' >"$p/web/fade.tsx"
+printf '.bar { transition: width 0.2s linear; }\n.card { transition-timing-function: linear; }\n' >"$p/web/fade.css"
+out=$(mo 2>&1) && bad "check-motion fails on a linear curve" "$out" || ok
+for want in '[ease] 8 findings. Rule: Motion starts fast and lands soft' 'App/Card.swift:3 ' 'App/Card.swift:4 ' 'App/Card.swift:5 marks an exception without its reason' \
+    'App/Card.swift:7 ' 'android/Fade.kt:1 LinearEasing' 'web/fade.tsx:1 Easing.linear' 'web/fade.css:1 transition is timed linear' 'web/fade.css:2 transition-timing-function'; do
+    case $out in *"$want"*) ok ;; *) bad "check-motion ease finds $want" "$out" ;; esac
+done
+case $out in *Spin*) bad "check-motion ease leaves the continuous and the eased alone" "$out" ;; *) ok ;; esac
+# The other stacks' files reach the gate where the Swift does: after an edit, and before a commit.
+printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
+"$p/.practices/bin/install-hooks" >/dev/null
+rm "$p/App/Card.swift" "$p/android/Fade.kt" "$p/web/fade.tsx"
+git -C "$p" add web/fade.css
+git -C "$p" commit -qm "Bar" >/dev/null 2>&1 && bad "pre-commit refuses a linear CSS transition" || ok
+out=$(ev PostToolUse Edit | "$p/.practices/bin/claude-hook" 2>&1)
+[ $? = 2 ] && case $out in *'[ease]'*'web/fade.css:1'*) true ;; *) false ;; esac && ok || bad "claude-hook hands a linear CSS transition back to the agent" "$out"
+
 # --- check-views: a joined line breaks between its parts (ui/visual-craft.md);
 # a quoted dot is marked with its reason
 p=$(project)

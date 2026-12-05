@@ -15,7 +15,9 @@
 #   check-voice; when a board or a copy file (COPY_FILES) changed: the
 #   copy gate, check-copy;
 #   when copy or code changed (PERMISSION_FILES): check-permission-words;
-#   when Swift changed (MOTION_FILES): check-motion and check-views;
+#   when Swift changed (MOTION_FILES): check-motion and check-views; when
+#   Kotlin, TypeScript, JavaScript or CSS changed (MOTION_OTHER_FILES):
+#   check-motion;
 #   on every call, whatever changed: check-design;
 #   when Swift or CSS changed (SCALE_FILES): check-scale;
 #   when an Xcode project, entitlements, Swift or a test script changed:
@@ -88,6 +90,8 @@ fi
 surface_list() { "$bin/check-surface" --files; }
 # shellcheck disable=SC2317,SC2329 # called by its name, in gate
 scale_files() { "$bin/check-scale" --files; }
+# shellcheck disable=SC2317,SC2329 # called by its name, in gate
+motion_list() { "$bin/check-motion" --files; }
 # Every call, not only on a changed file: a deleted DESIGN.md changes no file the hashes see, and
 # the check takes 0.3 s on an iOS app of 87 files (ui/design-before-build.md, "A project with a UI has a DESIGN.md").
 design_gate() {
@@ -147,7 +151,7 @@ gates() { # every gate, each one run; 1 when any fails
     gate voice voice_files check-voice || failed=1
     gate copy copy_files check-copy || failed=1
     gate permission permission_files check-permission-words || failed=1
-    gate motion motion_files check-motion || failed=1
+    gate motion motion_list check-motion || failed=1
     gate views motion_files check-views || failed=1
     design_gate || failed=1
     gate scale scale_files check-scale || failed=1
