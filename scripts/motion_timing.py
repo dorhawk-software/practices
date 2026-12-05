@@ -4,6 +4,9 @@ TypeScript and JavaScript (React Native, the web) and CSS:
   - ease: motion starts fast and lands soft. A linear curve on interface motion: SwiftUI's .linear in
     withAnimation(...) or .animation(...), UIKit's .curveLinear; Compose's LinearEasing; React Native's
     Easing.linear; a CSS transition or animation timed linear.
+  - enter: nothing enters from scale 0. A start under ENTER_MIN_SCALE: SwiftUI's .transition(.scale) or
+    .scale(scale:) and a .scaleEffect switched to 0; Compose's scaleIn(); Reanimated's ZoomIn; a CSS scale() in
+    a keyframe's from, in @starting-style, or at rest under a transition.
 
 Continuous motion (a spinner, a progress bar, a ticker) may move at one speed. A repeated animation is read as
 continuous and left alone: repeatForever or repeatCount, infiniteRepeatable or repeatable, Animated.loop or
@@ -25,6 +28,10 @@ MARK = re.compile(r"practices-allow\s+([\w-]+)\s*:\s*(.*?)\s*(?:\*/\s*)?$")
 COMMENT_LINE = re.compile(r"\s*(?://|/\*|\*)")
 # The rules a continuous motion's mark covers: its curve and its length.
 CONTINUOUS = ("ease", "duration")
+# An entering view starts at about 0.97 with a fade; under 0.9 it reads as growing out of nothing.
+ENTER_MIN_SCALE = 0.9
+# A scale this small is nothing: a view that switches to it (a press squeezing to 0.92 doesn't) enters from 0.
+NOTHING = 0.01
 MIN_REASON_WORDS = 3
 
 
@@ -164,6 +171,28 @@ def swift(code):
         ln = line_of(code, start)
         if not repeated and SWIFT_LINEAR.search(arg):
             hits.append((ln, "ease", "animates with a linear curve: it starts and stops at full speed."))
+    for start, a, b in calls(code, r"\.transition"):
+        arg = code[a:b]
+        # An asymmetric transition enters by its insertion only.
+        ins = re.search(r"\binsertion\s*:", arg)
+        if ins:
+            rem = re.search(r"\bremoval\s*:", arg[ins.end():])
+            arg = arg[ins.end():ins.end() + rem.start()] if rem else arg[ins.end():]
+        for m in re.finditer(r"(?:\bAnyTransition|(?<![\w)\]]))\.scale\b", arg):
+            rest = arg[m.end():].lstrip()
+            if not rest.startswith("("):
+                scale = 0.0  # SwiftUI's .scale starts at 0
+            else:
+                given = re.match(r"\(\s*scale\s*:\s*" + NUM + r"\s*[,)]", rest)
+                if not given:
+                    continue
+                scale = float(given.group(1))
+            if scale < ENTER_MIN_SCALE:
+                hits.append((line_of(code, start), "enter", f"a transition enters from scale {scale:g}: it grows out of nothing."))
+    for start, a, b in calls(code, r"\.scaleEffect"):
+        for t in re.finditer(r"\?\s*" + NUM + r"\s*:\s*" + NUM + r"(?![\w.])", code[a:b]):
+            if min(float(t.group(1)), float(t.group(2))) <= NOTHING:
+                hits.append((line_of(code, start), "enter", "a .scaleEffect switches to scale 0: what it shows grows out of nothing."))
     return hits
 
 
@@ -187,6 +216,18 @@ def kotlin(code):
         if inside(m.start(), repeated) or re.match(r"\s*import\b", code[code.rfind("\n", 0, m.start()) + 1:]):
             continue
         hits.append((line_of(code, m.start()), "ease", "LinearEasing moves at one speed: it starts and stops at full speed."))
+    for start, a, b in calls(code, r"\bscaleIn"):
+        args = args_of(code[a:b])
+        named = [x for x in args if re.match(r"initialScale\s*=", x)]
+        positional = [x for x in args if not re.match(r"\w+\s*=", x)]
+        if named:
+            scale = literal(named[0].split("=", 1)[1])
+        elif len(positional) >= 2:
+            scale = literal(positional[1])
+        else:
+            scale = 0.0  # Compose's scaleIn() starts at 0
+        if scale is not None and scale < ENTER_MIN_SCALE:
+            hits.append((line_of(code, start), "enter", f"scaleIn enters from scale {scale:g}: it grows out of nothing."))
     return hits
 
 
@@ -199,6 +240,9 @@ def javascript(code, raw):
         if not inside(m.start(), repeated):
             name = re.sub(r"\s", "", m.group(0))
             hits.append((line_of(code, m.start()), "ease", f"{name} moves at one speed: it starts and stops at full speed."))
+    # Reanimated's ZoomIn animations start at scale 0.
+    for m in re.finditer(r"\bentering\s*=\s*\{\s*(ZoomIn\w*)", code):
+        hits.append((line_of(code, m.start()), "enter", f"{m.group(1)} enters from scale 0: it grows out of nothing."))
     # The web's element.animate(keyframes, {easing: "linear"}): the option is a string, read in the raw text.
     for start, a, b in calls(code, r"\.animate"):
         if re.search(r"\beasing\s*:\s*['\"]linear['\"]", raw[a:b]) and not re.search(r"\biterations\s*:\s*(?:Infinity|[2-9]|\d\d)", raw[a:b]):
@@ -260,7 +304,7 @@ CSS_LINEAR = re.compile(r"(?<![\w-])linear(?![\w(-])")
 
 def css(code):
     hits = []
-    for _, _, start, own in css_blocks(code):
+    for name, around, start, own in css_blocks(code):
         decls = list(declarations(own, start))
         looped = any(repeats(p, v) for p, v, _ in decls)
         for prop, value, at in decls:
@@ -269,6 +313,36 @@ def css(code):
                 continue
             if prop in (kind, kind + "-timing-function") and CSS_LINEAR.search(value):
                 hits.append((line_of(code, at), "ease", f"{prop} is timed linear: it starts and stops at full speed."))
+        hits += css_entries(code, name, around, decls)
+    return hits
+
+
+def scales(decls):
+    """(scale, offset) of each transform: scale(...) and scale: property a block declares."""
+    for prop, value, at in decls:
+        if prop == "transform":
+            for m in re.finditer(r"\bscale(?:3d|X|Y)?\(\s*" + NUM, value):
+                yield float(m.group(1)), at
+        elif prop == "scale":
+            m = re.match(NUM, value)
+            if m:
+                yield float(m.group(1)), at
+
+
+def css_entries(code, name, around, decls):
+    """A block an element enters from: a keyframe's from or 0%, a @starting-style, or the closed state of
+    a transition from scale 0."""
+    hits = []
+    keyframe = any(re.match(r"@(?:-\w+-)?keyframes\b", p) for p in around) and \
+        any(x.strip() in ("from", "0%") for x in name.split(","))
+    starting = name.startswith("@starting-style") or any(p.startswith("@starting-style") for p in around)
+    transitioned = any(p == "transition" and re.search(r"\b(?:transform|scale|all)\b|^\s*" + NUM + r"m?s\b", v)
+                       for p, v, _ in decls)
+    for scale, at in scales(decls):
+        if (keyframe or starting) and scale < ENTER_MIN_SCALE:
+            hits.append((line_of(code, at), "enter", f"enters from scale {scale:g}: it grows out of nothing."))
+        elif transitioned and scale <= NOTHING:
+            hits.append((line_of(code, at), "enter", f"a transition grows it from scale {scale:g}: out of nothing."))
     return hits
 
 

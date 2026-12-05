@@ -22,6 +22,11 @@
 #   practices-allow continuous: <what runs>. The owner, 4 Dec 2026, from a
 #   UI video: animations "are not meant to be linear but … start fast and
 #   ease out".
+# - enter: nothing enters from scale 0. A start under 0.9: SwiftUI's
+#   .transition(.scale) or .scale(scale:) and a .scaleEffect switched to 0,
+#   Compose's scaleIn(), Reanimated's ZoomIn, a CSS scale() in a keyframe's
+#   from, in @starting-style, or at rest under a transition. A burst on
+#   purpose is marked practices-allow enter: <the reason>.
 # The reading is in motion-audit.py and motion_timing.py.
 #
 #   .practices/bin/check-motion            # every file it reads

@@ -726,7 +726,10 @@ rows are this list's source; the most valuable first.
     `Easing.linear` and a CSS transition timed `linear`, in Swift and
     the new `MOTION_OTHER_FILES`; a repeated animation is continuous and
     passes, any other is marked `continuous` (Unreleased).
-  - [ ] Nothing enters from scale 0 (about 0.97 and a fade).
+  - [x] Nothing enters from scale 0 (about 0.97 and a fade):
+    `check-motion` (enter) finds SwiftUI's `.transition(.scale)`, Compose's
+    `scaleIn()`, Reanimated's `ZoomIn` and a CSS `scale(0)` an element
+    enters from (Unreleased).
   - [ ] Interface transitions under about 300 ms unless marked.
   - [ ] A press answers in the same frame.
   - [ ] check-ui geometry: more space above a heading than below; a

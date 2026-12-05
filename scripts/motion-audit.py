@@ -221,6 +221,10 @@ RULES = {
              "ease out or spring: SwiftUI .snappy, .spring or .easeOut(duration: 0.25); Compose spring() or FastOutSlowInEasing; React Native withSpring or Easing.out(Easing.cubic); CSS ease-out. A spinner repeats: .repeatForever, infiniteRepeatable, Animated.loop, infinite.",
              "Continuous motion that doesn't repeat (a ticker, a progress bar's fill)? Mark it on the line or the line above: practices-allow continuous: <what runs>. Another deliberate one: practices-allow ease: <the reason>.",
              "the owner, 4 Dec 2026, from a UI video: animations \"are not meant to be linear but … start fast and ease out\"; an earlier app with no transitions was \"boring\"."),
+    "enter": ("Nothing enters from scale 0", "ui/behaviour.md",
+              "start at about 0.97 with a fade: SwiftUI .transition(.scale(scale: 0.97).combined(with: .opacity)); Compose scaleIn(initialScale = 0.97f) + fadeIn(); Reanimated FadeIn; CSS from { transform: scale(0.97); opacity: 0 }.",
+              "A burst on purpose (a badge that pops on a win)? Mark it on the line or the line above: practices-allow enter: <the reason>.",
+              "the owner, 4 Dec 2026, from a UI video: an entering view starts at \"about 0.97 and a fade\"; SwiftUI's .scale and Compose's scaleIn() start at 0."),
 }
 
 

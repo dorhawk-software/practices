@@ -439,6 +439,40 @@ A repeated animation is continuous, and left alone: `repeatForever` or
 constant, the curves of `phaseAnimator`, `keyframeAnimator` and
 Core Animation, and an ease-in on something entering are review.
 
+## Nothing enters from scale 0
+
+**What.** A view that enters starts at about 0.97 of its size, fading
+in, and settles at full size. It never grows out of a point: from scale
+0 it flies in from nowhere, and its words can't be read for most of the
+move. A view that leaves may shrink the same small step.
+
+**Why.** On 4 Dec 2026 the owner chose this rule from the same UI video:
+"about 0.97 and a fade", after an earlier iOS app of his with no
+transitions was found "boring". SwiftUI's `.transition(.scale)` and
+Compose's `scaleIn()` both start at 0 when given no scale, so the
+shortest code is the wrong one. On an iOS app's clone, two chip lists
+entered from 0 and an onboarding view from 0.8.
+
+**Apply.**
+- **SwiftUI:** `.transition(.scale(scale: 0.97).combined(with: .opacity))`.
+- **Compose:** `scaleIn(initialScale = 0.97f) + fadeIn()`.
+- **React Native:** Reanimated's `FadeIn`, or an entering animation from
+  0.97; never `ZoomIn`, which starts at 0.
+- **Web:** `@keyframes enter { from { transform: scale(0.97); opacity: 0 } }`,
+  or the same in `@starting-style`.
+- A burst on purpose (a badge that pops, a celebration) is marked on its
+  line or the line above: `// practices-allow enter: <the reason>`.
+
+**Check.** `check-motion` (enter) finds a start under 0.9 of full size
+(`ENTER_MIN_SCALE`, room for a deliberate 0.92 below the 0.97 aimed at):
+SwiftUI's `.transition(.scale)` (0) or `.scale(scale:)` under 0.9, the
+insertion only when it is asymmetric, and a `.scaleEffect(x ? 1 : 0)`;
+Compose's `scaleIn()` with no `initialScale` (0) or one under 0.9;
+Reanimated's `entering={ZoomIn…}`; CSS `scale()` under 0.9 in a
+keyframe's `from` or `0%` or in `@starting-style`, and a rule with a
+transition that rests at `scale(0)`. A scale kept in a constant or a
+state isn't read; whether a fade goes with it is review.
+
 ## A tap outside a field ends typing
 
 **What.** A tap anywhere outside the text field in use ends typing: the

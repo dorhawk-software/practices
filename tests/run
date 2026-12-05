@@ -1715,6 +1715,57 @@ git -C "$p" commit -qm "Bar" >/dev/null 2>&1 && bad "pre-commit refuses a linear
 out=$(ev PostToolUse Edit | "$p/.practices/bin/claude-hook" 2>&1)
 [ $? = 2 ] && case $out in *'[ease]'*'web/fade.css:1'*) true ;; *) false ;; esac && ok || bad "claude-hook hands a linear CSS transition back to the agent" "$out"
 
+# --- check-motion enter: nothing enters from scale 0 (ui/behaviour.md), in Swift, Compose, React Native and CSS
+p=$(project)
+mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
+mkdir -p "$p/App" "$p/android" "$p/web"
+cat >"$p/App/Chips.swift" <<'SWIFT'
+struct Chips: View {
+    var body: some View {
+        Chip().transition(.scale(scale: 0.97).combined(with: .opacity))
+        Chip().transition(.opacity.combined(with: .scale(scale: 1.04)))
+        Chip().transition(.asymmetric(insertion: .opacity, removal: .scale))
+        Chip().transition(.scale(scale: small))
+        Chip().scaleEffect(pressed ? 0.92 : 1)
+        // practices-allow enter: the badge bursts in on a win
+        Badge().transition(.scale)
+        Text(".transition(.scale)")
+    }
+}
+SWIFT
+printf 'AnimatedVisibility(shown, enter = scaleIn(initialScale = 0.97f) + fadeIn()) {}\nAnimatedVisibility(shown, enter = scaleIn(tween(200), 0.95f)) {}\nAnimatedVisibility(shown, enter = scaleIn(initialScale = start)) {}\n' >"$p/android/Chips.kt"
+printf '<Animated.View entering={FadeIn} />\n' >"$p/web/chips.tsx"
+cat >"$p/web/chips.css" <<'CSS'
+@keyframes rise { 0% { transform: scale(0.97); opacity: 0 } 100% { transform: none } }
+@keyframes shrink { to { transform: scale(0) } }
+.card:hover { transform: scale(0.95); transition: transform 0.2s ease-out; }
+CSS
+out=$(mo 2>&1) && ok || bad "check-motion passes entries from 0.97, a scale up, an exit, a press squeeze, a marked burst and names it can't read" "$out"
+cat >"$p/App/Pop.swift" <<'SWIFT'
+struct Pop: View {
+    var body: some View {
+        Chip().transition(.scale.combined(with: .opacity))
+        Chip().transition(.scale(scale: 0.8))
+        Chip().transition(.asymmetric(insertion: AnyTransition.scale, removal: .opacity))
+        Chip().scaleEffect(shown ? 1 : 0)
+    }
+}
+SWIFT
+printf 'AnimatedVisibility(shown, enter = scaleIn() + fadeIn()) {}\nAnimatedVisibility(shown, enter = scaleIn(initialScale = 0.8f)) {}\n' >"$p/android/Pop.kt"
+printf '<Animated.View entering={ZoomIn.springify()} />\n' >"$p/web/pop.tsx"
+cat >"$p/web/pop.css" <<'CSS'
+@keyframes pop { from { transform: scale(0); opacity: 0 } to { transform: scale(1) } }
+.toast { transform: scale(0); transition: transform 0.2s ease-out; }
+.sheet { transition: opacity 0.2s; @starting-style { transform: scale(0.5); } }
+CSS
+out=$(mo 2>&1) && bad "check-motion fails on an entry from scale 0" "$out" || ok
+for want in '[enter] 10 findings. Rule: Nothing enters from scale 0' 'App/Pop.swift:3 a transition enters from scale 0' 'App/Pop.swift:4 a transition enters from scale 0.8' \
+    'App/Pop.swift:5 ' 'App/Pop.swift:6 a .scaleEffect switches to scale 0' 'android/Pop.kt:1 scaleIn enters from scale 0' 'android/Pop.kt:2 scaleIn enters from scale 0.8' \
+    'web/pop.tsx:1 ZoomIn enters from scale 0' 'web/pop.css:1 enters from scale 0' 'web/pop.css:2 a transition grows it from scale 0' 'web/pop.css:3 enters from scale 0.5'; do
+    case $out in *"$want"*) ok ;; *) bad "check-motion enter finds $want" "$out" ;; esac
+done
+case $out in *Chips*) bad "check-motion enter leaves alone what starts near full size, leaves, or is marked" "$out" ;; *) ok ;; esac
+
 # --- check-views: a joined line breaks between its parts (ui/visual-craft.md);
 # a quoted dot is marked with its reason
 p=$(project)
