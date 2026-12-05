@@ -297,6 +297,11 @@ Three bugs fixed in an iPhone app, and a proposal the owner turned down
   background?), reads a lone `Button` in a bordered style and a stack
   built with `if` or `ForEach`; then Compose (a `FlowRow` whose items
   have no `Modifier.weight`).
+- [ ] check-views lone sees a stretch passed in through a parameter: a
+  chip drawn as `perch(fillingWidth: true)`, whose function applies
+  `.frame(maxWidth: fillingWidth ? .infinity : nil)` inside the
+  background, is read at its natural width. An iOS app had to mark that
+  line on 5 Dec 2026.
 - [ ] check-ui lone reads a CSS grid's rows (`grid-auto-flow`, a last
   row with one item in a column of three).
 
@@ -317,9 +322,9 @@ a check on boards and in SwiftUI.
   and 36 brands, both say never mix), and one radius per role (88, 32).
 - [ ] The DESIGN.md template follows Google's format (tokens, a Do and a
   Don't per token, known gaps), checked by `@google/design.md lint`.
-- Kept as it is: "Tone, not outlines". 46 brands separate surfaces with
+- [x] Kept as it is: "Tone, not outlines". 46 brands separate surfaces with
   hairlines and 12 by tone alone; the owner kept the rule (4 Dec 2026). The
-  counter-view goes beside it in ui/visual-craft.md.
+  counter-view is beside it in ui/visual-craft.md.
 
 ## Known gaps
 

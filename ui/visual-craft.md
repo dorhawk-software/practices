@@ -70,6 +70,15 @@ the tone-only version of all of them.
    meaningful mark it could touch: today's date, focus, the selected
    item.
 
+**The counter-view, weighed and kept.** Most published brand design
+systems disagree. Of 134 brand DESIGN.md analyses counted on 4 Dec
+2026, 46 separate surfaces with hairlines and 12 by tone alone. The
+owner kept this rule (4 Dec 2026): those files describe marketing
+sites, where a hairline frames a block of copy, not an app screen
+where every box adds noise. A project whose identity is drawn in lines
+(a blueprint, a ledger) records that in its DESIGN.md and marks its
+rings with their reason.
+
 **Check.** `check-ui` (ring) flags every ring drawn with `box-shadow`.
 Search the styles for borders: each one left is a focus ring, a checkbox,
 or has a written reason. After a global layer lands, a capture of each

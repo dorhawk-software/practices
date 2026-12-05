@@ -3,6 +3,15 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Changed
+
+- **"Tone, not outlines" carries its counter-view** (`ui/visual-craft.md`).
+  46 of 134 brand design systems separate surfaces with hairlines, 12 by
+  tone alone; the rule stays, and says why and when a line-drawn identity
+  records its exception.
+
 ## 1.31.1 (2026-12-05)
 
 ### Fixed
