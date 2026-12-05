@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for fourteen of the craft
+"""check-views' reading half: SwiftUI views read for seventeen of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -69,8 +69,13 @@ rules. Each finding names its rule.
   .frame(maxWidth: .infinity) before its .background) or the row's chips
   at theirs while it spans the line. One line ends short of the other.
   view_lines.py reads it.
+- action, palette, shape (ui/visual-craft.md, "The action colour marks
+  actions and selection only", "A palette of neutrals and the declared
+  accents", "One button shape, and one radius per role"): read against
+  DESIGN.md (--design, design_md.py) in view_design.py, which documents
+  each.
 
-    view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
+    view-audit.py [--buttons LIST] [--catalogs LIST] [--design FILE] FILE...
 
 --buttons LIST is a file of paths, one a line: the Swift files whose
 buttons count as ways back, the whole project's when only a few files
@@ -93,6 +98,9 @@ of three words or more:
     // practices-allow hit: a link inside a sentence, its words the target
     // practices-allow contrast: a disabled label, which says it is disabled
     // practices-allow lone: the add chip stays small, after the list
+    // practices-allow action: a link inside a sentence, styled as text
+    // practices-allow palette: the partner's own orange, as in their logo
+    // practices-allow shape: the system's own stepper keeps its shape
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -115,6 +123,8 @@ from view_read import Finding, button_calls, calls_elsewhere, chain, judged, lin
 from view_shapes import detent_audit, end_audit, hit_audit, ring_audit, stretch_audit, stripe_audit  # noqa: E402
 from view_lines import lone_audit  # noqa: E402
 from view_words import back_audit, ends_editing, join_audit, load_audit, menu_audit, stack_audit, tap_audit  # noqa: E402
+import design_md  # noqa: E402
+import view_design  # noqa: E402
 _spec = importlib.util.spec_from_file_location("contrast_audit", os.path.join(os.path.dirname(os.path.abspath(__file__)), "contrast-audit.py"))
 _contrast = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_contrast)
@@ -132,15 +142,18 @@ def catalog_values(listing):
     return out
 
 
-def audit(text, project):
+def audit(path, text, project):
     code = strip(text)
     lines = text.split("\n")
+    design = project["design"]
     return (join_audit(text, code, lines) + stack_audit(text, code, lines) + menu_audit(text, code, lines)
             + stripe_audit(text, code, lines) + back_audit(text, code, lines, project["buttons"] | button_calls(code))
             + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code)))
             + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code))
             + ring_audit(text, code, lines) + end_audit(text, code, lines) + detent_audit(text, code, lines)
-            + hit_audit(text, code, lines) + contrast_audit(code, lines, project["contrast"]) + lone_audit(text, code, lines))
+            + hit_audit(text, code, lines) + contrast_audit(code, lines, project["contrast"]) + lone_audit(text, code, lines)
+            + view_design.action_audit(code, lines, design, _contrast) + view_design.palette_audit(code, lines, design, _contrast)
+            + view_design.shape_audit(path, lines, design))
 
 
 def contrast_audit(code, lines, contrast):
@@ -148,11 +161,11 @@ def contrast_audit(code, lines, contrast):
     return [f for f in found if f]
 
 
-def project_calls(listing, contrast):
+def project_calls(listing, contrast, design):
     """Every Button's calls in the listed files, every call outside one, whether a tap ends editing app-wide, and
     every colour and ButtonStyle made (into contrast); a file that can't be read counts for nothing, and is checked
     on its own."""
-    names, elsewhere, ends = set(), set(), False
+    names, elsewhere, ends, codes = set(), set(), False, []
     for path in open(listing, encoding="utf-8").read().split("\n") if listing else []:
         if not path:
             continue
@@ -162,12 +175,25 @@ def project_calls(listing, contrast):
             continue
         names |= button_calls(code)
         contrast.read(path, code, line_of)
+        codes.append((path, code))
         elsewhere |= calls_elsewhere(code)
         ends = ends or ends_editing(code)
+    # The design's reading needs every colour first: a ButtonStyle's action fill may be a constant of another file.
+    for path, code in codes:
+        design.read(path, code, _contrast)
     return names, elsewhere, ends
 
 
 RULES = {
+    "action": ("The action colour marks actions and selection only", "ui/visual-craft.md",
+               "set reading text in the ink and fill pages with a neutral; keep one primary button a screen, the others quiet (.bordered, the plain style, a tone fill). Selection may take the action colour: choose it by the state (on ? .tint : .secondary).",
+               "the owner's count of 134 brand DESIGN.md analyses (4 Dec 2026): 105 keep the action colour for actions, 52 ask for one primary action a screen."),
+    "palette": ("A palette of neutrals and the declared accents", "ui/visual-craft.md",
+                "draw with a DESIGN.md colour token, by its constant; a new accent is the owner's call, added to DESIGN.md's colors: with a Do and a Don't first. Text and pages take the ink and surface tokens, or DESIGN.md holds pure white or black as a token.",
+                "57 of 134 brand DESIGN.md analyses budget the palette, 32 forbid pure black or white for text and page (4 Dec 2026); an iOS app's DESIGN.md held 12 colours while its code declared 101 (5 Dec 2026)."),
+    "shape": ("One button shape, and one radius per role", "ui/visual-craft.md",
+              "draw the button in DESIGN.md's rounded.button (a pill at 9999px: Capsule(); else RoundedRectangle(cornerRadius:) of its value) and a sheet in rounded.sheet; with none declared, the project's most common shape, then record it in DESIGN.md.",
+              "52 brands draw pill buttons and 36 rectangles, and both say never mix (4 Dec 2026); an iOS app whose DESIGN.md agreed three radii drew about 30 (2 Dec 2026)."),
     "join": ("A joined line breaks between its parts", "ui/visual-craft.md",
              "one line where it fits, a line for each part where it doesn't: ViewThatFits(in: .horizontal) { the joined Text with .lineLimit(1); VStack(alignment: .leading) { the parts, without the dot } }. In a sentence that wraps anyway, tie the dot to both words with no-break spaces (\\u{00A0}·\\u{00A0}).",
              "an iPhone app's Today read \"tento týden ·\" over \"celkem 18\" (25 Nov 2026): the joined line wrapped at its dot."),
@@ -215,7 +241,7 @@ RULES = {
 
 def main(argv):
     findings, broken = [], []
-    lists = {"--buttons": "", "--catalogs": "", "--baseline": "", "--ratchet": ""}
+    lists = {"--buttons": "", "--catalogs": "", "--baseline": "", "--ratchet": "", "--design": ""}
     while argv[:1] and argv[0] in lists:
         lists[argv[0]], argv = argv[1], argv[2:]
     try:
@@ -224,15 +250,17 @@ def main(argv):
         print(f"check-views could not read a String Catalog, so it can't say the buttons are clean: {e}")
         return 2
     contrast = _contrast.Contrast()
-    buttons, elsewhere, ends = project_calls(lists["--buttons"], contrast)
-    project = {"buttons": buttons, "elsewhere": elsewhere, "ends": ends, "catalog": catalog, "contrast": contrast}
+    spec = design_md.Design(lists["--design"]) if lists["--design"] else None
+    design = view_design.Ctx(spec, contrast)
+    buttons, elsewhere, ends = project_calls(lists["--buttons"], contrast, design)
+    project = {"buttons": buttons, "elsewhere": elsewhere, "ends": ends, "catalog": catalog, "contrast": contrast, "design": design}
     for path in argv:
         try:
             text = open(path, encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as e:
             broken.append(f"{path}: {e}")
             continue
-        findings += [Finding(path, ln, rule, msg) for ln, rule, msg in sorted(audit(text, project))]
+        findings += [Finding(path, ln, rule, msg) for ln, rule, msg in sorted(audit(path, text, project))]
     if broken:
         print("check-views could not read these, so it can't say they are clean:")
         for b in broken:
@@ -266,6 +294,7 @@ def main(argv):
     print(f"\ncheck-views: {len(argv)} file{'s' if len(argv) != 1 else ''}: {n or 'no'} finding{'s' if n != 1 else ''}.")
     ratchet.held_line(held, "check-views", "file", baseline, mode == "held")
     # Silence isn't a pass: the pairs it could read, and those it couldn't.
+    print(view_design.summary(design, lists["--design"]))
     print(f"check-views contrast: {contrast.measured} pair{'s' if contrast.measured != 1 else ''} of text and ground measured, {contrast.unread} left unread (a colour, or which text goes on which ground, it can't resolve).")
     return 1 if n else 0
 

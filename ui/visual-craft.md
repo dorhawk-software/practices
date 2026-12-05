@@ -628,6 +628,44 @@ pass; marked `data-allow="concentric: <the reason>"`. An inner shape in
 another view and a value known only at run time: review, at the
 screenshot gate.
 
+## One button shape, and one radius per role
+
+**What.** Buttons have one shape, recorded once in `DESIGN.md`: pills,
+or rectangles of one radius, never both. Every other role (a field, a
+card, a sheet) has its own one radius, a `rounded:` token named for it.
+
+**Why.** Of the 134 brand DESIGN.md analyses the owner counted on 4 Dec
+2026, 52 draw pill buttons and 36 rectangles, and both say never mix
+them. One radius per role came up 88 and 32 times. On 2 Dec 2026 a
+designer reviewed an iOS app whose `DESIGN.md` agreed three radii; its
+code drew about 30. On 5 Dec 2026 this check found its one capsule
+button among its rectangular ones.
+
+**Apply.**
+1. Record `rounded.button` (`9999px` for pills), then `control`,
+   `card`, `sheet` and any other role the product has.
+2. Build every button from one ButtonStyle or component.
+3. A tile of several views that acts is a card: it takes `card`.
+4. A control the platform draws keeps the platform's shape.
+
+**Check.** `check-views` (shape) reads every ButtonStyle's shape (the
+first `.clipShape`, `in:` or `.background` shape in its body) and every
+`Button` whose label is one `Text` or `Label`: a capsule is a pill, a
+rounded rectangle its largest corner. Each is held to `rounded.button`,
+or, with none, to the project's most common shape, a ButtonStyle
+counted once per use. Sheets' `.presentationCornerRadius` is held to
+`rounded.sheet`, or to the other sheets. `check-ui` (shape) measures
+every painted button on a board (not a piece of a block, or a
+segmented control's) against `rounded.button`, or the board's most
+common shape. An element of a role `DESIGN.md` names (a class or
+`data-role` of that name; fields for `control`, dialogs for `sheet`)
+is held to its radius. Both run in claude-hook and pre-commit,
+`check-views` in lint too. Marked `practices-allow shape:` or
+`data-allow="shape: …"`. Not read yet ([ROADMAP.md](../ROADMAP.md)):
+SwiftUI cards and fields (no role is written in the code), a circle
+(an icon button), a button whose label holds several views, Kotlin and
+Compose.
+
 ## No background leaks at a ring's edge
 
 **What.** A ring that cuts an object out of its ground (the ground's
@@ -1210,6 +1248,93 @@ runs in lint, claude-hook and pre-commit. Marked
 `practices-allow contrast: <the reason>`. Asset-catalog and system
 colours, a colour with `.opacity`, a ground drawn by a parent view, and
 Kotlin and Compose aren't read ([ROADMAP.md](../ROADMAP.md)).
+
+## The action colour marks actions and selection only
+
+**What.** The action colour, `primary` in `DESIGN.md`, marks what acts
+and what is selected: buttons, links, the selected item. It is never
+body text and never a large fill. A screen has one primary action: one
+button filled with it.
+
+**Why.** On 4 Dec 2026 the owner counted the do's and don'ts of 134
+published brand DESIGN.md analyses. 105 brands keep the action colour
+for actions, and 52 ask for one primary action a screen. An accent that
+also colours headings and banners leaves nothing to say "tap here". The
+owner chose the rule that day.
+
+**Apply.**
+1. Name the action colour `primary` in `DESIGN.md`; its dark theme's
+   value is `primary-dark`. In SwiftUI it is the app's tint.
+2. Set reading text in the ink. A word that acts is a link or a button.
+3. Fill pages, headers and cards with neutrals.
+4. One filled primary button a screen. Every other button is quiet: a
+   tone fill, or the plain style.
+5. A selected chip or tab may take the action colour: selection is the
+   other thing it means.
+
+**Check.** `check-views` (action) reads SwiftUI. It finds text (`Text`,
+`Label`) whose `.foregroundStyle` is the action colour, outside a
+`Button`, `Link`, `NavigationLink`, `Menu`, `Toggle`, `Picker` or a
+ButtonStyle. The action colour is the system tint (`.tint`,
+`.accentColor`) or a constant whose colour is a `primary` token. A
+colour chosen by a condition (`on ? .tint : .secondary`) is selection,
+and passes. It finds the action colour filling a screen
+(`.ignoresSafeArea()`, `.containerBackground`, `.presentationBackground`,
+`.toolbarBackground`). It finds two primary buttons in one stack:
+`.borderedProminent`, `.glassProminent`, or a project ButtonStyle whose
+default fill is the action colour. Branches of an `if` and cases of a
+`switch` count apart; rows of a `ForEach` aren't counted. `check-ui`
+(action) measures boards at every render: text in the action colour
+outside a target, a label or a selected item; an element filled with
+it over an eighth of its screen (`data-frame`, or the window); a second
+filled target in one phone frame. Both run in claude-hook and
+pre-commit, `check-views` in lint too. Marked
+`practices-allow action: <reason>` or `data-allow="action: <reason>"`.
+Not read yet ([ROADMAP.md](../ROADMAP.md)): a card in the action colour
+sized by its content, two primaries in two views of one screen, the
+count on a board with no phone frame, Kotlin and Compose.
+
+## A palette of neutrals and the declared accents
+
+**What.** A screen's colours are neutrals and the accents `DESIGN.md`
+declares. The content brings any other colour: a photo, an avatar, a
+partner's logo. Text and pages are never pure black or pure white,
+unless `DESIGN.md` holds that colour as a token, with its reason in a
+Do and a Don't.
+
+**Why.** Of the 134 brand DESIGN.md analyses the owner counted on 4 Dec
+2026, 57 budget their palette this way, and 32 forbid pure black or
+white for text and page. A colour written once in a view escapes any
+palette. On 5 Dec 2026 an iOS app's `DESIGN.md` held 12 colours, while
+its code declared 101 colour constants and wrote more in its views.
+
+**Apply.**
+1. Declare each accent in `colors:`, with a Do and a Don't.
+2. Draw with the tokens by name. A tint of a token (its colour at a
+   lower opacity) is the token.
+3. A grey has no hue and passes this rule; a constant is still held to
+   `DESIGN.md` by `check-design`.
+4. Text takes the ink token, the page the surface token. Pure white on
+   the primary button is fine once `DESIGN.md` holds it (`on-primary`).
+5. Mark content: `data-content` on a board; in SwiftUI a `Canvas` is
+   content, and anything else is marked with its reason.
+
+**Check.** `check-views` (palette), with `DESIGN.md` colours, reads
+each colour written in a view (`Color(hex:)`, `Color(light:dark:)`,
+`Color(red:green:blue:)`; a type's constants are `check-design`'s). One
+with a hue that no token holds is a finding. So is text set in a
+literal `.white` or `.black`, and a page of one (`.ignoresSafeArea()`,
+a container, presentation or toolbar background), when `DESIGN.md`
+holds no such token. `check-ui` (palette) measures boards: every text,
+fill and border colour with a hue no token holds (one finding per
+colour per board), pure black or white text, and a pure page (each
+phone frame's ground, or the body's). Images, SVG and `data-content`
+are content. Without `DESIGN.md` colours both are left out, and say
+so. Both run in claude-hook and pre-commit, `check-views` in lint too.
+Marked `practices-allow palette:` or `data-allow="palette: …"`. Not
+read yet ([ROADMAP.md](../ROADMAP.md)): text set in a constant (its
+colour is `check-design`'s), icons' colours, CSS gradients, Kotlin and
+Compose.
 
 ## Nothing anyone reads under 11 px
 

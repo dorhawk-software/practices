@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>design-ok</title>
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#F7F5F0;color:#1F2328;margin:24px}
+.phone{position:relative;width:390px;height:560px;background:#F7F5F0;border-radius:32px;overflow:hidden;color:#1F2328}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#1F2328}
+.screen{padding:70px 16px 0}
+.screen p{margin:0 0 8px}
+a{color:#2B4C7E}
+.card{background:#E9E5DC;border-radius:16px;padding:16px;margin-top:16px}
+.chips{display:flex;gap:8px;margin-top:16px}
+.chip{font:inherit;border:0;border-radius:9999px;padding:6px 12px;background:#E9E5DC;color:#1F2328;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed=true]{background:#2B4C7E;color:#FFFFFF}
+.chip svg{width:12px;height:12px}
+.main{position:absolute;left:16px;right:16px;bottom:50px}
+.main button{width:100%;font:inherit;font-weight:700;border:0;border-radius:9999px;padding:12px;background:#2B4C7E;color:#FFFFFF;display:flex;gap:6px;justify-content:center;align-items:center}
+.main svg{width:14px;height:14px}
+.logo{display:inline-block;width:40px;height:20px;background:#E8532C;vertical-align:middle}
+</style></head>
+<body>
+<!-- One primary button on the screen; a link and a selected chip in the action colour; the palette's tokens only;
+     a partner's logo as content; pills for buttons and 16 px for the card, as DESIGN.md declares. -->
+<div class="phone" data-frame="phone"><div class="screen">
+<p>Notes from Globex, kept for a year. <a href="#more">Read how they are kept</a>.</p>
+<div class="chips"><button class="chip" aria-pressed="true"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#FFFFFF"/></svg>All notes</button><button class="chip"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#1F2328"/></svg>Starred notes</button></div>
+<div class="card"><p>Written with Initech <span class="logo" data-content></span></p></div>
+</div>
+<div class="main"><button><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="#FFFFFF"/></svg>Save the note</button></div>
+<div class="home" data-home-indicator></div></div>
+</body></html>

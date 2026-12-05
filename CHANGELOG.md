@@ -18,6 +18,24 @@ newest first, in the kinds common/changelog.md describes.
   project whose code declares colours fails until `DESIGN.md` holds them,
   or a line is marked `practices-allow drift: <reason>`;
   `check-design --write-baseline` holds today's.
+- **The action colour marks actions and selection only**
+  (`ui/visual-craft.md`). `check-views` and `check-ui` (action) find
+  text in the action colour (`DESIGN.md`'s `primary`, or the app's tint)
+  outside a button, a link or a selection, the action colour filling a
+  screen, and two primary buttons side by side. After this update, such
+  a view fails until it changes or is marked
+  `practices-allow action: <reason>`; `check-views --write-baseline` and
+  `check-ui --write-baseline` hold today's.
+- **A palette of neutrals and the declared accents**
+  (`ui/visual-craft.md`). With `DESIGN.md` colours, `check-views` and
+  `check-ui` (palette) find a colour with a hue that no token holds, and
+  pure white or black text or page that `DESIGN.md` holds no token for.
+  Content (a `Canvas`, images, `data-content`) brings its own colours.
+  Fix with a token, or record the colour in `DESIGN.md` first.
+- **One button shape, and one radius per role** (`ui/visual-craft.md`).
+  `check-views` and `check-ui` (shape) hold every button to `DESIGN.md`'s
+  `rounded.button` (a pill at `9999px`), or, with none, to the project's
+  most common shape; sheets, cards and fields to their `rounded:` token.
 
 ### Changed
 

@@ -313,13 +313,31 @@ counted per distinct brand). The files stay out of the kit: their own
 licence, and they describe marketing sites, not app screens. Each rule gets
 a check on boards and in SwiftUI.
 
-- [ ] The action colour marks actions and selection only: never body text,
+- [x] The action colour marks actions and selection only: never body text,
   never a large fill; one primary action per screen (105 and 52 brands).
-- [ ] A palette budget: neutrals plus the declared accents, content brings
+  `check-views` and `check-ui` (action), Unreleased.
+- [ ] check-views action reads a card in the action colour sized by its
+  content, and two primaries drawn by two views of one screen; check-ui
+  counts primaries on a board with no phone frame; then Compose.
+- [x] A palette budget: neutrals plus the declared accents, content brings
   the colour; no pure black or white for text or page unless the identity
-  records why (57 and 32 brands).
-- [ ] One button shape, recorded once in the identity (pill or rectangle; 52
+  records why (57 and 32 brands). `check-views` and `check-ui` (palette),
+  Unreleased.
+- [ ] check-views palette follows text set in a constant, and check-ui
+  reads icons' colours and CSS gradients; then Compose.
+- [x] One button shape, recorded once in the identity (pill or rectangle; 52
   and 36 brands, both say never mix), and one radius per role (88, 32).
+  `check-views` and `check-ui` (shape), Unreleased.
+- [ ] check-views shape reads cards and fields by role (a project modifier
+  named for the role, such as `.card()`), and buttons whose label holds
+  several views; then Compose.
+- [ ] check-scale, check-views and check-ui find DESIGN.md as check-design
+  does, `DESIGN_FILE` first (1.31.1's setting); today they read
+  `SCALE_FILE` or DESIGN.md, design/DESIGN.md, docs/DESIGN.md. Tried on
+  5 Dec 2026: 47 tests/run cases failed, because every test project
+  stages the template as `DESIGN_FILE`, and its colours and pill button
+  then judge every fixture; the harness needs a neutral design file
+  first.
 - [x] The DESIGN.md template follows Google's format (tokens, a Do and a
   Don't per token, known gaps): `templates/DESIGN.md.example`, checked by
   the kit's own `check-design` (no npm package: python3, as the other

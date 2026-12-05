@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The views gate: SwiftUI views read for fourteen rules. In the Swift
+# The views gate: SwiftUI views read for seventeen rules. In the Swift
 # files (MOTION_FILES, the same files check-motion reads) it finds:
 # - join (ui/visual-craft.md, "A joined line breaks between its parts"):
 #   a Text joining parts with " · " or " | " that may wrap at the dot;
@@ -35,9 +35,16 @@
 # - lone (ui/visual-craft.md, "A line that breaks stays one block"): a row
 #   of chips broken onto two lines, one line's chips at their natural
 #   width while the other's span it (view_lines.py).
+# - action, palette, shape (ui/visual-craft.md, "The action colour marks
+#   actions and selection only", "A palette of neutrals and the declared
+#   accents", "One button shape, and one radius per role"): read against
+#   DESIGN.md, the file check-scale and check-design read (SCALE_FILE, or
+#   the first DESIGN.md), in view_design.py; without one, the action
+#   colour is the system tint, the palette is left out, and buttons are
+#   held to each other's shape.
 # The reading is in view-audit.py and its modules (view_read.py,
-# view_words.py, view_shapes.py, view_lines.py); design boards are
-# measured by check-ui (join, stack, menu, stripe, contrast, lone).
+# view_words.py, view_shapes.py, view_lines.py, view_design.py); design boards are
+# measured by check-ui (join, stack, menu, stripe, contrast, lone, action, palette, shape).
 #
 #   .practices/bin/check-views            # every Swift file
 #   .practices/bin/check-views FILE...    # just these
@@ -65,6 +72,9 @@
 #   // practices-allow hit: a link inside a sentence, its words the target
 #   // practices-allow contrast: a disabled label, which says it is disabled
 #   // practices-allow lone: the add chip stays small, after the list
+#   // practices-allow action: a link inside a sentence, styled as text
+#   // practices-allow palette: the partner's own orange, as in their logo
+#   // practices-allow shape: the system's own stepper keeps its shape
 #
 # Why: one iPhone app on 25 Nov 2026. Today read "tento týden ·" over
 # "celkem 18"; the Focus card had "Close all until 04:00" and "Until a
@@ -110,7 +120,18 @@ fi
 all=$(mktemp) || exit 2
 motion_files >"$all"
 git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.xcstrings' | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done >"$all.catalogs"
-python3 "$PRACTICES_BIN/view-audit.py" --buttons "$all" --catalogs "$all.catalogs" --baseline "$VIEWS_BASELINE" --ratchet "$mode" "${files[@]}"
+# DESIGN.md: the action colour, the palette and the radii (view_design.py).
+design=${SCALE_FILE-}
+if [ -z "$design" ]; then
+    for f in DESIGN.md design/DESIGN.md docs/DESIGN.md; do
+        if [ -f "$f" ]; then
+            design=$f
+            break
+        fi
+    done
+fi
+python3 "$PRACTICES_BIN/view-audit.py" --buttons "$all" --catalogs "$all.catalogs" --baseline "$VIEWS_BASELINE" --ratchet "$mode" \
+    --design "$design" "${files[@]}"
 st=$?
 rm -f "$all" "$all.catalogs"
 exit $st

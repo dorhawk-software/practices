@@ -1065,6 +1065,32 @@ printf 'SCALE_OFF=\n' >>"$p/.practices/config"
 printf -- '---\nspacing:\n  card: "a lot"\n---\n' >"$p/DESIGN.md"
 expect 1 "check-ui fails when it can't read the scale" "$p/.practices/bin/check-ui" design/scale-ok.html
 rm "$p/DESIGN.md" "$p"/design/scale*.html
+# --- check-ui design: the action colour, the palette and the shapes DESIGN.md declares, on boards (ui/visual-craft.md)
+p=$(project)
+mkdir -p "$p/design"
+cp "$here"/tests/ui/design/*.html "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/design.html 2>&1)
+case $out in *'Left out: the design system'*) ok ;; *) bad "check-ui with no DESIGN.md measures no design system, and says so" "$out" ;; esac
+cp "$here/tests/ui/design/DESIGN.md" "$p/DESIGN.md"
+# The scale is another rule's: this DESIGN.md declares radii only, so it stays out here, and the design system doesn't.
+printf 'SCALE_OFF="the design boards test the design system only"\n' >>"$p/.practices/config"
+out=$("$p/.practices/bin/check-ui" design/design.html 2>&1)
+[ $? = 1 ] || bad "check-ui fails a board that breaks the design system" "$out"
+for want in '"Kept for a year." (p.lede) is set in the action colour #2B4C7E, outside a button' \
+    'div.hero fills' '"Send the note" is a second primary button on the screen div.phone, after "Save the note"' \
+    '#E8532C (the fill of span.badge) has a hue no colour token in DESIGN.md holds.' \
+    '"Written with Initech" is set in pure black' \
+    "\"Send the note\" (button.send) is a rectangle (6 px corners); DESIGN.md's rounded.button is a pill." \
+    "div.card, a card, is a rectangle (12 px corners); DESIGN.md's rounded.card is 16 px."; do
+    case $out in *"$want"*) ok ;; *) bad "check-ui finds $want" "$out" ;; esac
+done
+expect 0 "check-ui passes one primary button, a link, a selected chip, the palette's tokens, content and the declared shapes" \
+    "$p/.practices/bin/check-ui" design/design-ok.html
+# No rounded.button: the board's buttons are held to each other.
+sed -i.bak '/^  button: /d' "$p/DESIGN.md" && rm "$p/DESIGN.md.bak"
+out=$("$p/.practices/bin/check-ui" design/design.html 2>&1)
+case $out in *"is a rectangle (6 px corners), where the board's other buttons are pills; DESIGN.md records no rounded.button."*) ok ;;
+*) bad "check-ui holds a board's buttons to one shape when DESIGN.md declares none" "$out" ;; esac
 # --- check-ui ratchet: a board's findings held per rule while their count doesn't rise; every run says what it holds, --held lists it (common/gates.md)
 p=$(project)
 mkdir -p "$p/design"
@@ -2424,6 +2450,107 @@ for want in "[contrast] 5 findings. Rule: Text meets its contrast, on boards and
     case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
 done
 case $out in *Fine.swift* | *'#FFFFFF on Color.white'*) bad "check-views passes large text at 3:1, bold title2, a deep ground, unresolved and unpaired colours, a hairline and a marked label" "$out" ;; *) ok ;; esac
+# --- check-views action, palette and shape: the design system DESIGN.md declares, in SwiftUI (ui/visual-craft.md)
+p=$(project)
+mkdir -p "$p/App"
+cat >"$p/App/Theme.swift" <<'SWIFT'
+enum Theme {
+    static let action = Color(hex: 0x2B4C7E)
+    static let ink = Color(hex: 0x1F2328)
+    static let page = Color(hex: 0xF7F5F0)
+}
+
+struct MainStyle: ButtonStyle {
+    var fill = Theme.action
+    var text = Color.white
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.foregroundStyle(text).padding(12).background(fill, in: Capsule())
+    }
+}
+
+struct BoxStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.padding(12).background(Theme.page, in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+extension ButtonStyle where Self == MainStyle {
+    static var main: MainStyle { MainStyle() }
+    static var quiet: MainStyle { MainStyle(fill: Theme.page, text: Theme.ink) }
+}
+SWIFT
+cat >"$p/App/Bad.swift" <<'SWIFT'
+struct Bad: View {
+    var body: some View {
+        VStack {
+            Text("Read this first").foregroundStyle(Theme.action)
+            Text("Tinted").foregroundStyle(.tint)
+            Button("Save") { save() }.buttonStyle(.main)
+            Button("Send") { send() }.buttonStyle(.borderedProminent)
+            Text("New").background(Color(hex: 0xE8532C))
+            Text("Plain").foregroundStyle(.black)
+            Button("Box") { box() }.buttonStyle(BoxStyle())
+        }
+        .background(Theme.action.ignoresSafeArea())
+        .sheet(isPresented: $on) { Text("Sheet").presentationCornerRadius(12) }
+    }
+}
+SWIFT
+cat >"$p/App/Good.swift" <<'SWIFT'
+struct Good: View {
+    var body: some View {
+        VStack {
+            Button { open() } label: { Text("Edit").foregroundStyle(.tint) }
+            Text("Chip").foregroundStyle(on ? .tint : .secondary)
+            Button("Later") { later() }.buttonStyle(.quiet)
+            if done {
+                Button("Done") { finish() }.buttonStyle(.main)
+            } else {
+                Button("Next") { next() }.buttonStyle(.main)
+            }
+            Canvas { context, size in
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.8, green: 0.1, blue: 0.1)))
+            }
+            Text("Saved").foregroundStyle(.white).background(Theme.action)
+            // practices-allow palette: the partner's own orange, as in their logo
+            Text("Globex").foregroundStyle(Color(hex: 0xE8532C))
+            ForEach(items) { item in
+                Button(item.name) { pick(item) }.buttonStyle(.main)
+            }
+        }
+        .background(Theme.page.ignoresSafeArea())
+        .sheet(isPresented: $on) { Text("Sheet").presentationCornerRadius(24) }
+        .sheet(isPresented: $more) { Text("More").presentationCornerRadius(24) }
+    }
+}
+SWIFT
+# Without DESIGN.md: the system tint is the action colour, the palette is left out, shapes are held to each other.
+out=$("$p/.practices/bin/check-views" 2>&1)
+for want in 'App/Bad.swift:5 text set in the action colour (.tint)' 'check-views design: no DESIGN.md' \
+    "App/Theme.swift:18 BoxStyle is drawn as a rectangle (8 pt corners), where the project's other buttons (App/Theme.swift:12) are pills; DESIGN.md records no rounded.button." \
+    'App/Bad.swift:13 a sheet rounded 12 pt, where most of the project'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views, with no DESIGN.md, finds $want" "$out" ;; esac
+done
+case $out in *'[palette]'*) bad "check-views leaves the palette out with no DESIGN.md" "$out" ;; *) ok ;; esac
+printf -- '---\nname: ACME\ncolors:\n  primary: "#2B4C7E"\n  on-primary: "#FFFFFF"\n  surface: "#F7F5F0"\n  ink: "#1F2328"\nrounded:\n  button: 9999px\n  sheet: 24px\n---\n' >"$p/DESIGN.md"
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] || bad "check-views fails on the design system's faults" "$out"
+for want in '[action] 4 findings. Rule: The action colour marks actions and selection only (.practices/docs/ui/visual-craft.md)' \
+    'App/Bad.swift:4 text set in the action colour (Theme.action), outside a button, a link or a selection' \
+    'App/Bad.swift:5 text set in the action colour (.tint)' \
+    'App/Bad.swift:7 a second primary button beside the one at line 6: one primary action a screen.' \
+    'App/Bad.swift:12 the action colour (Theme.action) fills the screen' \
+    '[palette] 2 findings. Rule: A palette of neutrals and the declared accents (.practices/docs/ui/visual-craft.md)' \
+    "App/Bad.swift:8 Color(hex:0xE8532C) draws #E8532C, a colour with a hue that DESIGN.md's palette doesn't hold." \
+    "App/Bad.swift:9 text in pure black (.black), which DESIGN.md doesn't hold as a token." \
+    '[shape] 2 findings. Rule: One button shape, and one radius per role (.practices/docs/ui/visual-craft.md)' \
+    "App/Theme.swift:18 BoxStyle is drawn as a rectangle (8 pt corners); DESIGN.md's rounded.button is pill." \
+    "App/Bad.swift:13 a sheet rounded 12 pt, where DESIGN.md's rounded.sheet is 24." \
+    'check-views design (DESIGN.md): action colour colors.primary #2B4C7E; palette 4 colour tokens; rounded.button a pill'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
+done
+case $out in *Good.swift*) bad "check-views passes a tinted link in a button, a selection, a quiet and a branched main button, a Canvas, a token's white, a marked colour and a ForEach's rows" "$out" ;; *) ok ;; esac
 # --- check-views ratchet: an app adopting the kit holds today's findings per file and rule (common/gates.md)
 p=$(project)
 mkdir -p "$p/App"

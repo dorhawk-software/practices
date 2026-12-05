@@ -40,6 +40,7 @@ import code_scan  # noqa: E402
 import design_md  # noqa: E402
 import ratchet  # noqa: E402
 from view_read import Finding  # noqa: E402
+from view_design import member  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("contrast_audit", os.path.join(HERE, "contrast-audit.py"))
 contrast = importlib.util.module_from_spec(_spec)
@@ -83,22 +84,6 @@ def marked(rule, raw, ln):
             if m and m.group(1) == rule:
                 return m.group(2)
     return None
-
-
-def member(code, at):
-    """Whether a declaration at `at` is a type's member or global, not a local inside a function or a view."""
-    depth = 0
-    for k in range(at - 1, -1, -1):
-        c = code[k]
-        if c == "}":
-            depth += 1
-        elif c == "{":
-            if depth:
-                depth -= 1
-                continue
-            head = code[max(0, k - 300):k].split("\n")[-1]
-            return bool(re.search(r"(?<![\w.])(?:enum|struct|extension|class|actor)\s+\w", head)) and "func " not in head
-    return True
 
 
 def line_of(code, at):

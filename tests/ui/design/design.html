@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>design</title>
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#F7F5F0;color:#1F2328;margin:24px}
+.phone{position:relative;width:390px;height:560px;background:#F7F5F0;border-radius:32px;overflow:hidden;color:#1F2328}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#1F2328}
+.screen{padding:70px 16px 0}
+.screen p{margin:0 0 8px}
+.lede{color:#2B4C7E}
+.hero{background:#2B4C7E;height:120px;border-radius:16px;margin-bottom:8px}
+.badge{background:#E8532C;color:#1F2328;padding:2px 6px}
+.plain{color:#000000}
+.card{background:#E9E5DC;border-radius:12px;padding:16px;margin-top:8px}
+.main{position:absolute;left:16px;right:16px;bottom:50px;display:flex;flex-direction:column;gap:12px}
+.main button{width:100%;font:inherit;font-weight:700;border:0;padding:12px;background:#2B4C7E;color:#FFFFFF;display:flex;gap:6px;justify-content:center;align-items:center}
+.main .save{border-radius:9999px}
+.main .send{border-radius:6px}
+.main svg{width:14px;height:14px}
+</style></head>
+<body>
+<!-- Body text in the action colour, a hero filled with it, two primary buttons on one screen; an orange badge
+     off the palette and pure black text; a rectangular button beside a pill, and a card rounded 12 where cards are 16. -->
+<div class="phone" data-frame="phone"><div class="screen">
+<div class="hero"></div>
+<p class="lede">Kept for a year.</p>
+<p><span class="badge">New</span> <span class="plain">Written with Initech</span></p>
+<div class="card"><p>Three notes today</p></div>
+</div>
+<div class="main"><button class="save"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="#FFFFFF"/></svg>Save the note</button><button class="send"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="#FFFFFF"/></svg>Send the note</button></div>
+<div class="home" data-home-indicator></div></div>
+</body></html>
