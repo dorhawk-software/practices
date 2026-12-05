@@ -191,7 +191,8 @@
 # declares its design (ui/design-before-build.md). The file (empty:
 # SCALE_FILE, or else DESIGN.md, design/DESIGN.md or docs/DESIGN.md), and
 # the paths that aren't the product's UI (generated reports, a vendored
-# widget). There is no switch that turns it off in a project with a UI.
+# widget); a DESIGN_EXCLUDE replaces the default below, so copy it whole.
+# There is no switch that turns it off in a project with a UI.
 #DESIGN_FILE='design/DESIGN.md'
 #DESIGN_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/build/** :(exclude,glob)**/vendor/** :(exclude,glob)**/target/** :(exclude,glob)**/coverage/**'
 

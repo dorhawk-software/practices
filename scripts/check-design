@@ -6,17 +6,20 @@
 #
 #   .practices/bin/check-design           # the project
 #   .practices/bin/check-design FILE...   # the same: it judges the project, not files
-#   .practices/bin/check-design --files   # the files whose change re-runs it, for the hooks
 #
-# A UI is any tracked or new file, without EXCLUDE and DESIGN_EXCLUDE: a
-# Swift file that imports SwiftUI, UIKit or AppKit; a Kotlin file that uses
-# Jetpack Compose; a .jsx, .tsx, .vue or .svelte component; an .html, .css
-# or .scss file; a design board (UI_BOARDS). Every run says what it found,
-# or "no UI found: DESIGN.md not required", so a wrong guess shows.
-# The file is DESIGN_FILE, or SCALE_FILE, or else the first of DESIGN.md,
-# design/DESIGN.md and docs/DESIGN.md. Its front matter (between --- lines,
-# Google's DESIGN.md format) names the product and holds colors:,
-# typography:, spacing: and rounded:, each with at least one token.
+# A UI is any tracked or new file, without EXCLUDE and DESIGN_EXCLUDE, and
+# never the kit's own in .practices/: a Swift file that imports SwiftUI,
+# UIKit or AppKit (`import`, `public import`, `@preconcurrency import`,
+# `import struct SwiftUI.Color`); a Kotlin file that uses Jetpack Compose; a
+# .jsx, .tsx, .vue or .svelte component; an .html, .htm, .css or .scss file
+# (the design boards among them). Every run says how many UI files it
+# found, or "no UI found (…): DESIGN.md not required", so a wrong guess
+# shows. The file is DESIGN_FILE, or SCALE_FILE, or else the first of
+# DESIGN.md, design/DESIGN.md and docs/DESIGN.md. Its front matter (between
+# --- lines, Google's DESIGN.md format) names the product and holds
+# colors:, typography:, spacing: and rounded:, each with at least one
+# token. In a commit (PRACTICES_COMMIT, set by pre-commit) the file must
+# also be in git: an ignored DESIGN.md would let every commit through.
 #
 # There is no switch that turns it off in a project with a UI, and no
 # baseline holds it: the owner, 5 Dec 2026, "once people upgrade to latest
@@ -35,7 +38,7 @@
 # checks that hash lib.sh keep their benchmarks): the design file, and the
 # paths that aren't the product's UI (generated reports, a vendored
 # widget), as git pathspecs.
-DESIGN_FILE=${DESIGN_FILE-${SCALE_FILE-}}
+DESIGN_FILE=${DESIGN_FILE:-${SCALE_FILE:-}}
 DESIGN_EXCLUDE=${DESIGN_EXCLUDE-':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/build/** :(exclude,glob)**/vendor/** :(exclude,glob)**/target/** :(exclude,glob)**/coverage/**'}
 
 design_file() {
@@ -59,22 +62,13 @@ ui_files() {
     read -r -a spec <<<"$DESIGN_EXCLUDE $EXCLUDE :(exclude,glob).practices/**"
     {
         git ls-files --cached --others --exclude-standard -z -- '*.swift' ${spec[@]+"${spec[@]}"} |
-            xargs -0 grep -lE '^[[:space:]]*import[[:space:]]+(SwiftUI|UIKit|AppKit)\b' 2>/dev/null
+            xargs -0 grep -lE '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*((public|package|internal|fileprivate|private)[[:space:]]+)?import[[:space:]]+((struct|class|enum|protocol|typealias|func|var|let)[[:space:]]+)?(SwiftUI|UIKit|AppKit)([.[:space:]]|$)' 2>/dev/null
         git ls-files --cached --others --exclude-standard -z -- '*.kt' ${spec[@]+"${spec[@]}"} |
             xargs -0 grep -l 'androidx\.compose' 2>/dev/null
         git ls-files --cached --others --exclude-standard -- '*.jsx' '*.tsx' '*.vue' '*.svelte' \
             '*.html' '*.htm' '*.css' '*.scss' ${spec[@]+"${spec[@]}"}
-        ui_boards
     } | awk 'NF && !seen[$0]++'
 }
-
-if [ "${1:-}" = --files ]; then
-    ui_files
-    for f in DESIGN.md design/DESIGN.md docs/DESIGN.md ${DESIGN_FILE:+"$DESIGN_FILE"}; do
-        [ -f "$f" ] && printf '%s\n' "$f"
-    done
-    exit 0
-fi
 
 if ! command -v python3 >/dev/null; then
     echo "check-design: needs python3, which isn't installed; the design source is unchecked." >&2
@@ -88,4 +82,9 @@ if [ ! -s "$work/ui" ]; then
     echo "check-design: no UI found (SwiftUI, UIKit, AppKit, Compose, components, HTML or CSS): DESIGN.md not required."
     exit 0
 fi
-python3 "$PRACTICES_BIN/design-audit.py" --ui "$work/ui" --design "$(design_file)"
+design=$(design_file)
+tracked=yes
+if [ -n "${PRACTICES_COMMIT:-}" ] && [ -n "$design" ] && ! git ls-files --cached --error-unmatch -- "$design" >/dev/null 2>&1; then
+    tracked=no
+fi
+python3 "$PRACTICES_BIN/design-audit.py" --ui "$work/ui" --design "$design" --tracked "$tracked"

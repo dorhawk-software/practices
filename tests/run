@@ -142,7 +142,9 @@ project() { # a fresh git project with the kit in it
     "$here/bin/install" "$p" >/dev/null
     # The sections' snippets have no callers; check-unused's own takes the line out.
     printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
-    if [ -n "${DESIGN_FILE:-}" ]; then cp "$here/templates/DESIGN.md.example" "$p/$DESIGN_FILE"; fi
+    if [ -n "${DESIGN_FILE:-}" ]; then # staged: a commit needs it in git
+        cp "$here/templates/DESIGN.md.example" "$p/$DESIGN_FILE" && git -C "$p" add "$DESIGN_FILE"
+    fi
     echo "$p"
 }
 lines() { local i; for ((i = 0; i < $1; i++)); do echo "// $i"; done; }
@@ -2484,6 +2486,33 @@ out=$("$p/.practices/bin/check-design" 2>&1)
 printf "DESIGN_EXCLUDE=':(exclude)web/** :(exclude)App/**'\n" >>"$p/.practices/config"
 out=$("$p/.practices/bin/check-design" 2>&1) &&
     case $out in *'no UI found'*) true ;; *) false ;; esac && ok || bad "check-design leaves out DESIGN_EXCLUDE" "$out"
+# What counts as UI: Swift 6's access-level and attributed imports, and a type imported alone.
+for imp in 'public import SwiftUI' '@preconcurrency import UIKit' 'import struct SwiftUI.Color'; do
+    q=$(project) && mkdir -p "$q/App" && printf '%s\nlet x = 1\n' "$imp" >"$q/App/A.swift" && rm -f "$q/design-test.md"
+    out=$(cd "$q" && env -u DESIGN_FILE .practices/bin/check-design 2>&1)
+    case $out in *'no DESIGN.md'*) ok ;; *) bad "check-design counts \`$imp\` as UI" "$out" ;; esac
+done
+# The front matter: an empty map is no token; a folded description and a deeper map read.
+q=$(project) && mkdir -p "$q/App" && printf 'import SwiftUI\n' >"$q/App/A.swift" && rm -f "$q/design-test.md"
+printf -- '---\nname: Acme\ncolors: {}\ntypography:\n  body:\n    fontSize: "17pt"\nspacing: ~\nrounded:\n  card: "16pt"\n---\n' >"$q/DESIGN.md"
+out=$(cd "$q" && env -u DESIGN_FILE .practices/bin/check-design 2>&1)
+case $out in *'no colors:'*'no spacing:'*) ok ;; *) bad "check-design takes {} and ~ for no tokens" "$out" ;; esac
+printf -- '\357\273\277---\nname: Acme\ndescription: >\n    A long line,\n    folded.\ncolors:\n    ink: "#111111"\ntypography:\n  body:\n    fontSize: "17pt"\nspacing:\n  page: "24pt"\nrounded:\n  card: "16pt"\n---\n' >"$q/DESIGN.md"
+out=$(cd "$q" && env -u DESIGN_FILE .practices/bin/check-design 2>&1) &&
+    case $out in *'declares the design'*) true ;; *) false ;; esac && ok || bad "check-design reads a BOM, a folded description and each map at its own indentation" "$out"
+# A commit needs the file in git: an ignored DESIGN.md would let every commit through.
+"$q/.practices/bin/install-hooks" >/dev/null 2>&1
+printf 'DESIGN.md\n' >"$q/.gitignore"
+git -C "$q" add .gitignore App && out=$(git -C "$q" commit -q -m "Start" 2>&1) && bad "pre-commit refuses a commit whose DESIGN.md git ignores" ||
+    { grep -q "isn't in git" <<<"$out" && ok || bad "pre-commit refused the commit, but not for the ignored DESIGN.md" "$out"; }
+rm "$q/.gitignore" && git -C "$q" add -A && out=$(git -C "$q" commit -q -m "Start" 2>&1) && ok || bad "pre-commit lets the commit through once DESIGN.md is in it" "$out"
+# The agent's gate runs it on every call: deleting DESIGN.md changes no file the hashes see.
+p=$q
+design_event() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{}}' "$1" "$2"; }
+(cd "$q" && design_event PostToolUse Edit | env -u DESIGN_FILE .practices/bin/claude-hook >/dev/null 2>&1) && ok || bad "claude-hook passes a project with its DESIGN.md"
+rm "$q/DESIGN.md"
+out=$(cd "$q" && design_event PostToolUse Edit | env -u DESIGN_FILE .practices/bin/claude-hook 2>&1) && bad "claude-hook fails once DESIGN.md is deleted" "$out" ||
+    { grep -q 'no DESIGN.md' <<<"$out" && ok || bad "claude-hook failed, but not for the deleted DESIGN.md" "$out"; }
 export DESIGN_FILE=design-test.md
 # --- check-scale: every spacing and radius is a step of the scale (ui/design-before-build.md); corners concentric (ui/visual-craft.md)
 p=$(project)

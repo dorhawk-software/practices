@@ -121,11 +121,13 @@ fail and the project must define it".
 **Check.** `check-design` finds the project's UI (Swift that imports
 SwiftUI, UIKit or AppKit; Kotlin with Jetpack Compose; `.jsx`, `.tsx`,
 `.vue`, `.svelte`, HTML and CSS; the design boards) and fails when there
-is no `DESIGN.md`, or its front matter lacks one of those keys. Every run
-says what it found, or "no UI found: DESIGN.md not required". It runs in
-lint, claude-hook, Stop and on every commit. No switch turns it off and
-no baseline holds it; `DESIGN_EXCLUDE` leaves out paths that aren't the
-product's UI. Whether the tokens match the code: review.
+is no `DESIGN.md`, or its front matter lacks one of those keys or leaves
+it empty; in a commit, also when git doesn't hold the file. Every run
+says how many UI files it found, or "no UI found (…): DESIGN.md not
+required". It runs in lint, on every claude-hook call and Stop, and on
+every commit. No switch turns it off and no baseline holds it;
+`DESIGN_EXCLUDE` leaves out paths that aren't the product's UI. Whether
+the tokens match the code: review.
 
 ## A touch-up gets its own before and after
 

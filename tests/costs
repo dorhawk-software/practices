@@ -7,7 +7,7 @@ scripts/check-copy	2b718ea55a2914ed	2026-12-04	102	0.1	0.1	0	0	0	0	0	-	8cb8724a
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
 scripts/check-coverage	0f752264ddd5d1e2	2026-12-04	950	0.0	0.0	0	0	0	0	0	-	2de00a04
 scripts/check-cutoff	ff38c1b3f51e1cbd	2026-12-04	382	0.4	0.4	0	0	0	0	0	-	4397eefe
-scripts/check-design	6fd8830e4b0d17f4	2026-12-05	1038	0.1	0.1	0	0	0	0	0	-	72457271
+scripts/check-design	c0d83a406645cd04	2026-12-05	1038	0.1	0.1	0	0	0	0	0	-	5427fe9c
 scripts/check-motion	0172c55be414218b	2026-12-04	1125	0.2	0.2	0	0	0	0	0	-	8a6be7ad
 scripts/check-page	60d25825fe363578	2026-12-04	102	10.2	10.3	0	0	0	0	0	measured on another project: on this one v1.30.0 takes 10.4 s then 10.2 s	27ae235d
 scripts/check-scale	5f0a04703df3828e	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	0475a8a5

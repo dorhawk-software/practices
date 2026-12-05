@@ -373,7 +373,7 @@ changed, `check-page` on each proposal page that changed, `check-voice` on
 each copy file that changed, and `check-copy` on
 each board or copy file that changed, and on any that failed before. A
 change to copy or code runs `check-permission-words`; one to Swift runs
-`check-motion` and `check-views`; one to a UI file or `DESIGN.md` runs `check-design`, which every commit also runs; one to Swift or CSS runs `check-scale`; one to an Xcode
+`check-motion` and `check-views`; every call runs `check-design`, as every commit does (a deleted `DESIGN.md` changes no file); one to Swift or CSS runs `check-scale`; one to an Xcode
 project, an entitlements file, Swift or a test script runs `check-xcode`
 and `check-ui-tests`; any file that changed or was added runs
 `check-english` on its path and names; code that changed runs `check-simple` and `check-types`, and `check-unused` before the turn ends;

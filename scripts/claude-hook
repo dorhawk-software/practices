@@ -16,7 +16,7 @@
 #   copy gate, check-copy;
 #   when copy or code changed (PERMISSION_FILES): check-permission-words;
 #   when Swift changed (MOTION_FILES): check-motion and check-views;
-#   when a UI file or DESIGN.md changed: check-design;
+#   on every call, whatever changed: check-design;
 #   when Swift or CSS changed (SCALE_FILES): check-scale;
 #   when an Xcode project, entitlements, Swift or a test script changed:
 #   check-xcode and check-ui-tests;
@@ -88,8 +88,20 @@ fi
 surface_list() { "$bin/check-surface" --files; }
 # shellcheck disable=SC2317,SC2329 # called by its name, in gate
 scale_files() { "$bin/check-scale" --files; }
-# shellcheck disable=SC2317,SC2329 # called by its name, in gate
-design_files() { "$bin/check-design" --files; }
+# Every call, not only on a changed file: a deleted DESIGN.md changes no file the hashes see, and
+# the check takes 0.1 s (ui/design-before-build.md, "A project with a UI has a DESIGN.md").
+design_gate() {
+    local out
+    [ -n "$gitdir" ] || return 0
+    if out=$(cd "$root" && "$bin/check-design" 2>&1); then
+        rm -f "$gitdir/practices-design.failing" "$gitdir/practices-design.findings"
+        return 0
+    fi
+    printf 'DESIGN.md\n' >"$gitdir/practices-design.failing"
+    printf '%s\n' "$out" >"$gitdir/practices-design.findings"
+    printf 'check-design failed: a project with a UI writes its DESIGN.md; nothing turns this off.\n%s\n' "$out" >&2
+    return 1
+}
 gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed; the findings on stderr otherwise
     local name=$1 list=$2 check=$3 state files out status
     [ -n "$gitdir" ] || return 0
@@ -137,7 +149,7 @@ gates() { # every gate, each one run; 1 when any fails
     gate permission permission_files check-permission-words || failed=1
     gate motion motion_files check-motion || failed=1
     gate views motion_files check-views || failed=1
-    gate design design_files check-design || failed=1
+    design_gate || failed=1
     gate scale scale_files check-scale || failed=1
     gate xcode xcode_files check-xcode || failed=1
     gate uitests xcode_files check-ui-tests || failed=1
