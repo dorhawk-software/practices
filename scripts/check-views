@@ -32,7 +32,8 @@
 #   from the app's colour constants, under WCAG's 4.5:1 (3:1 large) in
 #   either theme; contrast-audit.py measures, and every run says how many
 #   pairs it measured and left unread.
-# The reading is in view-audit.py; design boards are measured by check-ui
+# The reading is in view-audit.py and its modules (view_read.py,
+# view_words.py, view_shapes.py); design boards are measured by check-ui
 # (join, stack, menu, stripe).
 #
 #   .practices/bin/check-views            # every Swift file
