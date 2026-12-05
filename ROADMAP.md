@@ -733,6 +733,20 @@ rows are this list's source; the most valuable first.
   - [ ] check-ui tells of generated design: too many font families or
     monospace faces, full stops in titles, all-caps subtitles, each
     deliberate one marked with its reason.
+  - [ ] Candidates, after the motion rules (the owner, 5 Dec 2026: the
+    tips from the same videos that no group held go on the roadmap;
+    each becomes a rule only with an incident or a check that can
+    fail):
+    - from "20 practical design tips": greys tinted slightly toward the
+      palette's hue; brand colours toned down in dark mode; a field's
+      label above it, never only a placeholder; text of mixed sizes on
+      one baseline; a call to action in every empty state;
+    - from "10 niche design hacks": a menu or popover grows from the
+      control that opened it; a few faint layered shadows rather than
+      one big one; borders as a see-through tint of what's under them,
+      never an opaque grey over colour; an icon centred by eye (a play
+      triangle nudged toward its point); a headline balanced so it
+      doesn't end on one word.
 - **UI:** the next checks for `check-ui`, in phase 7 above.
   - [x] A commit that changes an existing board names its before/after
     page (`check-commit-msg`, 1.6.2).
