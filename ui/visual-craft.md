@@ -798,6 +798,36 @@ sheet aren't measured: it is `aria-hidden` or `inert`
 ([below](#a-sheets-page-is-inert-and-the-board-says-so)). The reviewers
 get 1:1 crops of dense areas, not only scaled-down sheets.
 
+## A plain-style button takes taps on its whole frame
+
+**What.** A button drawn larger than its words takes a tap anywhere it
+is drawn. A plain or borderless button takes taps only on what its label
+draws, so a label framed larger is given a content shape.
+
+**Why.** On 4 Dec 2026 an iPhone app's quiet button under its big one
+was drawn `.frame(maxWidth: .infinity, minHeight: 44)` with
+`.buttonStyle(.plain)`. The 44 pt row took taps on its words only. iOS's
+accessibility audit said "Hit area is too small" for two such buttons,
+and had since at least 28 Nov. The row looked like a target and wasn't.
+
+**Apply.**
+1. SwiftUI: `.contentShape(Rectangle())` in the label, after its
+   `.frame`; or the shape it is drawn in, `.contentShape(Capsule())`.
+2. A background that fills the frame takes taps too; a frame around
+   words alone doesn't.
+3. Run the accessibility audit on the screen: it reports a hit area
+   smaller than what is drawn.
+
+**Check.** `check-views` (hit) finds, in Swift, a `Button` in
+`.buttonStyle(.plain)` or `.borderless` whose label, or the button
+itself, has a `.frame` with a width, a height, a minimum or an infinite
+maximum. It passes one with a `.background` or `.contentShape` after
+that frame, or a `.contentShape` on the button. A label that is a shape,
+a colour or a resizable image passes. It runs in lint, claude-hook and
+pre-commit. Marked `practices-allow hit: <the reason>`. A style set on a
+container around the buttons, a label of several views, and other
+platforms: review, with the platform's accessibility audit.
+
 ## Spacing is measured from what you see
 
 **What.** Spacing is measured to the visible edge of an object: a glow,

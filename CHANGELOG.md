@@ -14,6 +14,13 @@ newest first, in the kinds common/changelog.md describes.
   `.scrollBounceBehavior(.basedOnSize)`. After this update, such a sheet
   fails until it scrolls or is marked `practices-allow detent: <reason>`;
   `check-views --write-baseline` holds today's.
+- **A plain-style button takes taps on its whole frame**
+  (`ui/visual-craft.md`). `check-views` (hit) finds a SwiftUI button in
+  `.buttonStyle(.plain)` or `.borderless` framed larger than its words,
+  with no `.contentShape`: only the words took taps. Add
+  `.contentShape(Rectangle())` after the frame, in the label. After this
+  update, such a button fails until it has one or is marked
+  `practices-allow hit: <reason>`.
 
 ## 1.30.2 (2026-12-05)
 

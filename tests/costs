@@ -17,5 +17,5 @@ scripts/check-ui	363cc735702aecbe	2026-12-04	984	7.7	7.4	0	0	0	0	0	-	c64974ab
 scripts/check-ui-tests	7c44458f228a0cfe	2026-12-04	984	0.9	0.9	0	0	0	0	0	-	a870b873
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	39adf7f03c3da767	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	80b84296
-scripts/check-views	ef4c4c2900ee9203	2026-12-05	994	0.4	0.4	0	0	0	0	0	-	45ab2e45
+scripts/check-views	541fc9837c9cb2bf	2026-12-05	994	0.4	0.4	0	0	0	0	0	-	f7524170
 scripts/check-warnings	c6b7a976bf8bd4db	2026-12-04	950	0.1	0.1	0	0	0	0	0	-	58f9fb9e

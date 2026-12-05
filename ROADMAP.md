@@ -274,6 +274,11 @@ Three bugs fixed in an iPhone app, each now a rule with a check:
 - [ ] check-views detent follows a view made in another file into the
   sheet (`Sheet(…).presentationDetents([.height(h)])`), and reads Kotlin
   and Compose (`ModalBottomSheet` without `verticalScroll`).
+- [x] A plain-style button takes taps on its whole frame: `check-views`
+  hit (Unreleased).
+- [ ] check-views hit sees a `.buttonStyle(.plain)` set on a container
+  around its buttons, and a label of several views; then Compose (a
+  `clickable` on a child smaller than its row).
 
 ## Next: the design-system rules (the owner's choice, 4 Dec 2026)
 

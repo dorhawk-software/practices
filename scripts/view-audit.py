@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for eleven of the craft
+"""check-views' reading half: SwiftUI views read for twelve of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -52,6 +52,12 @@ rules. Each finding names its rule.
   on a stack, or on a property, function or struct of the same file,
   with no ScrollView, List, Form or .onScrollGeometryChange in it. At
   the largest text sizes the sheet runs past the screen.
+- hit (ui/visual-craft.md, "A plain-style button takes taps on its whole
+  frame"): a Button in .buttonStyle(.plain) or .borderless whose label's
+  one view, or the button, has a .frame with a width, a height, a
+  minimum or an infinite maximum, and no .background or .contentShape
+  after it (or .contentShape on the button). Only the label's drawn
+  content takes taps.
 
     view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
 
@@ -73,6 +79,7 @@ of three words or more:
     // practices-allow ring: a visible rim in the accent colour
     // practices-allow end: a sheet, not a tab, with its own close button
     // practices-allow detent: two words that never grow past one line
+    // practices-allow hit: a link inside a sentence, its words the target
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -99,7 +106,7 @@ _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
 strip, matching, line_of = _motion.strip, _motion.matching, _motion.line_of
 
-ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap", "ring", "end", "detent")}
+ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap", "ring", "end", "detent", "hit")}
 TEXT = re.compile(r"(?<![\w.])Text\s*\(")
 # A separator beside an ordinary space, where a line may break. Tied with no-break spaces
 # (U+00A0) on both sides, it can't: that passes, the fix for a dot inside a sentence.
@@ -663,6 +670,81 @@ def detent_audit(text, code, lines):
     return [f for f in found if f]
 
 
+# hit: a plain or borderless button framed larger than what its label draws, with no content shape.
+PLAIN = re.compile(r"^buttonStyle\((?:\.plain|\.borderless|PlainButtonStyle\(\)|BorderlessButtonStyle\(\))\)$")
+GROWS = re.compile(r"^frame\((?=.*(?:(?<![\w])(?:width|height|minWidth|minHeight):|max(?:Width|Height):\.infinity))")
+DRAWN = re.compile(r"^(?:background|contentShape)[({]")
+DRAWN_ROOT = re.compile(r"(?:Rectangle|RoundedRectangle|UnevenRoundedRectangle|Capsule|Circle|Ellipse|Color)\b")
+
+
+def button_label(code, k):
+    """The code of a Button's label closure (`label: { }`, or the closure after `action:`), or None for a title."""
+    k = skip_ws(code, k + len("Button"))
+    args = ""
+    if k < len(code) and code[k] == "(":
+        end = matching(code, k, "(", ")")
+        args = code[k:end]
+        lab = re.search(r"\blabel\s*:\s*\{", args)
+        if lab:
+            return code[k + lab.end():matching(code, k + lab.end() - 1, "{", "}") - 1]
+        k = end
+    closures = []
+    while True:
+        j = skip_ws(code, k)
+        named = re.match(r"(\w+)\s*:\s*\{", code[j:])
+        if j < len(code) and code[j] == "{":
+            k = matching(code, j, "{", "}")
+            closures.append((None, code[j + 1:k - 1]))
+        elif named:
+            k = matching(code, j + named.end() - 1, "{", "}")
+            closures.append((named.group(1), code[j + named.end():k - 1]))
+        else:
+            break
+    labelled = [body for name, body in closures if name == "label"]
+    if labelled:
+        return labelled[0]
+    return closures[0][1] if closures and re.search(r"\baction\s*:", args) else None
+
+
+def label_chain(label):
+    """The label's one view and its modifiers, or None when it holds more than one."""
+    j = skip_ws(label, 0)
+    m = IDENT.match(label, j)
+    if not m:
+        return None
+    k = m.end()
+    t = skip_ws(label, k)
+    if t < len(label) and label[t] == "(":
+        k = matching(label, t, "(", ")")
+    t = skip_ws(label, k)
+    if t < len(label) and label[t] == "{":
+        k = matching(label, t, "{", "}")
+    mods, k = chain(label, k)
+    return (m.group(0), mods) if skip_ws(label, k) >= len(label) else None
+
+
+def hit_audit(text, code, lines):
+    found = []
+    for m in BUTTON.finditer(code):
+        mods, _ = button_end(code, m.start())
+        if not any(PLAIN.match(x) for x in mods) or any(x.startswith("contentShape(") for x in mods):
+            continue
+        label = button_label(code, m.start())
+        root, inner = label_chain(label) if label else (None, [])
+        framed = None
+        for i, mod in enumerate(inner):
+            if GROWS.match(mod) and not DRAWN_ROOT.match(root or "") and "resizable()" not in inner[:i] \
+                    and not any(DRAWN.match(x) for x in inner[i + 1:]):
+                framed = mod
+                break
+        if framed is None and not any(x.startswith("contentShape(") for x in inner):
+            framed = next((x for x in mods if GROWS.match(x)), None)
+        if framed:
+            style = next(x for x in mods if PLAIN.match(x))
+            found.append(judged("hit", lines, line_of(code, m.start()), f"a button in .{style} drawn in .{framed}: a plain or borderless button takes taps only on what its label draws, so the rest of that frame doesn't answer."))
+    return [f for f in found if f]
+
+
 def calls_elsewhere(code):
     """What the file calls outside its Buttons (a .task, an init, another function), its own declarations left out."""
     spans = [(m.start(), button_end(code, m.start())[1]) for m in BUTTON.finditer(code)]
@@ -689,7 +771,8 @@ def audit(text, project):
             + stripe_audit(text, code, lines) + back_audit(text, code, lines, project["buttons"] | button_calls(code))
             + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code)))
             + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code))
-            + ring_audit(text, code, lines) + end_audit(text, code, lines) + detent_audit(text, code, lines))
+            + ring_audit(text, code, lines) + end_audit(text, code, lines) + detent_audit(text, code, lines)
+            + hit_audit(text, code, lines))
 
 
 def project_calls(listing):
@@ -743,6 +826,9 @@ RULES = {
     "detent": ("A sheet sized to its content scrolls when it is taller than the screen", "ui/behaviour.md",
                "put the content in ScrollView { … }.scrollBounceBehavior(.basedOnSize), measure the view inside it (.onGeometryChange) for the height you give .presentationDetents: it scrolls only when it doesn't fit.",
                "an app's confirmation sheet was a VStack sized with .presentationDetents([.height(height)]) (4 Dec 2026): at Accessibility XXXL it ran off both ends of the screen, and neither button could be reached."),
+    "hit": ("A plain-style button takes taps on its whole frame", "ui/visual-craft.md",
+            "add .contentShape(Rectangle()) in the label, after its .frame (or the label's own shape: .contentShape(Capsule())); a background that fills the frame works too.",
+            "an app's quiet button under a big one was drawn .frame(maxWidth: .infinity, minHeight: 44) in .buttonStyle(.plain) (4 Dec 2026): only its words took taps, and iOS's accessibility audit said \"Hit area is too small\"."),
 }
 
 
