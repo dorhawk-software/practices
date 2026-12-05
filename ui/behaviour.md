@@ -436,7 +436,9 @@ Native's `Easing.linear` and LayoutAnimation's linear preset,
 animation timed `linear` (CSS `linear(…)` stops are a curve, and pass).
 A repeated animation is continuous, and left alone: `repeatForever` or
 `repeatCount`, `infiniteRepeatable` or `repeatable`, `Animated.loop` or
-`withRepeat`, a CSS animation that runs more than once. A curve kept in a
+`withRepeat`, a CSS animation that runs more than once, and a spec kept
+in a name the same file passes to one of them
+(`const spin = Animated.timing(…); Animated.loop(spin)`). A curve kept in a
 constant, the curves of `phaseAnimator`, `keyframeAnimator` and
 Core Animation, and an ease-in on something entering are review.
 
@@ -471,8 +473,10 @@ insertion only when it is asymmetric, and a `.scaleEffect(x ? 1 : 0)`;
 Compose's `scaleIn()` with no `initialScale` (0) or one under 0.9;
 Reanimated's `entering={ZoomIn…}`; CSS `scale()` under 0.9 in a
 keyframe's `from` or `0%` or in `@starting-style`, and a rule with a
-transition that rests at `scale(0)`. A scale kept in a constant or a
-state isn't read; whether a fade goes with it is review.
+transition that rests at a uniform `scale(0)`. Keyframes an animation
+repeats (a loader's bouncing dots, a pulse ring) aren't an entry, and a
+`scaleX(0)` at rest draws a line across (an underline, a fill), so both
+pass. A scale kept in a constant or a state isn't read; whether a fade goes with it is review.
 
 ## Interface transitions stay under about 300 ms
 

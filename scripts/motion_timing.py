@@ -261,6 +261,23 @@ def inside(offset, regions):
     return any(a <= offset < b for a, b in regions)
 
 
+def repeated_regions(code, repeaters):
+    """Where repeated motion is written: inside a repeating call, and in the initialiser of a name the file
+    passes to one (const spin = Animated.timing(...); Animated.loop(spin))."""
+    regions = spans(code, repeaters)
+    passed = set()
+    for a, b in regions:
+        passed.update(re.findall(r"\b[A-Za-z_]\w*\b", code[a:b]))
+    for m in re.finditer(r"\b(?:val|var|const|let)\s+(\w+)\s*(?::[^=\n]+)?=(?!=)\s*", code):
+        if m.group(1) not in passed:
+            continue
+        line_end = code.find("\n", m.end())
+        line_end = len(code) if line_end < 0 else line_end
+        k = code.find("(", m.end(), line_end)
+        regions.append((m.start(), close(code, k) if k >= 0 else line_end))
+    return regions
+
+
 def tween_ms(inside_call):
     """The milliseconds a tween(...) writes: durationMillis = 500, or 500 as its first argument."""
     args = args_of(inside_call)
@@ -272,7 +289,7 @@ def tween_ms(inside_call):
 
 def kotlin(code):
     hits = []
-    repeated = spans(code, r"\b(?:infiniteRepeatable|repeatable)")
+    repeated = repeated_regions(code, r"\b(?:infiniteRepeatable|repeatable)")
     for m in re.finditer(r"\bLinearEasing\b", code):
         if inside(m.start(), repeated) or re.match(r"\s*import\b", code[code.rfind("\n", 0, m.start()) + 1:]):
             continue
@@ -319,9 +336,12 @@ def kotlin(code):
 
 # --- TypeScript and JavaScript (React Native, the web)
 
+# element.animate(..., {iterations: Infinity}) or 2 and more runs again; iterations: 1 doesn't.
+WEB_REPEATS = re.compile(r"\biterations\s*:\s*(?:Infinity|[2-9]|[1-9]\d)")
+
 def javascript(code, raw):
     hits = []
-    repeated = spans(code, r"\bAnimated\s*\.\s*loop|\bwithRepeat")
+    repeated = repeated_regions(code, r"\bAnimated\s*\.\s*loop|\bwithRepeat")
     for m in re.finditer(r"\bEasing\s*\.\s*linear\b|\bLayoutAnimation\s*\.\s*(?:Presets|Types)\s*\.\s*linear\b", code):
         if not inside(m.start(), repeated):
             name = re.sub(r"\s", "", m.group(0))
@@ -329,7 +349,7 @@ def javascript(code, raw):
     timed = [(start, a, b) for start, a, b in calls(code, r"\bAnimated\s*\.\s*timing|\bwithTiming|\.animate")]
     for start, a, b in timed:
         given = re.search(r"\bduration\s*:\s*" + NUM + r"\s*[,}]", code[a:b])
-        if given and not inside(start, repeated) and not re.search(r"\biterations\s*:", code[a:b]) \
+        if given and not inside(start, repeated) and not WEB_REPEATS.search(raw[a:b]) \
                 and float(given.group(1)) > MOTION_MAX_MS:
             hits.append((line_of(code, start), "duration", f"runs {float(given.group(1)):g} ms, over {MOTION_MAX_MS} ms."))
     # Reanimated's layout animations take theirs as .duration(300); LayoutAnimation.create its first argument.
@@ -343,7 +363,7 @@ def javascript(code, raw):
         hits.append((line_of(code, m.start()), "enter", f"{m.group(1)} enters from scale 0: it grows out of nothing."))
     # The web's element.animate(keyframes, {easing: "linear"}): the option is a string, read in the raw text.
     for start, a, b in calls(code, r"\.animate"):
-        if re.search(r"\beasing\s*:\s*['\"]linear['\"]", raw[a:b]) and not re.search(r"\biterations\s*:\s*(?:Infinity|[2-9]|\d\d)", raw[a:b]):
+        if re.search(r"\beasing\s*:\s*['\"]linear['\"]", raw[a:b]) and not WEB_REPEATS.search(raw[a:b]):
             hits.append((line_of(code, start), "ease", "animate() is timed linear: it starts and stops at full speed."))
     return hits
 
@@ -400,9 +420,26 @@ def repeats(prop, value):
 CSS_LINEAR = re.compile(r"(?<![\w-])linear(?![\w(-])")
 
 
+def looped_keyframes(blocks):
+    """The names of the @keyframes an animation runs more than once: infinite, or a count of 2 or more."""
+    names = set()
+    for _, _, start, own in blocks:
+        decls = list(declarations(own, start))
+        count = [v for p, v, _ in decls if p == "animation-iteration-count"]
+        for prop, value, _ in decls:
+            if prop == "animation":
+                names.update(t for item in args_of(value) if repeats("animation", item)
+                             for t in re.findall(r"[\w-]+", item))
+            elif prop == "animation-name" and count and repeats("animation-iteration-count", count[0]):
+                names.update(re.findall(r"[\w-]+", value))
+    return names
+
+
 def css(code):
     hits = []
-    for name, around, start, own in css_blocks(code):
+    blocks = css_blocks(code)
+    looped_frames = looped_keyframes(blocks)
+    for name, around, start, own in blocks:
         decls = list(declarations(own, start))
         looped = any(repeats(p, v) for p, v, _ in decls)
         for prop, value, at in decls:
@@ -414,7 +451,7 @@ def css(code):
             longest = max(css_durations(prop, kind, value), default=0)
             if longest > MOTION_MAX_MS:
                 hits.append((line_of(code, at), "duration", f"{prop} runs {longest:g} ms, over {MOTION_MAX_MS} ms."))
-        hits += css_entries(code, name, around, decls)
+        hits += css_entries(code, name, around, decls, looped_frames)
     return hits
 
 
@@ -429,30 +466,32 @@ def css_durations(prop, kind, value):
 
 
 def scales(decls):
-    """(scale, offset) of each transform: scale(...) and scale: property a block declares."""
+    """(scale, offset, uniform) of each transform: scale(...) and scale: property a block declares. Uniform:
+    scale(s) or scale: s, the same both ways; scaleX(0) is a line drawn across, an underline or a fill."""
     for prop, value, at in decls:
         if prop == "transform":
-            for m in re.finditer(r"\bscale(?:3d|X|Y)?\(\s*" + NUM, value):
-                yield float(m.group(1)), at
+            for m in re.finditer(r"\bscale(3d|X|Y)?\(\s*" + NUM + r"\s*([,)])", value):
+                yield float(m.group(2)), at, m.group(1) is None and m.group(3) == ")"
         elif prop == "scale":
-            m = re.match(NUM, value)
+            m = re.match(NUM + r"\s*$", value)
             if m:
-                yield float(m.group(1)), at
+                yield float(m.group(1)), at, True
 
 
-def css_entries(code, name, around, decls):
-    """A block an element enters from: a keyframe's from or 0%, a @starting-style, or the closed state of
-    a transition from scale 0."""
+def css_entries(code, name, around, decls, looped):
+    """A block an element enters from: a keyframe's from or 0% (of keyframes no animation repeats), a
+    @starting-style, or the closed state of a transition from a uniform scale 0."""
     hits = []
-    keyframe = any(re.match(r"@(?:-\w+-)?keyframes\b", p) for p in around) and \
-        any(x.strip() in ("from", "0%") for x in name.split(","))
+    frames = [re.match(r"@(?:-\w+-)?keyframes\s+([\w-]+)", p) for p in around]
+    frames = [f.group(1) for f in frames if f]
+    keyframe = bool(frames) and frames[0] not in looped and any(x.strip() in ("from", "0%") for x in name.split(","))
     starting = name.startswith("@starting-style") or any(p.startswith("@starting-style") for p in around)
     transitioned = any(p == "transition" and re.search(r"\b(?:transform|scale|all)\b|^\s*" + NUM + r"m?s\b", v)
                        for p, v, _ in decls)
-    for scale, at in scales(decls):
+    for scale, at, uniform in scales(decls):
         if (keyframe or starting) and scale < ENTER_MIN_SCALE:
             hits.append((line_of(code, at), "enter", f"enters from scale {scale:g}: it grows out of nothing."))
-        elif transitioned and scale <= NOTHING:
+        elif transitioned and uniform and scale <= NOTHING:
             hits.append((line_of(code, at), "enter", f"a transition grows it from scale {scale:g}: out of nothing."))
     return hits
 

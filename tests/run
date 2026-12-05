@@ -1854,6 +1854,35 @@ for want in '[press] 5 findings. Rule: A press answers in the same frame' 'App/S
 done
 case $out in *Quick.swift* | *'[duration]'*) bad "check-motion press leaves a quick press alone, and says a slow one once" "$out" ;; *) ok ;; esac
 
+# --- check-motion repeats: a spinner built apart from its loop, a looping loader, an underline, iterations: 1, a file not in UTF-8 (ui/behaviour.md)
+p=$(project)
+mo() { (cd "$p" && .practices/bin/check-motion "$@"); }
+mkdir -p "$p/android" "$p/web"
+printf 'const spin = Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear });\nAnimated.loop(spin).start();\n' >"$p/web/spinner.tsx"
+printf 'val spec = tween<Float>(1000, easing = LinearEasing)\nval turn = rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(spec))\n' >"$p/android/Spinner.kt"
+cat >"$p/web/loader.css" <<'CSS'
+.dot { animation: bounce 1.4s ease-in-out infinite; }
+@keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+.ring { animation-name: ping; animation-duration: 0.3s; animation-iteration-count: 2; }
+@keyframes ping { from { transform: scale(0.5); opacity: 1 } to { transform: scale(2); opacity: 0 } }
+.link::after { transform: scaleX(0); transition: transform 200ms ease-out; }
+.link:hover::after { transform: scaleX(1); }
+CSS
+out=$(mo 2>&1) && ok || bad "check-motion passes a spinner whose spec is named apart from its loop, looping keyframes and an underline drawn with scaleX(0)" "$out"
+printf 'const once = Animated.timing(fade, { toValue: 1, duration: 1000, easing: Easing.linear });\nAnimated.loop(other).start();\nel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, iterations: 1 });\n' >"$p/web/once.tsx"
+printf '.pop { animation: grow 0.2s ease-out; }\n@keyframes grow { from { transform: scale(0); } }\n.dot { transform: scale(0); transition: transform 200ms ease-out; }\n' >"$p/web/once.css"
+out=$(mo 2>&1) && bad "check-motion fails a named timing no loop runs, iterations: 1, a one-off entry from scale 0 and a dot at rest at scale(0)" "$out" || ok
+for want in 'web/once.tsx:1 Easing.linear moves at one speed' 'web/once.tsx:1 runs 1000 ms' 'web/once.tsx:3 runs 500 ms' 'web/once.css:2 enters from scale 0' 'web/once.css:3 a transition grows it from scale 0'; do
+    case $out in *"$want"*) ok ;; *) bad "check-motion repeats finds $want" "$out" ;; esac
+done
+case $out in *spinner.tsx* | *Spinner.kt* | *loader.css*) bad "check-motion repeats leaves the repeated and the underline alone" "$out" ;; *) ok ;; esac
+# A file it can't read says how to fix it.
+rm "$p/web/once.tsx" "$p/web/once.css"
+printf '.bar { transition: width 0.2s; content: "\351t\351"; }\n' >"$p/web/latin1.css"
+out=$(mo 2>&1)
+[ $? = 2 ] && case $out in *'latin1.css'*'Fix: re-save it as UTF-8, or leave it out with MOTION_OTHER_FILES'*) true ;; *) false ;; esac && ok ||
+    bad "check-motion names a file it can't read and how to fix it" "$out"
+
 # --- check-views: a joined line breaks between its parts (ui/visual-craft.md);
 # a quoted dot is marked with its reason
 p=$(project)

@@ -14,7 +14,7 @@ newest first, in the kinds common/changelog.md describes.
   animation timed `linear`. It now reads Kotlin, TypeScript, JavaScript and
   CSS too (`MOTION_OTHER_FILES`; tests, `node_modules` and built files
   left out). Ease out or spring instead. A repeated animation (a spinner)
-  passes; continuous motion that doesn't repeat is marked
+  passes, its spec written in the loop or in a name the file passes to it; continuous motion that doesn't repeat is marked
   `practices-allow continuous: <what runs>`. After this update, a linear
   curve fails `ease` until it eases or is marked;
   `check-motion --write-baseline` holds today's.
@@ -22,8 +22,10 @@ newest first, in the kinds common/changelog.md describes.
   (enter) finds a view that enters from under 0.9 of its size: SwiftUI's
   `.transition(.scale)` (which starts at 0) or `.scale(scale: 0.8)`, a
   `.scaleEffect(shown ? 1 : 0)`, Compose's `scaleIn()` (0 too), Reanimated's
-  `ZoomIn`, and a CSS `scale()` in a keyframe's `from` or in
-  `@starting-style`. Start at about 0.97 with a fade. After this update,
+  `ZoomIn`, a CSS `scale()` in a keyframe's `from` or in
+  `@starting-style`, and a CSS rule that rests at a uniform `scale(0)`
+  under a transition (keyframes that loop and a `scaleX(0)` underline
+  pass). Start at about 0.97 with a fade. After this update,
   such an entry fails `enter` until it changes or is marked
   `practices-allow enter: <reason>`; `check-motion --write-baseline` holds
   today's.

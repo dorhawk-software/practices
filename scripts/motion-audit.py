@@ -281,6 +281,7 @@ def main(argv):
         print("check-motion could not read these, so it can't say they are clean:")
         for b in broken:
             print(f"  - {b}")
+        print("  Fix: re-save it as UTF-8, or leave it out with MOTION_OTHER_FILES (MOTION_FILES for Swift) in .practices/config.")
         return 2
     if mode == "write-baseline":
         ratchet.write_baseline(baseline, findings, "check-motion", "Motion that breaks a rule (ui/visual-craft.md, ui/behaviour.md)", "file")
