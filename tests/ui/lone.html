@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>lone</title>
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#fff;color:#222;margin:24px}
+.card{width:320px;background:#eeeeea;padding:16px;border-radius:12px;margin-bottom:16px}
+.lines{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.row{display:flex;gap:8px;align-self:stretch}
+.counter{flex:1 1 0;background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;white-space:nowrap}
+.chip{background:#dfe6ec;border-radius:8px;padding:6px 10px;font-weight:700;white-space:nowrap}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.wrap .chip{flex:1 0 auto}
+</style></head>
+<body>
+<!-- Two counters share the first line; the league chip sits alone on the second, at its natural width. -->
+<div class="card"><div class="lines">
+<div class="row"><div class="counter">12 day run</div><div class="counter">10 400 points</div></div>
+<div class="chip">Globex league</div>
+</div></div>
+<!-- A wrapping row: four tags fill the first line, the fifth wraps alone without growing. -->
+<div class="card"><div class="wrap">
+<div class="chip">Acme</div><div class="chip">Globex</div><div class="chip">Initech</div><div class="chip">Umbrella</div>
+<div class="chip" style="flex:none">Hooli</div>
+</div></div>
+</body></html>

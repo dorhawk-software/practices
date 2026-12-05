@@ -988,7 +988,7 @@ ui_board() { # FILE: check-ui passes a clean board, and catches a planted fault 
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
     status=$?
     case $name in
-    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | near-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok)
+    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | near-ok | lone-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok)
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
@@ -1023,6 +1023,14 @@ status=$?
     ! grep -q '"Acme Mail" starts' <<<"$out" && ok ||
     bad "check-ui names the one name that starts 2 px off its column, not the two that agree" "$out"
 rm "$p/design/near.html"
+# Two counters spanning a card, the league chip alone under them; four tags and a fifth that wraps without growing.
+cp "$here/tests/ui/lone.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/lone.html 2>&1)
+status=$?
+[ $status = 1 ] && grep -q 'In div.lines, "Globex league" sits alone on its line: it spans' <<<"$out" &&
+    grep -q 'In div.wrap, "Hooli" sits alone on its line' <<<"$out" && ok ||
+    bad "check-ui names the chip alone under a full line, in a stack and in a wrapping row" "$out"
+rm "$p/design/lone.html"
 # --- check-ui scale: every margin, padding, gap and radius a board computes is a step of DESIGN.md's scale (ui/design-before-build.md)
 p=$(project)
 mkdir -p "$p/design"
@@ -2228,6 +2236,96 @@ for want in '[hit] 2 findings. Rule: A plain-style button takes taps on its whol
     case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
 done
 case $out in *Taps.swift*) bad "check-views passes a content shape, a filling background, a resizable image, a shape, another style, a bounded width, a shape on the button and a marked link" "$out" ;; *) ok ;; esac
+# --- check-views lone: a line that breaks stays one block (ui/visual-craft.md)
+p=$(project)
+mkdir -p "$p/App"
+cat >"$p/App/Card.swift" <<'SWIFT'
+struct Card: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) { Counter.run(streak); Counter.points(points) }
+                .fixedSize(horizontal: false, vertical: true)
+            league.fixedSize()
+        }
+        VStack(spacing: 8) {
+            Text("Globex")
+                .padding(6)
+                .background(Theme.well, in: Capsule())
+            HStack { tag("Acme"); tag("Initech") }
+        }
+        VStack {
+            HStack { Counter.run(streak); badge }
+            league.frame(maxWidth: .infinity)
+        }
+        VStack {
+            HStack { badge; badge }
+            wide
+        }
+    }
+
+    private var league: some View {
+        Text(name)
+            .padding(.horizontal, 10)
+            .frame(maxHeight: .infinity)
+            .background(Theme.well, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var badge: some View {
+        Text(level).padding(6).background(Theme.well, in: Capsule())
+    }
+
+    private var wide: some View {
+        Text(name).frame(maxWidth: .infinity).background(Theme.well, in: Capsule())
+    }
+
+    private func tag(_ word: String) -> some View {
+        Text(word).padding(6).background(Theme.well, in: Capsule())
+    }
+}
+SWIFT
+cat >"$p/App/Even.swift" <<'SWIFT'
+struct Even: View {
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { Counter.run(streak); Counter.points(points); league }
+            VStack(spacing: 8) {
+                HStack(spacing: 8) { Counter.run(streak); Counter.points(points) }
+                league
+            }
+        }
+        VStack(alignment: .leading) {
+            HStack { Text("Acme"); Text("Globex") }
+            league
+        }
+        VStack {
+            HStack { Counter.run(streak); Spacer(); Counter.points(points) }
+            league
+        }
+        VStack {
+            HStack { Counter.run(streak); Counter.points(points) }
+            // practices-allow lone: the add chip stays small, after the list
+            Text("Add").padding(6).background(Theme.well, in: Capsule())
+        }
+    }
+
+    private var league: some View {
+        Text(name)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .background(Theme.well, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+SWIFT
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] || bad "check-views fails on a chip left alone on a broken row's line" "$out"
+for want in '[lone] 4 findings. Rule: A line that breaks stays one block (.practices/docs/ui/visual-craft.md)' \
+    'App/Card.swift:6 league sits alone on its line at its natural width, beside a line of 2 (Counter.run, Counter.points)' \
+    'App/Card.swift:9 Text sits alone on its line at its natural width, beside a line of 2 (tag, tag)' \
+    'App/Card.swift:16 league sits alone on its line at its natural width, beside a line of 2 (Counter.run, badge)' \
+    "App/Card.swift:20 the row's badge, badge keep their natural width, beside a line of 2" 'Fix: stretch'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
+done
+case $out in *Even.swift*) bad "check-views passes a stretched lone chip, a row of plain words, a row with a Spacer and a marked chip" "$out" ;; *) ok ;; esac
 # --- check-views contrast: text meets its contrast, on boards and in the app's code (ui/visual-craft.md)
 p=$(project)
 mkdir -p "$p/App"

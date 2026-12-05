@@ -725,6 +725,56 @@ a row off the centre. A row that is a surface of its own (a bottom bar
 with a fill) or is placed by hand (`position: absolute`) is its buttons'
 column: they follow its padding.
 
+## A line that breaks stays one block
+
+**What.** A row of chips, counters or buttons that doesn't fit breaks
+onto a second line with the same edges as the first. The items stretch
+to share each line's width: in equal shares, or the lone item takes the
+whole line. One item never sits at one side of its line with the rest
+of the line empty.
+
+**Why.** On 5 Dec 2026 an iPhone app's home card showed three chips in a
+row: a streak counter, a points counter and a league name. At five-digit
+points the row no longer fit a narrow phone. The agent's proposal moved
+the league chip alone onto a second line, at the left, at its natural
+width. The owner rejected it on sight: "when [it] moves to the second
+row, the design does not look uniform, as in there is quite a lot of
+whitespace". The same lone chip had shipped since 1.0 at large text
+sizes. The owner then asked for "a check/rule in practices too - no
+wasted/non uniform space, which would catch the initial problem before
+my manual critique".
+
+**Apply.**
+1. Keep one line where it fits. Where it doesn't, draw the second line
+   on purpose: decide which items go where, and how wide each is.
+2. SwiftUI: the two counters share line 1 in equal halves, each
+   `.frame(maxWidth: .infinity)` inside its background. The lone chip
+   spans line 2, `.frame(maxWidth: .infinity)` before its background,
+   its words centred. `ViewThatFits(in: .horizontal)` picks one line or
+   two.
+3. CSS: a wrapping row's items grow (`flex: 1 0 auto`); in a stack of
+   lines, the lone item stretches (`align-self: stretch`).
+4. Look at the longest value the code accepts, at the largest text
+   size, on the narrowest phone: that is where the row breaks.
+
+**Check.** `check-views` (lone) reads SwiftUI: a `VStack` (a
+`ViewThatFits` fallback or a branch is one too) holding an `HStack` of
+two or more chips beside a single chip. The single chip is a finding at
+its natural width: `.fixedSize()`, or no `.frame(maxWidth: .infinity)`
+before its `.background`. So are the row's chips at theirs, when the
+single one spans the line. A chip is a view with a `.background`, inline
+or in a property or function of the same file. A row's item made in
+another file is taken for a chip, and its width isn't judged. `check-ui`
+(lone) measures boards at every width. It reads a group of painted items
+of about one height on two lines or more: a wrapping flex row, or a
+stack of rows and single items. A line under two thirds of the content
+width, beside one spanning nine tenths or more, is a finding. Both run
+in claude-hook and pre-commit, check-views in lint too. Marked
+`practices-allow lone:` or `data-allow="lone: …"` with a reason. Not read
+yet ([ROADMAP.md](../ROADMAP.md)): a row's items drawn in another file, a
+lone `Button` in a bordered style, a stack built with `if` or `ForEach`,
+Kotlin and Compose.
+
 ## Every button names its outcome
 
 **What.** Each button says what happens when it's pressed, in the words

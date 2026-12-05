@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 123 partial, 129 todo, 54 review
+Today: 18 gate, 124 partial, 129 todo, 54 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -420,6 +420,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A way back is a button you can see | partial | check-views back: in Swift (MOTION_FILES), a gesture reading startLocation.x < that calls a function no Button in the project calls, in lint, claude-hook, Stop and pre-commit. check-ui step: a board that says "Step 2 of 5" (stepWords) has a button or link named as a way back (backWords); data-allow step (claude-hook, Stop, pre-commit) | A step that names no number, a sheet's drag down, VoiceOver's escape alone, Kotlin, Compose and the web aren't read; whether the button is easy to see is review. |
 | A button label stays on one line | gate | check-ui wrap: the text of a button, tab, radio, switch or menu item never runs onto a second line, unless it sits in a flex column inside the target (claude-hook, Stop, pre-commit) | - |
 | Buttons follow the column | partial | check-ui align: a row of buttons starts at its column's leading edge, fills it, or is centred in a centred column; a lone button may sit at the trailing edge; a lone button never stretches across a surface wider than 480 px (claude-hook, Stop, pre-commit) | Whether a lone trailing button moves on (its wording) is review; equal widths in a full-width row aren't checked. |
+| A line that breaks stays one block | partial | check-views lone (lint, claude-hook, Stop, pre-commit): in Swift, a VStack holding an HStack of two or more chips beside a single chip, the single chip at its natural width (.fixedSize(), or no .frame(maxWidth: .infinity) before its .background) or the row's chips at theirs while it spans the line; a chip is a view with a .background, inline or in a property or function of the same file; check-ui lone (claude-hook, Stop, pre-commit): on a board, at every width, a group of painted items of about one height on two or more lines (a wrapping flex row, or a stack of rows and single items) where one line spans under two thirds of the content width and another nine tenths or more; practices-allow / data-allow lone | Whether a row's items drawn in another file stretch (they are taken for chips, their width unjudged), a lone Button in a bordered style, a stack built with if or ForEach, a CSS grid's rows, Kotlin and Compose. |
 | Every button names its outcome | partial | check-ui outcome: no button whose accessible name is only a word that names no outcome, from the vagueButtons of the language it is in (copy-rules/<lang>.mjs: Cancel, OK, Yes, No, Zrušit, Ano, Cancelar…) (claude-hook, Stop, pre-commit) | Whether a specific label says the outcome ("Keep the app" beside "Remove") is review. |
 
 ### [ui/window-buttons.md](ui/window-buttons.md)

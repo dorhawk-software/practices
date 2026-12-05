@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for thirteen of the craft
+"""check-views' reading half: SwiftUI views read for fourteen of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -63,6 +63,12 @@ rules. Each finding names its rule.
   .background, both resolved from the project's colour constants, under
   4.5:1 (3:1 for large text) in either theme. contrast-audit.py reads
   and measures; every run prints the pairs measured and left unread.
+- lone (ui/visual-craft.md, "A line that breaks stays one block"): a
+  VStack holding an HStack of two or more chips beside a single chip,
+  the single chip at its natural width (.fixedSize(), or no
+  .frame(maxWidth: .infinity) before its .background) or the row's chips
+  at theirs while it spans the line. One line ends short of the other.
+  view_lines.py reads it.
 
     view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
 
@@ -86,6 +92,7 @@ of three words or more:
     // practices-allow detent: two words that never grow past one line
     // practices-allow hit: a link inside a sentence, its words the target
     // practices-allow contrast: a disabled label, which says it is disabled
+    // practices-allow lone: the add chip stays small, after the list
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -106,6 +113,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ratchet  # noqa: E402
 from view_read import Finding, button_calls, calls_elsewhere, chain, judged, line_of, strip  # noqa: E402
 from view_shapes import detent_audit, end_audit, hit_audit, ring_audit, stretch_audit, stripe_audit  # noqa: E402
+from view_lines import lone_audit  # noqa: E402
 from view_words import back_audit, ends_editing, join_audit, load_audit, menu_audit, stack_audit, tap_audit  # noqa: E402
 _spec = importlib.util.spec_from_file_location("contrast_audit", os.path.join(os.path.dirname(os.path.abspath(__file__)), "contrast-audit.py"))
 _contrast = importlib.util.module_from_spec(_spec)
@@ -132,7 +140,7 @@ def audit(text, project):
             + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code)))
             + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code))
             + ring_audit(text, code, lines) + end_audit(text, code, lines) + detent_audit(text, code, lines)
-            + hit_audit(text, code, lines) + contrast_audit(code, lines, project["contrast"]))
+            + hit_audit(text, code, lines) + contrast_audit(code, lines, project["contrast"]) + lone_audit(text, code, lines))
 
 
 def contrast_audit(code, lines, contrast):
@@ -199,6 +207,9 @@ RULES = {
     "contrast": ("Text meets its contrast, on boards and in the app's code", "ui/visual-craft.md",
                  "darken the ground or the text (lighten it in the dark theme) until each pair meets its ratio, in the constant every view takes it from; large text (24 pt, or 18.66 pt bold) needs 3:1.",
                  "an app's main button drew white 17 pt heavy words on a flap whose upper half was #E8532C (5 Dec 2026): 3.68:1 since its 1.0 release, and check-ui measured contrast on the boards only, never on the app's Swift."),
+    "lone": ("A line that breaks stays one block", "ui/visual-craft.md",
+             "stretch the chips to share each line: .frame(maxWidth: .infinity) inside each chip's background, before it (the lone one takes its whole line, its words centred), and no .fixedSize() after.",
+             "an app's home card broke its streak, points and league chips onto two lines on a narrow phone (5 Dec 2026), the league chip alone at its natural width. The owner: \"the design does not look uniform, as in there is quite a lot of whitespace\"."),
 }
 
 

@@ -267,7 +267,8 @@ Found by the review before 1.30.2's release, fixed:
 
 ## Next: what an app's largest text size and audit found (4–5 Dec 2026)
 
-Three bugs fixed in an iPhone app, each now a rule with a check:
+Three bugs fixed in an iPhone app, and a proposal the owner turned down
+(5 Dec 2026), each now a rule with a check:
 
 - [x] A sheet sized to its content scrolls when it is taller than the
   screen: `check-views` detent (Unreleased).
@@ -289,6 +290,15 @@ Three bugs fixed in an iPhone app, each now a rule with a check:
 - [ ] check-views contrast measures at the smallest Dynamic Type size an
   app allows, and reads Kotlin and Compose (`Color(0xFF…)` constants,
   `Text(color =)` on a `background(…)`).
+- [x] A line that breaks stays one block: `check-views` lone and
+  `check-ui` lone (Unreleased).
+- [ ] check-views lone follows a row's items into the type or function
+  that draws them in another file (does each stretch inside its
+  background?), reads a lone `Button` in a bordered style and a stack
+  built with `if` or `ForEach`; then Compose (a `FlowRow` whose items
+  have no `Modifier.weight`).
+- [ ] check-ui lone reads a CSS grid's rows (`grid-auto-flow`, a last
+  row with one item in a column of three).
 
 ## Next: the design-system rules (the owner's choice, 4 Dec 2026)
 

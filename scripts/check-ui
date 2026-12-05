@@ -12,7 +12,8 @@
 # "…", or has nothing moving in it). The measuring is in ui-audit.mjs,
 # beside this script, ui-motion.mjs, ui-join.mjs (a joined line that
 # breaks at its separator), ui-corner.mjs (a piece of a block rounded
-# where it meets the next piece) and ui-scale.mjs (a margin, padding, gap
+# where it meets the next piece), ui-lone.mjs (a row of chips broken onto
+# two lines, one line short of the other) and ui-scale.mjs (a margin, padding, gap
 # or radius off DESIGN.md's scale, the one check-scale reads: SCALE_FILE,
 # SCALE_OFF); the words a button may not say
 # alone are each language's, in copy-rules/<lang>.mjs.

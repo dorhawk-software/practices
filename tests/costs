@@ -13,9 +13,9 @@ scripts/check-scale	5f0a04703df3828e	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	0475a8a5
 scripts/check-shots	ca7dcd35d95eec1e	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	82f17472
 scripts/check-size	27deb84330214939	2026-12-04	950	0.6	0.6	0	0	0	0	0	-	27e18ef4
 scripts/check-surface	8d20c8289628f996	2026-12-04	976	0.1	0.1	0	0	0	0	0	-	fe259285
-scripts/check-ui	363cc735702aecbe	2026-12-04	984	7.7	7.4	0	0	0	0	0	-	c64974ab
+scripts/check-ui	51e1b8809df28dc2	2026-12-05	1015	8.5	8.2	0	0	0	0	0	-	f3b1985f
 scripts/check-ui-tests	7c44458f228a0cfe	2026-12-04	984	0.9	0.9	0	0	0	0	0	-	a870b873
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	39adf7f03c3da767	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	80b84296
-scripts/check-views	0c2431768bebb951	2026-12-05	1015	0.6	0.6	0	0	0	0	0	-	543d6efe
+scripts/check-views	eb9ed0a068252cff	2026-12-05	1015	0.6	0.6	0	0	0	0	0	-	605db606
 scripts/check-warnings	c6b7a976bf8bd4db	2026-12-04	950	0.1	0.1	0	0	0	0	0	-	58f9fb9e

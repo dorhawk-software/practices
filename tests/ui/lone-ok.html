@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>lone-ok</title>
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#fff;color:#222;margin:24px}
+.card{width:320px;background:#eeeeea;padding:16px;border-radius:12px;margin-bottom:16px}
+.lines{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px}
+.counter{flex:1 1 0;background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;white-space:nowrap}
+.chip{background:#dfe6ec;border-radius:8px;padding:6px 10px;font-weight:700;white-space:nowrap;text-align:center}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.wrap .chip{flex:1 0 auto}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+</style></head>
+<body>
+<!-- The counters share the first line in halves; the league chip takes the whole second line. -->
+<div class="card"><div class="lines">
+<div class="row"><div class="counter">12 day run</div><div class="counter">10 400 points</div></div>
+<div class="chip">Globex league</div>
+</div></div>
+<!-- A wrapping row whose items grow: the lone fifth takes its whole line. -->
+<div class="card"><div class="wrap">
+<div class="chip">Acme</div><div class="chip">Globex</div><div class="chip">Initech</div><div class="chip">Umbrella</div>
+<div class="chip">Hooli</div>
+</div></div>
+<!-- One line that fits: nothing broke. -->
+<div class="card"><div class="tags"><div class="chip">Acme</div><div class="chip">Globex</div></div></div>
+<!-- A heading over a card isn't a broken row: the paragraph paints nothing. -->
+<div class="card"><div class="lines"><p style="margin:0">Your leagues</p><div class="row"><div class="counter">Acme</div><div class="counter">Globex</div></div></div></div>
+<!-- Marked: a deliberate short line. -->
+<div class="card"><div class="lines" data-allow="lone: the add chip stays small, after the list">
+<div class="row"><div class="counter">Acme</div><div class="counter">Globex</div></div>
+<div class="chip" style="align-self:flex-start;text-align:left">Add</div>
+</div></div>
+</body></html>

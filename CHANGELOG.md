@@ -31,6 +31,17 @@ newest first, in the kinds common/changelog.md describes.
   it measured and how many it couldn't read. After this update, text
   under its ratio fails until its colour changes or it is marked
   `practices-allow contrast: <reason>`.
+- **A line that breaks stays one block** (`ui/visual-craft.md`). A row
+  of chips or buttons that breaks onto a second line keeps both lines'
+  edges: the items share each line, or the lone one takes its whole
+  line. `check-views` (lone) finds a SwiftUI `VStack` of an `HStack` of
+  chips beside one chip left at its natural width; `check-ui` (lone)
+  finds, on a board, a line of chips under two thirds of the width
+  beside one that spans it. Stretch the chip:
+  `.frame(maxWidth: .infinity)` before its background. After this
+  update, such a layout fails until it is stretched or marked
+  `practices-allow lone: <reason>` (`data-allow="lone: <reason>"` on a
+  board); `check-views --write-baseline` holds today's.
 
 ## 1.30.2 (2026-12-05)
 
