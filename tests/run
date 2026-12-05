@@ -2069,6 +2069,92 @@ done
 case $out in *Tab.swift* | *Pact.swift:9* | *Pact.swift:11*) bad "check-views passes a ring drawn under, a visible rim and a named end space" "$out" ;; *) ok ;; esac
 printf 'struct Sheet: View {\n    var body: some View {\n        ScrollView {\n            Text("x")\n                // practices-allow end: a sheet, not a tab, with its own close button\n                .padding(.bottom, 23)\n        }\n    }\n}\n' >"$p/App/Pact.swift"
 expect 0 "check-views passes a marked end space" "$p/.practices/bin/check-views"
+# --- check-views detent: a sheet sized to its content scrolls when it is taller than the screen (ui/behaviour.md)
+p=$(project)
+mkdir -p "$p/App"
+cat >"$p/App/Confirm.swift" <<'SWIFT'
+struct Confirm: View {
+    @State private var height: CGFloat = 300
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Close until tomorrow?")
+            Button("Close until tomorrow") { close() }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .presentationDetents([.height(height)])
+    }
+}
+struct Rename: View {
+    @State private var height: CGFloat = 300
+    var body: some View {
+        sheet
+            .presentationDetents([.height(height)])
+    }
+    private var sheet: some View {
+        VStack { Text("Name") }
+    }
+}
+struct Feed: View {
+    var body: some View { ScrollView { Text("the file scrolls elsewhere") } }
+}
+SWIFT
+cat >"$p/App/Fits.swift" <<'SWIFT'
+struct Fits: View {
+    @State private var height: CGFloat = 300
+    var body: some View {
+        ScrollView { sheet }
+            .scrollBounceBehavior(.basedOnSize)
+            .presentationDetents([.height(height)])
+    }
+    private var sheet: some View {
+        VStack { Text("a") }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+    }
+}
+struct Listed: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView { Text("a") }
+            Button("Continue") { go() }
+        }
+        .presentationDetents([.height(320)])
+    }
+}
+struct FitsList: ViewModifier {
+    @State private var height: CGFloat = 0
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, new in height = new }
+            .presentationDetents(height > 0 ? [.height(height)] : [.medium])
+    }
+}
+struct Elsewhere: View {
+    var body: some View {
+        VStack { Text("a") }.presentationDetents([.medium, .large])
+        Picked(choice: $choice).presentationDetents([.height(300)])
+    }
+}
+struct Wide: View {
+    var body: some View {
+        VStack {
+            ScrollView(.horizontal) { Text("a") }
+        }
+        // practices-allow detent: two words that never grow past one line
+        .presentationDetents([.height(120)])
+    }
+}
+SWIFT
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] || bad "check-views fails on a sheet sized to its content with nothing that scrolls" "$out"
+for want in '[detent] 2 findings. Rule: A sheet sized to its content scrolls when it is taller than the screen (.practices/docs/ui/behaviour.md)' \
+    'App/Confirm.swift:9 a sheet as tall as its content' 'App/Confirm.swift:16 a sheet as tall as its content' 'Fix: put the content in ScrollView'; do
+    case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
+done
+case $out in *Fits.swift*) bad "check-views passes a sheet that scrolls, one whose list scrolls, a medium detent, a view made elsewhere and a marked one" "$out" ;; *) ok ;; esac
+[ "$(printf '%s\n' "$out" | grep -c 'a sheet as tall')" = 2 ] && ok || bad "check-views reads the sheet's own view, not a scroll elsewhere in its file" "$out"
+printf 'struct Wide: View {\n    var body: some View {\n        VStack {\n            ScrollView(.horizontal) { Text("a") }\n        }\n        .presentationDetents([.height(120)])\n    }\n}\n' >"$p/App/Confirm.swift"
+out=$("$p/.practices/bin/check-views" 2>&1)
+[ $? = 1 ] && case $out in *'App/Confirm.swift:6 a sheet as tall'*) true ;; *) false ;; esac && ok || bad "check-views counts a sideways scroll as one that doesn't scroll the sheet" "$out"
 # --- check-views ratchet: an app adopting the kit holds today's findings per file and rule (common/gates.md)
 p=$(project)
 mkdir -p "$p/App"

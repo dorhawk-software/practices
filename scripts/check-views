@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The views gate: SwiftUI views read for ten rules. In the Swift
+# The views gate: SwiftUI views read for eleven rules. In the Swift
 # files (MOTION_FILES, the same files check-motion reads) it finds:
 # - join (ui/visual-craft.md, "A joined line breaks between its parts"):
 #   a Text joining parts with " · " or " | " that may wrap at the dot;
@@ -20,7 +20,10 @@
 # - ring (ui/visual-craft.md, "No background leaks at a ring's edge"): a
 #   ground-coloured stroke over a filled shape of the same size;
 # - end (ui/visual-craft.md, "Every scrolling screen ends the same distance
-#   above the tab bar"): a scroll whose end space is written as a number.
+#   above the tab bar"): a scroll whose end space is written as a number;
+# - detent (ui/behaviour.md, "A sheet sized to its content scrolls when it
+#   is taller than the screen"): a sheet sized with .height(…) that has
+#   nothing in it that scrolls.
 # The reading is in view-audit.py; design boards are measured by check-ui
 # (join, stack, menu, stripe).
 #
@@ -46,6 +49,7 @@
 #   // practices-allow tap: the search field stays while its results are tapped
 #   // practices-allow ring: a visible rim in the accent colour
 #   // practices-allow end: a sheet, not a tab, with its own close button
+#   // practices-allow detent: two words that never grow past one line
 #
 # Why: one iPhone app on 25 Nov 2026. Today read "tento týden ·" over
 # "celkem 18"; the Focus card had "Close all until 04:00" and "Until a

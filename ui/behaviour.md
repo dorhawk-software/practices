@@ -156,6 +156,38 @@ runs in lint, claude-hook and pre-commit. That each screen is reached
 and its button asserted, in dark too, is the tests' job and review's.
 Other platforms: review.
 
+## A sheet sized to its content scrolls when it is taller than the screen
+
+**What.** A sheet as tall as what it holds keeps that content in a
+scroll view. The scroll view scrolls only when the content doesn't fit,
+so at the usual sizes the sheet looks the same.
+
+**Why.** On 4 Dec 2026 an iPhone app's confirmation sheet was a plain
+VStack. It was measured with `.onGeometryChange` and presented with
+`.presentationDetents([.height(height)])`. At Accessibility XXXL it ran
+off the top and the bottom of the screen, and neither button could be
+reached. At Accessibility L its big button read "CLOSE UNTIL TO…". A UI
+test failed on it (no button hittable after six swipes) and passed once
+the content scrolled.
+
+**Apply.**
+1. iOS (SwiftUI): `ScrollView { content }.scrollBounceBehavior(.basedOnSize)`,
+   with `.presentationDetents([.height(height)])` on the scroll view.
+2. Measure the content inside the scroll view (`.onGeometryChange` on
+   the inner view): nothing squeezes it there, so it is its whole height.
+3. Buttons that must stay in reach go in `.safeAreaInset(edge: .bottom)`
+   of the scroll view.
+4. A UI test at the largest accessibility size scrolls to each button
+   and asserts it is hittable.
+
+**Check.** `check-views` (detent) finds, in Swift, a
+`.presentationDetents` with a `.height(…)` on a view with nothing that
+scrolls: a stack, or a property, function or struct of the same file,
+with no `ScrollView`, `List`, `Form` or `.onScrollGeometryChange` in it.
+It runs in lint, claude-hook and pre-commit. Marked
+`practices-allow detent: <the reason>`. A view made in another file, and
+Kotlin, Compose and the web: review, at the largest text size.
+
 ## An accessibility audit runs on every screen, the first-run ones too
 
 **What.** A UI test runs the platform's accessibility audit on every

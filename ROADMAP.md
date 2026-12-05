@@ -265,6 +265,16 @@ Found by the review before 1.30.2's release, fixed:
 - [x] The adopt and gate skills name check-scale's and check-views'
   ratchets; templates/config's VIEWS_BASELINE sits under its own comment.
 
+## Next: what an app's largest text size and audit found (4–5 Dec 2026)
+
+Three bugs fixed in an iPhone app, each now a rule with a check:
+
+- [x] A sheet sized to its content scrolls when it is taller than the
+  screen: `check-views` detent (Unreleased).
+- [ ] check-views detent follows a view made in another file into the
+  sheet (`Sheet(…).presentationDetents([.height(h)])`), and reads Kotlin
+  and Compose (`ModalBottomSheet` without `verticalScroll`).
+
 ## Next: the design-system rules (the owner's choice, 4 Dec 2026)
 
 From the do's and don'ts of 134 published DESIGN.md analyses

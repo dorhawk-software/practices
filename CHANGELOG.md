@@ -3,6 +3,18 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **A sheet sized to its content scrolls when it is taller than the
+  screen** (`ui/behaviour.md`). `check-views` (detent) finds a SwiftUI
+  sheet sized with `.presentationDetents([.height(…)])` that has nothing
+  in it that scrolls. Put the content in `ScrollView { … }` with
+  `.scrollBounceBehavior(.basedOnSize)`. After this update, such a sheet
+  fails until it scrolls or is marked `practices-allow detent: <reason>`;
+  `check-views --write-baseline` holds today's.
+
 ## 1.30.2 (2026-12-05)
 
 ### New

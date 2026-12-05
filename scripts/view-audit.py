@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for ten of the craft
+"""check-views' reading half: SwiftUI views read for eleven of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -47,6 +47,11 @@ rules. Each finding names its rule.
 - end (ui/visual-craft.md, "Every scrolling screen ends the same distance
   above the tab bar"): a ScrollView or List whose end space is a number
   written on that screen, not one shared margin.
+- detent (ui/behaviour.md, "A sheet sized to its content scrolls when it
+  is taller than the screen"): a .presentationDetents with a .height(…)
+  on a stack, or on a property, function or struct of the same file,
+  with no ScrollView, List, Form or .onScrollGeometryChange in it. At
+  the largest text sizes the sheet runs past the screen.
 
     view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
 
@@ -67,6 +72,7 @@ of three words or more:
     // practices-allow tap: the search field stays while its results are tapped
     // practices-allow ring: a visible rim in the accent colour
     // practices-allow end: a sheet, not a tab, with its own close button
+    // practices-allow detent: two words that never grow past one line
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -93,7 +99,7 @@ _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
 strip, matching, line_of = _motion.strip, _motion.matching, _motion.line_of
 
-ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap", "ring", "end")}
+ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch", "tap", "ring", "end", "detent")}
 TEXT = re.compile(r"(?<![\w.])Text\s*\(")
 # A separator beside an ordinary space, where a line may break. Tied with no-break spaces
 # (U+00A0) on both sides, it can't: that passes, the fix for a dot inside a sentence.
@@ -579,6 +585,84 @@ def end_audit(text, code, lines):
     return [f for f in found if f]
 
 
+# detent: a sheet as tall as its content, with nothing in it that scrolls.
+DETENT = re.compile(r"\.presentationDetents\s*\(")
+SCROLLS = re.compile(r"(?<![\w.])(?:ScrollView(?!\s*\(\s*\.horizontal)|List|Form)\s*[({]|\.onScrollGeometryChange\b")
+STACKS = re.compile(r"(?:VStack|LazyVStack|HStack|ZStack|Group|Grid|NavigationStack)\b")
+
+
+def back_over(code, j):
+    """From a ")" or "}" at j, the index just before the bracket that opens it."""
+    opener, depth = "(" if code[j] == ")" else "{", 0
+    for i in range(j, -1, -1):
+        depth += code[i] == code[j]
+        depth -= code[i] == opener
+        if depth == 0:
+            return i - 1
+    return -1
+
+
+def chain_root(code, at):
+    """Where the view starts that the modifier at `at` (its ".") is chained on: back over the
+    modifiers before it, their arguments and closures (`label:` ones too), to the first name."""
+    k = at
+    while True:
+        j = k - 1
+        while j >= 0 and code[j].isspace():
+            j -= 1
+        start = j + 1
+        while j >= 0 and code[j] in ")}":
+            j = back_over(code, j)
+            start = j + 1
+            while j >= 0 and code[j].isspace():
+                j -= 1
+            label = re.search(r"\b\w+\s*:$", code[max(0, j - 40):j + 1])
+            if label and code[j:j + 1] == ":" and code[start:start + 1] == "{":
+                j -= len(label.group(0))
+                while j >= 0 and code[j].isspace():
+                    j -= 1
+        end = j + 1
+        while j >= 0 and (code[j].isalnum() or code[j] == "_"):
+            j -= 1
+        if j + 1 == end:
+            return start
+        if j >= 0 and code[j] == "#":
+            # An #endif closes a block of modifiers: on, from its #if.
+            k = code.rfind("#if", 0, j)
+            if k < 0:
+                return end
+            continue
+        if j >= 0 and code[j] == ".":
+            k = j
+            continue
+        return j + 1
+
+
+def view_named(code, name):
+    """What a name stands for in this file: a property's or a function's body, or a struct's."""
+    n = re.escape(name)
+    m = re.search(r"\b(?:var\s+" + n + r"\s*:[^{=\n]*|func\s+" + n + r"\s*\([^)]*\)[^{\n]*|struct\s+" + n + r"\b[^{]*)\{", code)
+    return code[m.end() - 1:matching(code, m.end() - 1, "{", "}")] if m else None
+
+
+def detent_audit(text, code, lines):
+    found = []
+    for m in DETENT.finditer(code):
+        args = code[m.end() - 1:matching(code, m.end() - 1, "(", ")")]
+        if not re.search(r"\.height\s*\(", args):
+            continue
+        held = code[chain_root(code, m.start()):m.start()]
+        # A name or a view of this file (`sheet.presentationDetents`, `Sheet().presentationDetents`) is read where it's made.
+        name = re.match(r"([A-Za-z_]\w*)\s*(?:\(\s*\))?\s*(?:\.|$)", held)
+        own = view_named(code, name.group(1)) if name else None
+        if SCROLLS.search(held) or (own and SCROLLS.search(own)):
+            continue
+        if own is None and not STACKS.match(held):
+            continue  # made in another file, or a modifier's content: not read here
+        found.append(judged("detent", lines, line_of(code, m.start()), "a sheet as tall as its content (.presentationDetents([.height(…)])) with nothing in it that scrolls: at the largest text sizes it runs past the screen, and its buttons can't be reached."))
+    return [f for f in found if f]
+
+
 def calls_elsewhere(code):
     """What the file calls outside its Buttons (a .task, an init, another function), its own declarations left out."""
     spans = [(m.start(), button_end(code, m.start())[1]) for m in BUTTON.finditer(code)]
@@ -605,7 +689,7 @@ def audit(text, project):
             + stripe_audit(text, code, lines) + back_audit(text, code, lines, project["buttons"] | button_calls(code))
             + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code)))
             + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code))
-            + ring_audit(text, code, lines) + end_audit(text, code, lines))
+            + ring_audit(text, code, lines) + end_audit(text, code, lines) + detent_audit(text, code, lines))
 
 
 def project_calls(listing):
@@ -656,6 +740,9 @@ RULES = {
     "end": ("Every scrolling screen ends the same distance above the tab bar", "ui/visual-craft.md",
             "set the space once for every tab, a shared content margin (one modifier or token every scrolling screen uses), and take this screen's own number out.",
             "an app's five tabs, scrolled to the bottom, ended 23, 26, 30, 8 and 22 pt above the floating tab bar (2 Dec 2026). The owner: \"exactly the things which make the design look cheap\"."),
+    "detent": ("A sheet sized to its content scrolls when it is taller than the screen", "ui/behaviour.md",
+               "put the content in ScrollView { … }.scrollBounceBehavior(.basedOnSize), measure the view inside it (.onGeometryChange) for the height you give .presentationDetents: it scrolls only when it doesn't fit.",
+               "an app's confirmation sheet was a VStack sized with .presentationDetents([.height(height)]) (4 Dec 2026): at Accessibility XXXL it ran off both ends of the screen, and neither button could be reached."),
 }
 
 
