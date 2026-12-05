@@ -398,7 +398,7 @@ out. Kotlin, Compose, GPUI and JS style objects aren't read yet
 [Google's DESIGN.md format](https://github.com/google-labs-code/design.md):
 the tokens in its front matter (`colors:`, `typography:`, `rounded:`,
 `spacing:`), the prose in `## ` sections in the format's order. The kit
-adds two parts: a Do line and a Don't line naming each token, and a
+adds two parts: a Do line and a Don't line naming each colour token, and a
 `## Known gaps` section. Every colour the code declares is a token there,
 in both themes, and every token is drawn somewhere.
 
@@ -407,9 +407,11 @@ for contrast. Its `DESIGN.md` had never listed the button's orange at
 all. The design source and the code had drifted apart, and no check
 noticed: the scale was checked, the colours weren't. The format is
 Google's because agents and design tools read it, and its tokens win
-where the prose disagrees. The Do's and Don'ts per token come from the
+where the prose disagrees. The Do's and Don'ts per colour come from the
 owner's count of 134 published brand DESIGN.md analyses (4 Dec 2026):
-a token without them is a value nobody knows how to use.
+a colour without them is a value nobody knows how to use. On an iOS
+app on 5 Dec 2026, asking them of every token found 31 lines missing,
+18 of them for type, spacing and radii; the owner kept the colours'.
 
 **Apply.**
 1. Take the format from the template,
@@ -420,15 +422,19 @@ a token without them is a value nobody knows how to use.
 2. Name the radii by role: `button`, `control`, `card`, `sheet`; a pill
    is `9999px`. Native apps may write `pt` or `dp` where Google writes
    `px`.
-3. Every token gets a `**Do**` and a `**Don't**` line naming it in
-   backticks: `` `primary` ``.
+3. Every colour token gets a `**Do**` and a `**Don't**` line naming it
+   in backticks: `` `primary` ``. A type size, a spacing or a radius may
+   have them too; only a colour must (the owner, 5 Dec 2026: a colour is
+   misused in ways a spacing isn't).
 4. A new colour in code is a new token first, with its two lines. A
    colour nothing draws any more leaves the file.
 5. Say what isn't settled under `## Known gaps`, or write "None.".
 
 **Check.** `check-design` (rules `format` and `drift`), once `DESIGN.md`
 is there and declares the design, reads it (`DESIGN_FILE`, `SCALE_FILE`)
-and the Swift and CSS `check-scale` reads. Of Google's
+and the Swift and CSS `check-scale` reads, less the parts with a palette
+of their own that `PALETTE_EXCLUDE` names (a website; each with its
+reason, and every run counts them). Of Google's
 format it checks: the front matter and `name:`, the format's keys only
 (a typo is named), colours that parse, `rounded:` and `spacing:` values
 that are dimensions, `{group.token}` references that resolve, a

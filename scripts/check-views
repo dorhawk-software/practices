@@ -89,6 +89,9 @@
 . "$(dirname "$0")/lib.sh"
 # The ratchet (here, not in lib.sh, as check-scale's: the checks that hash lib.sh keep their benchmarks).
 VIEWS_BASELINE=${VIEWS_BASELINE-.practices/views-baseline}
+# The parts with a palette of their own (git pathspecs, :(exclude,glob)Website/**), each with its reason:
+# the palette rule leaves them out, as check-design's drift does.
+PALETTE_EXCLUDE=${PALETTE_EXCLUDE-}
 mode=
 case ${1:-} in
 --write-baseline | --held)
@@ -130,8 +133,13 @@ if [ -z "$design" ]; then
         fi
     done
 fi
+# The Swift files PALETTE_EXCLUDE leaves out of the palette: all of them, less those it keeps.
+read -r -a apart <<<"$PALETTE_EXCLUDE"
+git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.swift' | LC_ALL=C sort >"$all.swift"
+git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.swift' ${apart[@]+"${apart[@]}"} | LC_ALL=C sort |
+    LC_ALL=C comm -23 "$all.swift" - >"$all.apart"
 python3 "$PRACTICES_BIN/view-audit.py" --buttons "$all" --catalogs "$all.catalogs" --baseline "$VIEWS_BASELINE" --ratchet "$mode" \
-    --design "$design" "${files[@]}"
+    --design "$design" --apart "$all.apart" "${files[@]}"
 st=$?
-rm -f "$all" "$all.catalogs"
+rm -f "$all" "$all.catalogs" "$all.swift" "$all.apart"
 exit $st

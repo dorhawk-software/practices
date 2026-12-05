@@ -233,7 +233,7 @@ def format_findings(d):
         last = max(last, order.index(k))
     keys = {section_key(t) for _, t in d.sections}
     if "dos" not in keys:
-        out.append((len(d.raw) if d.text else 1, "has no \"## Do's and Don'ts\" section: each token gets a Do and a Don't there."))
+        out.append((len(d.raw) if d.text else 1, "has no \"## Do's and Don'ts\" section: each colour token gets a Do and a Don't there."))
     if "gaps" not in keys:
         out.append((len(d.raw) if d.text else 1, "has no \"## Known gaps\" section: say what the design doesn't settle yet, or \"None.\""))
     out += do_findings(d, "dos" in keys)
@@ -286,12 +286,14 @@ def do_lines(d):
 
 
 def do_findings(d, has_section):
-    """A token no Do line or no Don't line names, in backticks (`chestnut` or `colors.chestnut`)."""
+    """A colour token no Do line or no Don't line names, in backticks (`chestnut` or `colors.chestnut`). Colours
+    only: a colour is misused in ways a type size or a spacing isn't (the owner, 5 Dec 2026, after 31 such
+    findings on an iOS app, 18 of them on type, spacing and radii)."""
     if not has_section:
         return []
     lines = do_lines(d)
     out = []
-    for group in GROUPS:
+    for group in ("colors",):
         for path, (_, ln) in d.tokens(group).items():
             short = path.split(".", 1)[1]
             names = {f"`{path}`", f"`{short}`", f"`{path.split('.')[-1]}`"}

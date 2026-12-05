@@ -11,9 +11,11 @@ newest first, in the kinds common/changelog.md describes.
   draws** (`ui/design-before-build.md`). `check-design` reads `DESIGN.md`
   as Google's DESIGN.md format writes it (front matter, its keys, colours,
   dimensions, references, a `primary` colour, the sections in order), and
-  asks for a Do and a Don't line naming each token and a `## Known gaps`
-  section. Every colour constant in the Swift and CSS must be a token's
-  colour, in both themes, and every token must be drawn. Start from
+  asks for a Do and a Don't line naming each colour token and a
+  `## Known gaps` section. Every colour constant in the Swift and CSS
+  must be a token's colour, in both themes, and every token must be
+  drawn. A part with a palette of its own, such as a website, is named in
+  `PALETTE_EXCLUDE` with its reason, and left out. Start from
   `.practices/docs/templates/DESIGN.md.example`. After this update, a
   project whose code declares colours fails until `DESIGN.md` holds them,
   or a line is marked `practices-allow drift: <reason>`;
@@ -22,7 +24,9 @@ newest first, in the kinds common/changelog.md describes.
   (`ui/visual-craft.md`). `check-views` and `check-ui` (action) find
   text in the action colour (`DESIGN.md`'s `primary`, or the app's tint)
   outside a button, a link or a selection, the action colour filling a
-  screen, and two primary buttons side by side. After this update, such
+  screen, and two primary buttons side by side. On boards they read the
+  product's screens only (`data-frame`, or a `.phone` or `.device`
+  frame), not a proposal's page around them. After this update, such
   a view fails until it changes or is marked
   `practices-allow action: <reason>`; `check-views --write-baseline` and
   `check-ui --write-baseline` hold today's.
@@ -30,8 +34,11 @@ newest first, in the kinds common/changelog.md describes.
   (`ui/visual-craft.md`). With `DESIGN.md` colours, `check-views` and
   `check-ui` (palette) find a colour with a hue that no token holds, and
   pure white or black text or page that `DESIGN.md` holds no token for.
-  Content (a `Canvas`, images, `data-content`) brings its own colours.
-  Fix with a token, or record the colour in `DESIGN.md` first.
+  Content brings its own colours: a picture drawn in SwiftUI (a mascot,
+  a flag, a `Canvas`), code inside `#if DEBUG`, images, an app's icon or
+  a logo, `data-content`, and the parts `PALETTE_EXCLUDE` names. On
+  boards, only the screens are read. Fix with a token, or record the
+  colour in `DESIGN.md` first.
 - **One button shape, and one radius per role** (`ui/visual-craft.md`).
   `check-views` and `check-ui` (shape) hold every button to `DESIGN.md`'s
   `rounded.button` (a pill at `9999px`), or, with none, to the project's

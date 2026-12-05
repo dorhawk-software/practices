@@ -6,14 +6,19 @@
 // - action (ui/visual-craft.md, "The action colour marks actions and
 //   selection only"): text in the action colour (colors.primary and its
 //   variants) outside a button, a link, a label or a selected item; an
-//   element filled with it over an eighth of its screen (the phone frame,
-//   data-frame, or the window); and a second primary button (a target
-//   filled with it) in one phone frame.
+//   element filled with it over an eighth of its screen; and a second
+//   primary button (a target filled with it) in one screen.
 // - palette (ui/visual-craft.md, "A palette of neutrals and the declared
 //   accents"): a text, fill or border colour with a hue that no colour
 //   token holds (a tint of a token passes); and pure white or black text,
-//   or a pure white or black page, that DESIGN.md holds no token for.
-//   Pictures, SVG and anything inside data-content are content.
+//   or a pure white or black screen, that DESIGN.md holds no token for.
+//   Pictures, SVG, an app's icon or a logo (role=img, class logo or
+//   app-icon, or icon with a brand's class beside it) and anything inside
+//   data-content are content.
+// Both read the product's screens only: each data-frame, or, on a board
+// that marks none, each outermost .phone or .device. The page around them
+// (a proposal's labels and notes) isn't the product, and a board with no
+// screen is left out of these two rules; every run counts those boards.
 // - shape (ui/visual-craft.md, "One button shape, and one radius per
 //   role"): a painted button that isn't rounded.button's shape (a pill
 //   at 9999px), or, with none declared, isn't the board's most common
@@ -25,6 +30,9 @@
 // Why: the owner's choice of 4 Dec 2026, from counting the do's and
 // don'ts of 134 published brand DESIGN.md analyses.
 import { readFileSync } from "node:fs";
+
+// The boards whose action colour and palette weren't read: they mark no screen (ui-report.mjs prints the count).
+export const screenless = new Set();
 
 // --- DESIGN.md's front matter: { action, tokens, roles }, or null when it declares no colour and no radius.
 export function readDesign(path) {
@@ -90,9 +98,15 @@ function page(cfg) {
   const token = (c) => cfg.tokens.some((t) => near(t, c));
   const ownText = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   const selected = (e) => e.closest("[aria-selected=true], [aria-current]:not([aria-current=false]), [aria-pressed=true], [aria-checked=true]");
-  const frames = [...document.querySelectorAll("[data-frame]")].filter(shown);
-  const all = [...document.body.querySelectorAll("*")].filter((e) => !(e instanceof SVGElement) && shown(e) && (!frames.length || e.closest("[data-frame]")));
-  const content = (e) => e.closest("img, picture, video, canvas, svg, [data-content]");
+  const marked = [...document.querySelectorAll("[data-frame]")].filter(shown);
+  const frames = marked.length ? marked : [...document.querySelectorAll(".phone, .device")].filter((e) => shown(e) && !e.parentElement.closest(".phone, .device"));
+  const screenOf = (e) => frames.find((f) => f.contains(e));
+  const all = [...document.body.querySelectorAll("*")].filter((e) => !(e instanceof SVGElement) && shown(e) && screenOf(e));
+  const brandIcon = (e) => e.classList.contains("icon") && e.classList.length > 1;
+  const content = (e) => {
+    for (let a = e; a && a.nodeType === 1; a = a.parentElement) if (brandIcon(a)) return a;
+    return e.closest("img, picture, video, canvas, svg, [data-content], [role=img], .logo, .app-icon");
+  };
   const targets = (root) => [...root.querySelectorAll(cfg.targets)].filter((e) => shown(e) && !selected(e) && !e.disabled && e.getAttribute("aria-disabled") !== "true");
 
   if (cfg.action.length) {
@@ -102,7 +116,7 @@ function page(cfg) {
         add("action", e, `"${words(e)}" (${label(e)}) is set in the action colour ${hex(c)}, outside a button, a link or a selection: it reads as something to tap.`);
       const bg = rgba(cs(e).backgroundColor);
       if (!action(bg)) continue;
-      const screen = e.closest("[data-frame]"), sr = screen ? screen.getBoundingClientRect() : { width: innerWidth, height: innerHeight };
+      const sr = screenOf(e).getBoundingClientRect();
       const r = e.getBoundingClientRect();
       if (r.width * r.height >= (sr.width * sr.height) / 8)
         add("action", e, `${label(e)} fills ${Math.round((r.width * r.height * 100) / (sr.width * sr.height))}% of its screen with the action colour ${hex(bg)}: a large fill of it makes the whole page read as one button.`);
@@ -132,10 +146,12 @@ function page(cfg) {
     }
     for (const [k, { e, what, n }] of off)
       add("palette", e, `${k} (the ${what} of ${label(e)}${n > 1 ? `, and ${n - 1} more` : ""}) has a hue no colour token in DESIGN.md holds.`, `off|${k}`);
-    const grounds = frames.length ? frames : [document.body, document.documentElement];
-    for (const g of grounds) {
-      const c = rgba(cs(g).backgroundColor);
-      if (pure(c)) { add("palette", g, `the page (${label(g)}) is pure ${c[0] ? "white" : "black"}, which DESIGN.md holds no token for.`, `pure-page|${label(g)}`); break; }
+    // A screen's ground: the deepest painted element that covers most of it (the screen inside a phone's bezel).
+    const area = (e) => { const r = e.getBoundingClientRect(); return r.width * r.height; };
+    for (const f of frames) {
+      const g = [f, ...f.querySelectorAll("*")].filter((e) => shown(e) && (rgba(cs(e).backgroundColor) || [0, 0, 0, 0])[3] >= 0.5 && area(e) >= area(f) * 0.8).pop();
+      const c = g && rgba(cs(g).backgroundColor);
+      if (pure(c)) { add("palette", g, `the screen (${label(g)}) is pure ${c[0] ? "white" : "black"}, which DESIGN.md holds no token for.`, `pure-page|${label(g)}`); break; }
     }
   }
 
@@ -179,7 +195,7 @@ function page(cfg) {
       if (!ok) add("shape", e, `${label(e)}, a ${role}, is ${shapeOf(x)}; DESIGN.md's rounded.${role} is ${r >= 999 ? "a pill" : r + " px"}.`, `role|${role}|${label(e)}|${words(e)}`);
     }
   }
-  return out;
+  return { out, screens: frames.length, where: location.pathname };
 }
 
 export async function designAudit(s, design, targets) {
@@ -187,5 +203,6 @@ export async function designAudit(s, design, targets) {
   const cfg = { ...design, targets };
   const r = await s("Runtime.evaluate", { expression: `(${page.toString()})(${JSON.stringify(cfg)})`, returnByValue: true });
   if (r.exceptionDetails) throw new Error(`the design-system checks failed in the page: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
-  return r.result.value;
+  if (!r.result.value.screens) screenless.add(r.result.value.where);
+  return r.result.value.out;
 }

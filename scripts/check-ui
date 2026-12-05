@@ -14,7 +14,7 @@
 # breaks at its separator), ui-corner.mjs (a piece of a block rounded
 # where it meets the next piece), ui-lone.mjs (a row of chips broken onto
 # two lines, one line short of the other), ui-design.mjs (the action colour,
-# the palette and the button shape DESIGN.md declares) and ui-scale.mjs (a margin, padding, gap
+# the palette, read inside the product's screens only, and the button shape DESIGN.md declares) and ui-scale.mjs (a margin, padding, gap
 # or radius off DESIGN.md's scale, the one check-scale reads: SCALE_FILE,
 # SCALE_OFF); the words a button may not say
 # alone are each language's, in copy-rules/<lang>.mjs.

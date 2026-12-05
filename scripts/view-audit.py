@@ -75,7 +75,7 @@ rules. Each finding names its rule.
   DESIGN.md (--design, design_md.py) in view_design.py, which documents
   each.
 
-    view-audit.py [--buttons LIST] [--catalogs LIST] [--design FILE] FILE...
+    view-audit.py [--buttons LIST] [--catalogs LIST] [--design FILE] [--apart LIST] FILE...
 
 --buttons LIST is a file of paths, one a line: the Swift files whose
 buttons count as ways back, the whole project's when only a few files
@@ -152,7 +152,7 @@ def audit(path, text, project):
             + stretch_audit(text, code, lines) + tap_audit(text, code, lines, project["ends"] or ends_editing(code))
             + ring_audit(text, code, lines) + end_audit(text, code, lines) + detent_audit(text, code, lines)
             + hit_audit(text, code, lines) + contrast_audit(code, lines, project["contrast"]) + lone_audit(text, code, lines)
-            + view_design.action_audit(code, lines, design, _contrast) + view_design.palette_audit(code, lines, design, _contrast)
+            + view_design.action_audit(code, lines, design, _contrast) + view_design.palette_audit(path, code, lines, design, _contrast)
             + view_design.shape_audit(path, lines, design))
 
 
@@ -241,7 +241,7 @@ RULES = {
 
 def main(argv):
     findings, broken = [], []
-    lists = {"--buttons": "", "--catalogs": "", "--baseline": "", "--ratchet": "", "--design": ""}
+    lists = {"--buttons": "", "--catalogs": "", "--baseline": "", "--ratchet": "", "--design": "", "--apart": ""}
     while argv[:1] and argv[0] in lists:
         lists[argv[0]], argv = argv[1], argv[2:]
     try:
@@ -252,6 +252,8 @@ def main(argv):
     contrast = _contrast.Contrast()
     spec = design_md.Design(lists["--design"]) if lists["--design"] else None
     design = view_design.Ctx(spec, contrast)
+    if lists["--apart"]:
+        design.apart = {x for x in open(lists["--apart"], encoding="utf-8").read().split("\n") if x}
     buttons, elsewhere, ends = project_calls(lists["--buttons"], contrast, design)
     project = {"buttons": buttons, "elsewhere": elsewhere, "ends": ends, "catalog": catalog, "contrast": contrast, "design": design}
     for path in argv:

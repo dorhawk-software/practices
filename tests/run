@@ -1086,6 +1086,11 @@ for want in '"Kept for a year." (p.lede) is set in the action colour #2B4C7E, ou
 done
 expect 0 "check-ui passes one primary button, a link, a selected chip, the palette's tokens, content and the declared shapes" \
     "$p/.practices/bin/check-ui" design/design-ok.html
+# Only the screens: a phone marked by its class, not the proposal's page around it; an app's icon is content.
+out=$("$p/.practices/bin/check-ui" design/screens.html design/notes.html 2>&1)
+case $out in *'#E8532C (the fill of span.badge) has a hue no colour token in DESIGN.md holds.'*) ok ;; *) bad "check-ui reads the palette inside a phone marked .phone" "$out" ;; esac
+case $out in *span.yes* | *p.muted* | *b.rec* | *icon.globex* | *'is pure'*) bad "check-ui leaves the page around the screens, a page with no screen, an app's icon and a phone's bezel out of the palette" "$out" ;; *) ok ;; esac
+case $out in *'Left out of the action colour and the palette: 1 board marking no screen'*) ok ;; *) bad "check-ui counts the boards it read no screen on" "$out" ;; esac
 # No rounded.button: the board's buttons are held to each other.
 sed -i.bak '/^  button: /d' "$p/DESIGN.md" && rm "$p/DESIGN.md.bak"
 out=$("$p/.practices/bin/check-ui" design/design.html 2>&1)
@@ -2547,10 +2552,50 @@ for want in '[action] 4 findings. Rule: The action colour marks actions and sele
     '[shape] 2 findings. Rule: One button shape, and one radius per role (.practices/docs/ui/visual-craft.md)' \
     "App/Theme.swift:18 BoxStyle is drawn as a rectangle (8 pt corners); DESIGN.md's rounded.button is pill." \
     "App/Bad.swift:13 a sheet rounded 12 pt, where DESIGN.md's rounded.sheet is 24." \
-    'check-views design (DESIGN.md): action colour colors.primary #2B4C7E; palette 4 colour tokens; rounded.button a pill'; do
+    'check-views design (DESIGN.md): action colour colors.primary #2B4C7E; palette 4 colour tokens, 1 colours in pictures, 0 in debug-only code, 0 files by PALETTE_EXCLUDE left out; rounded.button a pill'; do
     case $out in *"$want"*) ok ;; *) bad "check-views finds $want" "$out" ;; esac
 done
 case $out in *Good.swift*) bad "check-views passes a tinted link in a button, a selection, a quiet and a branched main button, a Canvas, a token's white, a marked colour and a ForEach's rows" "$out" ;; *) ok ;; esac
+# Pictures bring their own colours: a mascot drawn with shapes, a Shape, code only a debug build compiles, and the
+# files PALETTE_EXCLUDE names. A view with a control keeps its palette, shapes or not.
+cat >"$p/App/Art.swift" <<'SWIFT'
+struct Mascot: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(Color(hex: 0xFFD45C))
+            Ellipse().fill(Color(hex: 0x9A6B32))
+            Text("z z").foregroundStyle(.black)
+        }
+    }
+}
+
+struct Beak: Shape {
+    func path(in rect: CGRect) -> Path { Path(rect).applying(.identity) }
+    static let tint = Color(hex: 0xE8532C)
+    func painted() -> some View { self.fill(Color(hex: 0xC4302B)) }
+}
+
+#if DEBUG
+struct StorePlate: View {
+    var body: some View {
+        Text("Notes, kept").foregroundStyle(Color(hex: 0x5B8CFF))
+    }
+}
+#endif
+
+struct Tile: View {
+    var body: some View {
+        Button { open() } label: { Circle().fill(Color(hex: 0x7E44B3)) }
+    }
+}
+SWIFT
+mkdir -p "$p/Site"
+printf 'struct Promo: View {\n    var body: some View { Text("Hi").background(Color(hex: 0x08767A)) }\n}\n' >"$p/Site/Promo.swift"
+printf "PALETTE_EXCLUDE=':(exclude,glob)Site/**'\n" >>"$p/.practices/config" # the site's own palette
+out=$("$p/.practices/bin/check-views" 2>&1)
+case $out in *'App/Art.swift:27 Color(hex:0x7E44B3) draws #7E44B3'*) ok ;; *) bad "check-views holds a control's colours to the palette, shapes or not" "$out" ;; esac
+case $out in *'App/Art.swift:'[0-9]' '* | *'App/Art.swift:1'[0-9]' '* | *'App/Art.swift:2'[0-2]' '* | *Promo.swift*) bad "check-views leaves a drawn mascot, a Shape, debug-only code and PALETTE_EXCLUDE's files out of the palette" "$out" ;; *) ok ;; esac
+case $out in *'palette 4 colour tokens, 5 colours in pictures, 1 in debug-only code, 1 files by PALETTE_EXCLUDE left out'*) ok ;; *) bad "check-views counts what the palette left out" "$out" ;; esac
 # --- check-views ratchet: an app adopting the kit holds today's findings per file and rule (common/gates.md)
 p=$(project)
 mkdir -p "$p/App"
@@ -2811,6 +2856,10 @@ case $out in *Flap.swift*) bad "check-design passes a colour marked with its rea
 printf 'extension Brand {\n    static let flap = Color(hex: 0xE8532C) // practices-allow drift: old\n}\n' >"$p/App/Flap.swift"
 out=$("$p/.practices/bin/check-design" 2>&1)
 case $out in *'App/Flap.swift:2 marks an exception without its reason'*) ok ;; *) bad "check-design refuses a mark without its reason" "$out" ;; esac
+printf "PALETTE_EXCLUDE=':(exclude,glob)web/**'\n" >>"$p/.practices/config" # the website has its own palette
+out=$("$p/.practices/bin/check-design" 2>&1)
+case $out in *site.css*) bad "check-design's drift leaves out what PALETTE_EXCLUDE names" "$out" ;; *'drift leaves out 1 file by PALETTE_EXCLUDE'*) ok ;; *) bad "check-design says what PALETTE_EXCLUDE left out" "$out" ;; esac
+sed -i.bak '/^PALETTE_EXCLUDE=/d' "$p/.practices/config" && rm "$p/.practices/config.bak"
 rm "$p/App/Flap.swift" "$p/web/site.css"
 # Google's format, broken one way each.
 cat >"$p/DESIGN.md" <<'MD'
@@ -2856,15 +2905,15 @@ for want in "DESIGN.md:3 colours: isn't a key of the format, so no tool reads it
     '"## Overview" comes after a section the format puts later' \
     '"## Colors" is a second section of that name (first at line 18)' \
     "colors.ink has no Don't line naming it (\`ink\`)" \
-    'rounded.card has no Do line and no Don'"'"'t line naming it' \
     'has no "## Known gaps" section'; do
     case $out in *"$want"*) ok ;; *) bad "check-design finds $want" "$out" ;; esac
 done
+case $out in *'rounded.card has no Do'* | *'typography.body has no Do'* | *'spacing.row has no Do'*) bad "check-design asks a Do and a Don't of colour tokens only" "$out" ;; *) ok ;; esac
 # The ratchet holds today's, and every run says so; off only with a reason.
 "$p/.practices/bin/check-design" --write-baseline >/dev/null 2>&1
 out=$("$p/.practices/bin/check-design" 2>&1)
 st=$?
-[ $st = 0 ] && case $out in *'check-design: 19 findings held on 2 files (drift 4, format 15; .practices/design-baseline)'*) true ;; *) false ;; esac && ok ||
+[ $st = 0 ] && case $out in *'check-design: 16 findings held on 2 files (drift 4, format 12; .practices/design-baseline)'*) true ;; *) false ;; esac && ok ||
     bad "check-design passes what its baseline holds, and says so" "$out"
 # A front matter that no longer declares the design is never held, whatever the baseline says.
 sed -i.bak '/^spacing:/,/^  row:/d' "$p/DESIGN.md" && rm "$p/DESIGN.md.bak"

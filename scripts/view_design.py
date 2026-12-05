@@ -3,7 +3,10 @@
 - action (ui/visual-craft.md, "The action colour marks actions and selection only"): text set in the action
   colour outside a control, the action colour filling a screen, and two primary buttons side by side.
 - palette (ui/visual-craft.md, "A palette of neutrals and the declared accents"): a colour written in a view that
-  has a hue and isn't a DESIGN.md colour, and pure white or black text or page that DESIGN.md doesn't hold.
+  has a hue and isn't a DESIGN.md colour, and pure white or black text or page that DESIGN.md doesn't hold. A
+  picture brings its own colours: a type that draws (Canvas, Path, shapes, a Shape) more than it sets text and
+  holds no control, a Canvas, and code only a debug build compiles (#if DEBUG) are left out, as are the files
+  PALETTE_EXCLUDE names (--apart).
 - shape (ui/visual-craft.md, "One button shape, and one radius per role"): a button or a sheet whose shape or radius
   differs from DESIGN.md's rounded.button and rounded.sheet, or, with none declared, from the project's own others.
 
@@ -30,6 +33,13 @@ SHAPE_AT = re.compile(r"\.clipShape\s*\(\s*|\bin\s*:\s*|\.background\s*\(\s*|\.b
 SHAPE = re.compile(r"(Capsule\s*\(|\.capsule\b|RoundedRectangle\s*\(|UnevenRoundedRectangle\s*\(|\.rect\s*\(|"
                    r"\.roundedRectangle\b|Circle\s*\(|\.circle\b)")
 SHEET = re.compile(r"\.presentationCornerRadius\s*\(\s*(\d+(?:\.\d+)?)")
+DRAWS = re.compile(r"(?<![\w.])(?:Canvas|Path|Circle|Ellipse|Capsule|Rectangle|RoundedRectangle|UnevenRoundedRectangle)\s*[({]"
+                   r"|\bGraphicsContext\b")
+SETS_TEXT = re.compile(r"(?<![\w.])(?:Text|Label)\s*\(")
+HAS_CONTROL = re.compile(r"(?<![\w.])(?:Button|Toggle|Picker|Link|NavigationLink|Menu|TextField|SecureField|TextEditor|Stepper|"
+                         r"Slider|DatePicker|List|Form)\s*[({]")
+SHAPE_TYPE = re.compile(r"(?<![\w.])(?:struct|enum)\s+\w+\s*:\s*[^{]*\b(?:Shape|InsettableShape)\b[^{]*\{")
+DIRECTIVE = re.compile(r"^[ \t]*#(if|endif)\b(.*)$", re.M)
 
 
 class Ctx:
@@ -41,6 +51,7 @@ class Ctx:
         self.tokens = {c for c, _ in design.colors().values() if c} if design else set()
         self.styles, self.statics, self.shapes, self.sheets = {}, {}, [], []
         self.uses = collections.Counter()
+        self.apart, self.left = set(), collections.Counter()  # PALETTE_EXCLUDE's files; what the palette left out
 
     def read(self, path, code, contrast):
         """A file's ButtonStyles (each with the properties whose default is the action colour), the static
@@ -242,13 +253,41 @@ def primary_audit(code, lines, ctx, contrast):
     return out
 
 
-def palette_audit(code, lines, ctx, contrast):
+def pictures(code, contrast):
+    """Where the file draws a picture: a type that draws more than it sets text and holds no control (a mascot, a
+    flag, a mark), a Shape, and code only a debug build compiles (#if DEBUG: marketing art, previews)."""
+    out = []
+    for _, a, b in contrast.scopes(code):
+        body = code[a:b]
+        draws = len(DRAWS.findall(body))
+        if draws and draws > len(SETS_TEXT.findall(body)) and not HAS_CONTROL.search(body):
+            out.append((a, b, "picture"))
+    out += [(m.start(), contrast.group(code, m.end() - 1)[1], "picture") for m in SHAPE_TYPE.finditer(code)]
+    stack = []
+    for m in DIRECTIVE.finditer(code):
+        if m.group(1) == "if":
+            stack.append((m.start(), m.group(2).strip() == "DEBUG"))
+        elif stack:
+            start, debug = stack.pop()
+            if debug:
+                out.append((start, m.end(), "debug"))
+    return out
+
+
+def palette_audit(path, code, lines, ctx, contrast):
     """Colours written in views that have a hue and aren't DESIGN.md's; pure white or black text or page."""
     if not ctx.tokens:
         return []
-    out, members = [], member_spans(code, contrast)
+    if path in ctx.apart:
+        ctx.left["PALETTE_EXCLUDE"] += 1
+        return []
+    out, members, drawn = [], member_spans(code, contrast), pictures(code, contrast)
     for m in LITERAL.finditer(code):
-        if any(a <= m.start() < b for a, b in members) or "Canvas" in [h[0] for h in heads(code, m.start())]:
+        if any(a <= m.start() < b for a, b in members):
+            continue
+        art = [kind for a, b, kind in drawn if a <= m.start() < b]
+        if art or "Canvas" in [h[0] for h in heads(code, m.start())]:
+            ctx.left[art[0] if art else "picture"] += 1
             continue
         c = ctx.palette.resolve(m.group(0))
         off = [x for x in dict.fromkeys(c or ()) if design_md.chromatic(x) and x not in ctx.tokens]
@@ -258,6 +297,9 @@ def palette_audit(code, lines, ctx, contrast):
     for m in FOREGROUND.finditer(code):
         arg = contrast.split_top(contrast.group(code, m.end() - 1)[0], ",")[0]
         pure = pure_of(arg, ctx)
+        if pure and any(a <= m.start() < b for a, b, _ in drawn):
+            ctx.left["picture"] += 1
+            continue
         if pure and TEXT_ROOT.match(code, chain_root(code, m.start())):
             out.append(judged("palette", lines, line_of(code, m.start()), f"text in pure {pure} ({flat(arg)}), which DESIGN.md doesn't hold as a token."))
     for m in list(SAFE_AREA.finditer(code)) + list(SCREEN_FILL.finditer(code)):
@@ -354,5 +396,8 @@ def summary(ctx, path):
     act = ", ".join(f"{p} {design_md.hex_of(c)}" for p, c in ctx.design.action().items()) or "none (only the system tint)"
     button = ctx.design.radius("button")
     shape = "undeclared (held to each other)" if button is None else "a pill" if button >= design_md.PILL else f"{button:g} pt"
+    left = ctx.left
+    apart = (f", {left['picture']} colours in pictures, {left['debug']} in debug-only code, {left['PALETTE_EXCLUDE']} files by "
+             "PALETTE_EXCLUDE left out") if ctx.tokens else ""
     return (f"check-views design ({path}): action colour {act}; palette {len(ctx.tokens)} colour tokens"
-            f"{'' if ctx.tokens else ' (left out)'}; rounded.button {shape}; {len(ctx.shapes)} button shapes read.")
+            f"{apart if ctx.tokens else ' (left out)'}; rounded.button {shape}; {len(ctx.shapes)} button shapes read.")

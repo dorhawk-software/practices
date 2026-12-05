@@ -7,7 +7,7 @@
 # - format: front matter with name:, the format's keys only, colours and
 #   dimensions that are what they say, references that resolve, a primary
 #   colour, the sections in the format's order and none twice; and the
-#   kit's two additions, a Do and a Don't line naming each token, a Known
+#   kit's two additions, a Do and a Don't line naming each colour token, a Known
 #   gaps section (github.com/google-labs-code/design.md, docs/spec.md,
 #   alpha; its contrast lint and component checks aren't read);
 # - drift: every colour constant the code declares (Swift, resolved as
@@ -41,7 +41,9 @@
 # declare the design: the owner, 5 Dec 2026, "once people upgrade to latest
 # practices, absence of design.md is a fail and the project must define it".
 # The code whose colours drift reads is check-scale's files (SCALE_FILES,
-# SCALE_EXCLUDE). An app adopting the format keeps a ratchet of format and
+# SCALE_EXCLUDE), less PALETTE_EXCLUDE's: the parts with a palette of their
+# own (a website), each with its reason, which check-views' palette rule
+# leaves out too. An app adopting the format keeps a ratchet of format and
 # drift findings, DESIGN_BASELINE (.practices/design-baseline,
 # "path<TAB>rule<TAB>count", ratchet.py). A deliberate one is marked on its
 # line or the comment line above, with a reason of three words or more:
@@ -63,6 +65,7 @@
 # widget), as git pathspecs.
 DESIGN_FILE=${DESIGN_FILE:-${SCALE_FILE:-}}
 DESIGN_BASELINE=${DESIGN_BASELINE-.practices/design-baseline}
+PALETTE_EXCLUDE=${PALETTE_EXCLUDE-}
 DESIGN_EXCLUDE=${DESIGN_EXCLUDE-':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/build/** :(exclude,glob)**/vendor/** :(exclude,glob)**/target/** :(exclude,glob)**/coverage/**'}
 
 design_file() {
@@ -115,6 +118,11 @@ tracked=yes
 if [ -n "${PRACTICES_COMMIT:-}" ] && [ -n "$design" ] && ! git ls-files --cached --error-unmatch -- "$design" >/dev/null 2>&1; then
     tracked=no
 fi
-"$PRACTICES_BIN/check-scale" --files | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done >"$work/files"
+"$PRACTICES_BIN/check-scale" --files | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done | LC_ALL=C sort >"$work/code"
+read -r -a apart <<<"$PALETTE_EXCLUDE"
+git -c core.quotePath=false ls-files --cached --others --exclude-standard -- ${apart[@]+"${apart[@]}"} | LC_ALL=C sort >"$work/kept"
+LC_ALL=C comm -12 "$work/code" "$work/kept" >"$work/files"
+n=$(LC_ALL=C comm -23 "$work/code" "$work/kept" | wc -l | tr -d ' ')
+[ "$n" = 0 ] || echo "check-design: drift leaves out $n file$([ "$n" = 1 ] || echo s) by PALETTE_EXCLUDE (a palette of its own)."
 python3 "$PRACTICES_BIN/design-audit.py" --ui "$work/ui" --design "$design" --tracked "$tracked" \
     --files "$work/files" --baseline "$DESIGN_BASELINE" --ratchet "$mode"

@@ -6,7 +6,7 @@ colour the code draws"), each finding with its fix:
 
 - format: DESIGN.md against Google's DESIGN.md format (design_md.py): front matter with name:, the format's keys
   only, colours that are colours, dimensions that are dimensions, references that resolve, a primary colour, the
-  sections in the format's order, none twice; and the kit's two additions, a Do and a Don't line naming each token,
+  sections in the format's order, none twice; and the kit's two additions, a Do and a Don't line naming each colour token,
   and a Known gaps section.
 - drift: every colour constant the code declares (Swift, resolved as check-views contrast resolves it; CSS custom
   properties and SCSS variables) is a colour token of DESIGN.md, in both themes; and, once the code declares a

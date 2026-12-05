@@ -201,6 +201,9 @@
 #DESIGN_FILE='design/DESIGN.md'
 #DESIGN_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/build/** :(exclude,glob)**/vendor/** :(exclude,glob)**/target/** :(exclude,glob)**/coverage/**'
 #DESIGN_BASELINE='.practices/design-baseline'
+# The parts with a palette of their own (git pathspecs), each with its
+# reason: check-design's drift and check-views' palette leave them out.
+#PALETTE_EXCLUDE=':(exclude,glob)Website/**' # the website keeps its own palette
 
 # check-scale: every spacing and radius is a step of the scale
 # (ui/design-before-build.md). The file whose front matter declares it

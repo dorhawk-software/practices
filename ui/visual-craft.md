@@ -1284,15 +1284,17 @@ and passes. It finds the action colour filling a screen
 `.borderedProminent`, `.glassProminent`, or a project ButtonStyle whose
 default fill is the action colour. Branches of an `if` and cases of a
 `switch` count apart; rows of a `ForEach` aren't counted. `check-ui`
-(action) measures boards at every render: text in the action colour
-outside a target, a label or a selected item; an element filled with
-it over an eighth of its screen (`data-frame`, or the window); a second
-filled target in one phone frame. Both run in claude-hook and
+(action) measures the product's screens on boards at every render
+(each `data-frame`, or else each outermost `.phone` or `.device`; the
+page around them isn't read, as for the palette below): text in the
+action colour outside a target, a label or a selected item; an element
+filled with it over an eighth of its screen; a second filled target in
+one screen. Both run in claude-hook and
 pre-commit, `check-views` in lint too. Marked
 `practices-allow action: <reason>` or `data-allow="action: <reason>"`.
 Not read yet ([ROADMAP.md](../ROADMAP.md)): a card in the action colour
-sized by its content, two primaries in two views of one screen, the
-count on a board with no phone frame, Kotlin and Compose.
+sized by its content, two primaries in two views of one screen, a
+board that marks no screen, Kotlin and Compose.
 
 ## A palette of neutrals and the declared accents
 
@@ -1316,8 +1318,13 @@ its code declared 101 colour constants and wrote more in its views.
    `DESIGN.md` by `check-design`.
 4. Text takes the ink token, the page the surface token. Pure white on
    the primary button is fine once `DESIGN.md` holds it (`on-primary`).
-5. Mark content: `data-content` on a board; in SwiftUI a `Canvas` is
-   content, and anything else is marked with its reason.
+5. Content brings its own colours. A picture drawn in code (a mascot,
+   a flag, the mark) is content, and so is code only a debug build
+   compiles (marketing art). On a board, mark content `data-content`;
+   an app's icon or a logo is content by its class.
+6. A part with a palette of its own, such as the website, is named in
+   `.practices/config` as `PALETTE_EXCLUDE` (git pathspecs, each with
+   its reason in a comment), as `SCALE_EXCLUDE` names one for the scale.
 
 **Check.** `check-views` (palette), with `DESIGN.md` colours, reads
 each colour written in a view (`Color(hex:)`, `Color(light:dark:)`,
@@ -1325,16 +1332,30 @@ each colour written in a view (`Color(hex:)`, `Color(light:dark:)`,
 with a hue that no token holds is a finding. So is text set in a
 literal `.white` or `.black`, and a page of one (`.ignoresSafeArea()`,
 a container, presentation or toolbar background), when `DESIGN.md`
-holds no such token. `check-ui` (palette) measures boards: every text,
+holds no such token. Left out, and counted on every run: a picture (a
+type that draws with `Canvas`, `Path` or shapes more often than it sets
+text, and holds no control; a `Shape`; a `Canvas`), code inside
+`#if DEBUG`, and the files `PALETTE_EXCLUDE` names. `check-ui` (palette)
+measures the product's screens on boards: each `data-frame`, or, on a
+board that marks none, each outermost `.phone` or `.device`. The page
+around them (a proposal's labels and notes) isn't read, and every run
+counts the boards that mark no screen. Inside a screen: every text,
 fill and border colour with a hue no token holds (one finding per
-colour per board), pure black or white text, and a pure page (each
-phone frame's ground, or the body's). Images, SVG and `data-content`
-are content. Without `DESIGN.md` colours both are left out, and say
-so. Both run in claude-hook and pre-commit, `check-views` in lint too.
+colour per board), pure black or white text, and a pure screen ground.
+Images, SVG, `role="img"`, `.logo`, `.app-icon`, an `.icon` with a
+brand's class beside it, and `data-content` are content. Without
+`DESIGN.md` colours both are left out, and say so. Both run in claude-hook and pre-commit, `check-views` in lint too.
 Marked `practices-allow palette:` or `data-allow="palette: …"`. Not
 read yet ([ROADMAP.md](../ROADMAP.md)): text set in a constant (its
 colour is `check-design`'s), icons' colours, CSS gradients, Kotlin and
 Compose.
+
+On 5 Dec 2026, on an iOS app, the first version of these checks found
+144 palette findings in SwiftUI and 74 on boards. In SwiftUI, 90 were
+pictures (marketing art behind `#if DEBUG`, the mascot, the flags). On
+the boards, all 74 were a proposal's own labels or real apps' icons.
+The owner chose "cut the noise, then release" that day: 41 and 29 remain,
+each a colour the app's screens draw and `DESIGN.md` doesn't hold.
 
 ## Nothing anyone reads under 11 px
 
