@@ -16,6 +16,7 @@
 #   copy gate, check-copy;
 #   when copy or code changed (PERMISSION_FILES): check-permission-words;
 #   when Swift changed (MOTION_FILES): check-motion and check-views;
+#   when a UI file or DESIGN.md changed: check-design;
 #   when Swift or CSS changed (SCALE_FILES): check-scale;
 #   when an Xcode project, entitlements, Swift or a test script changed:
 #   check-xcode and check-ui-tests;
@@ -87,6 +88,8 @@ fi
 surface_list() { "$bin/check-surface" --files; }
 # shellcheck disable=SC2317,SC2329 # called by its name, in gate
 scale_files() { "$bin/check-scale" --files; }
+# shellcheck disable=SC2317,SC2329 # called by its name, in gate
+design_files() { "$bin/check-design" --files; }
 gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed; the findings on stderr otherwise
     local name=$1 list=$2 check=$3 state files out status
     [ -n "$gitdir" ] || return 0
@@ -134,6 +137,7 @@ gates() { # every gate, each one run; 1 when any fails
     gate permission permission_files check-permission-words || failed=1
     gate motion motion_files check-motion || failed=1
     gate views motion_files check-views || failed=1
+    gate design design_files check-design || failed=1
     gate scale scale_files check-scale || failed=1
     gate xcode xcode_files check-xcode || failed=1
     gate uitests xcode_files check-ui-tests || failed=1
@@ -245,7 +249,7 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
             where=" in $failing"
         fi
         [ $prose = 0 ] || where="$where (the last message asks in prose where the question dialog was due)"
-        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-scale, check-xcode, check-ui-tests, check-english, check-simple, check-types, check-contracts, check-scratch, check-surface and check-site to see them."}\n' "$n" "$where"
+        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-design, check-scale, check-xcode, check-ui-tests, check-english, check-simple, check-types, check-contracts, check-scratch, check-surface and check-site to see them."}\n' "$n" "$where"
         exit 0
     fi
     [ -n "$blocked" ] && printf '%s' "$found" >"$blocked"

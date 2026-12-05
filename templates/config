@@ -187,6 +187,14 @@
 # or changes one says how it was broken once (empty: off).
 #CHECK_FILES=':(glob)scripts/check-*'
 
+# check-design: a project with a UI has a DESIGN.md whose front matter
+# declares its design (ui/design-before-build.md). The file (empty:
+# SCALE_FILE, or else DESIGN.md, design/DESIGN.md or docs/DESIGN.md), and
+# the paths that aren't the product's UI (generated reports, a vendored
+# widget). There is no switch that turns it off in a project with a UI.
+#DESIGN_FILE='design/DESIGN.md'
+#DESIGN_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/build/** :(exclude,glob)**/vendor/** :(exclude,glob)**/target/** :(exclude,glob)**/coverage/**'
+
 # check-scale: every spacing and radius is a step of the scale
 # (ui/design-before-build.md). The file whose front matter declares it
 # (spacing: and rounded: maps; empty: DESIGN.md, design/DESIGN.md or

@@ -94,6 +94,39 @@ the same commit where it lives in the repo.
 
 **Check.** In review of a UI commit: is the design updated?
 
+## A project with a UI has a DESIGN.md
+
+**What.** A project with a UI keeps a `DESIGN.md` (or `design/` or
+`docs/DESIGN.md`) whose front matter declares its design in Google's
+DESIGN.md format: `name:`, and `colors:`, `typography:`, `spacing:` and
+`rounded:` maps holding the tokens the code uses. Without one, nothing
+can be committed. It can't be turned off in a project with a UI.
+
+**Why.** On 5 Dec 2026 an iOS app darkened its big button's orange for
+contrast. Its `DESIGN.md` had never listed that orange: the design source
+and the code had drifted, and no check could see it. The owner, 5 Dec
+2026: "once people upgrade to latest practices, absence of design.md is a
+fail and the project must define it".
+
+**Apply.**
+1. Write it from the product as it is: every colour, type style, spacing
+   and radius the code uses, by the name the code gives it, with the
+   owner. The format is in `.practices/docs/templates/DESIGN.md.example`;
+   never copy its values.
+2. Below the front matter, the prose: what each token is for, a Do and a
+   Don't, and the known gaps.
+3. A change to a colour, a type style, a spacing or a radius changes
+   `DESIGN.md` in the same commit.
+
+**Check.** `check-design` finds the project's UI (Swift that imports
+SwiftUI, UIKit or AppKit; Kotlin with Jetpack Compose; `.jsx`, `.tsx`,
+`.vue`, `.svelte`, HTML and CSS; the design boards) and fails when there
+is no `DESIGN.md`, or its front matter lacks one of those keys. Every run
+says what it found, or "no UI found: DESIGN.md not required". It runs in
+lint, claude-hook, Stop and on every commit. No switch turns it off and
+no baseline holds it; `DESIGN_EXCLUDE` leaves out paths that aren't the
+product's UI. Whether the tokens match the code: review.
+
 ## A touch-up gets its own before and after
 
 **What.** A change to a design that is already agreed gets its own small

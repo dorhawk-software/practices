@@ -213,6 +213,14 @@ off=
 (cd "$project" && "$kit/bin/install-hooks" --check >/dev/null 2>&1) ||
     off="$off  - the git hooks (private names, commit messages, the boards and code committed). Turn on: .practices/bin/install-hooks
 "
+# A missing DESIGN.md is never "off": it fails every commit until the project writes one.
+if ! design=$(cd "$project" && "$kit/bin/check-design" 2>&1); then
+    echo
+    echo "This project has a UI and no DESIGN.md that declares its design, so lint, the agent's gates and"
+    echo "every commit fail until it has one (ui/design-before-build.md, \"A project with a UI has a DESIGN.md\")."
+    echo "Write it from the product's real code, with its owner; the format: .practices/docs/templates/DESIGN.md.example."
+    printf '%s\n' "$design" | grep '^  - ' || true
+fi
 if [ -n "$off" ]; then
     echo
     echo "Off here, so nothing checks these on its own:"

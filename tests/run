@@ -128,6 +128,11 @@ expect() {
     fi
 }
 
+# A project with a UI must have a DESIGN.md (check-design). Each project's is a file the scale
+# checks don't read (they read DESIGN.md), so a section's boards and Swift aren't measured
+# against its steps; set here, so a section that rewrites .practices/config keeps it. The
+# check-design section unsets it.
+export DESIGN_FILE=design-test.md
 project() { # a fresh git project with the kit in it
     p=$work/p$RANDOM$RANDOM
     mkdir -p "$p/crates/app/src"
@@ -137,6 +142,7 @@ project() { # a fresh git project with the kit in it
     "$here/bin/install" "$p" >/dev/null
     # The sections' snippets have no callers; check-unused's own takes the line out.
     printf 'PRIVATE_TERMS=none\nUNUSED_OFF="a test snippet has no caller"\n' >"$p/.practices/config"
+    if [ -n "${DESIGN_FILE:-}" ]; then cp "$here/templates/DESIGN.md.example" "$p/$DESIGN_FILE"; fi
     echo "$p"
 }
 lines() { local i; for ((i = 0; i < $1; i++)); do echo "// $i"; done; }
@@ -686,6 +692,7 @@ printf 'dev/private-terms\n' >"$p/.gitignore"
 printf 'GlobexCorp\n' >"$p/dev/private-terms"
 expect 0 "installing the hooks there" nocargo "$p/.practices/bin/install-hooks"
 echo '<h1>Hello</h1>' >"$p/index.html"
+cp "$here/templates/DESIGN.md.example" "$p/$DESIGN_FILE" # check-design: a site is a UI
 git -C "$p" add -A
 expect 0 "a clean commit goes through both hooks" nocargo git -C "$p" commit -q -m "Start the site"
 echo '<p>Built for GlobexCorp</p>' >"$p/about.html"
@@ -2444,6 +2451,40 @@ out=$("$p/.practices/bin/check-views" 2>&1)
 [ $? = 1 ] && case $out in *"App/Gone.swift [ring]: isn't here any more: remove its line from .practices/views-baseline."*) true ;; *) false ;; esac && ok ||
     bad "check-views asks for a deleted file's baseline line to go" "$out"
 
+# --- check-design: a project with a UI has a DESIGN.md (ui/design-before-build.md)
+unset DESIGN_FILE
+p=$(project)
+out=$("$p/.practices/bin/check-design" 2>&1) &&
+    case $out in *'no UI found'*'not required'*) true ;; *) false ;; esac && ok || bad "check-design passes a project with no UI, saying so" "$out"
+mkdir -p "$p/App"
+printf 'import Foundation\nenum Sum { static let two = 1 + 1 }\n' >"$p/App/Sum.swift"
+expect 0 "check-design passes Swift that draws nothing" "$p/.practices/bin/check-design"
+printf 'import SwiftUI\nstruct Hi: View { var body: some View { Text("Hi") } }\n' >"$p/App/Hi.swift"
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 1 ] && case $out in *'no DESIGN.md'*'App/Hi.swift'*"can't be turned off"*) true ;; *) false ;; esac && ok || bad "check-design fails a SwiftUI project with no DESIGN.md" "$out"
+"$p/.practices/bin/install-hooks" >/dev/null 2>&1
+printf 'notes\n' >"$p/NOTES.txt"
+git -C "$p" add NOTES.txt
+out=$(git -C "$p" commit -q -m "Notes" 2>&1) && bad "pre-commit refuses any commit in a UI project with no DESIGN.md: a text file went through" ||
+    { grep -q 'no DESIGN.md' <<<"$out" && ok || bad "pre-commit refused the commit, but not for the missing DESIGN.md" "$out"; }
+printf '# Design\n\nNo front matter.\n' >"$p/DESIGN.md"
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 1 ] && case $out in *'has no front matter'*) true ;; *) false ;; esac && ok || bad "check-design fails a DESIGN.md with no front matter" "$out"
+printf -- '---\nname: Acme\ncolors:\n  ink: "#111111"\nspacing:\n  page: "24pt"\n---\n' >"$p/DESIGN.md"
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 1 ] && case $out in *'no typography:'*'no rounded:'*) true ;; *) false ;; esac && ok || bad "check-design names each missing map" "$out"
+case $out in *'no colors:'*|*'no spacing:'*|*'no name:'*) bad "check-design passes the maps that are there" "$out" ;; *) ok ;; esac
+cp "$here/templates/DESIGN.md.example" "$p/design/DESIGN.md" 2>/dev/null || { mkdir -p "$p/design" && cp "$here/templates/DESIGN.md.example" "$p/design/DESIGN.md"; }
+rm "$p/DESIGN.md"
+out=$("$p/.practices/bin/check-design" 2>&1) &&
+    case $out in *'design/DESIGN.md declares the design'*) true ;; *) false ;; esac && ok || bad "check-design passes a full front matter in design/DESIGN.md" "$out"
+mkdir -p "$p/web" && printf 'body { margin: 0 }\n' >"$p/web/site.css" && rm -r "$p/design"
+out=$("$p/.practices/bin/check-design" 2>&1)
+[ $? = 1 ] && case $out in *'2 files'*) true ;; *) false ;; esac && ok || bad "check-design counts CSS as UI" "$out"
+printf "DESIGN_EXCLUDE=':(exclude)web/** :(exclude)App/**'\n" >>"$p/.practices/config"
+out=$("$p/.practices/bin/check-design" 2>&1) &&
+    case $out in *'no UI found'*) true ;; *) false ;; esac && ok || bad "check-design leaves out DESIGN_EXCLUDE" "$out"
+export DESIGN_FILE=design-test.md
 # --- check-scale: every spacing and radius is a step of the scale (ui/design-before-build.md); corners concentric (ui/visual-craft.md)
 p=$(project)
 mkdir -p "$p/App" "$p/web"

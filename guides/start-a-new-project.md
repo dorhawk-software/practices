@@ -169,6 +169,12 @@ next to the code, in the same commit ([common/not-now.md](../common/not-now.md))
 | TypeScript / React Native | [typescript/lints.md](../typescript/lints.md#how-practicesbinlint-runs-it), then [mobile/](../mobile/ci.md) for an app | `tsc --noEmit` and the npm scripts in `NPM_CHECKS` as the gate, the tests on commit, file sizes, coverage floors per folder, CI from `practices-ci.yml`; no setup page yet ([ROADMAP.md](../ROADMAP.md), phase 7) |
 | Websites | not yet | the common checks (`check-site`, `check-scale`, file sizes) and CI from `practices-ci.yml`; a setup page comes from the dorhawk.software site ([ROADMAP.md](../ROADMAP.md), phase 7) |
 
+A project with a UI (an app's screens, a website, design boards) also
+writes `DESIGN.md` before its first commit: `check-design` refuses every
+commit without one ([ui/design-before-build.md](../ui/design-before-build.md#a-project-with-a-ui-has-a-designmd)).
+Its front matter declares the design the identity pass agreed: colours,
+type, spacing and radii, in the format of `templates/DESIGN.md.example`.
+
 For a language with no page yet, steps 1 to 6 still apply whole. Its own
 checks can go in `.practices/lint.d/` until the practices have them
 ([fold in a project](fold-in-a-project.md) is how a language gets added).
@@ -197,6 +203,7 @@ Every project:
 - [ ] `PRIVATE_TERMS` secret set in the repository
 - [ ] `CHANGELOG.md` with Unreleased and the five kinds
 - [ ] `docs/engineering/not-now.md`
+- [ ] A project with a UI: `DESIGN.md` declares its design (`check-design` passes)
 - [ ] The first commit goes through both hooks
 
 Then your language's checklist, on its page (step 7).

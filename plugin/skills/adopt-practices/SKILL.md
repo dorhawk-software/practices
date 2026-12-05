@@ -68,6 +68,12 @@ improve:
   fail (an archived proposal page), `check-ui --write-baseline` and
   `check-copy --write-baseline`, the same. Read the findings first: fix what's cheap, then
   record the rest.
+- A project with a UI needs a `DESIGN.md` (`check-design` fails every
+  commit without one, and nothing turns it off). Write it from the
+  product's real code, with the owner: every colour, type style, spacing
+  and radius the code uses, by the code's names, in the format of
+  `.practices/docs/templates/DESIGN.md.example`; never its placeholder
+  values. Ask the owner what each colour is for.
 - A stack whose warnings can't fail yet: `WARNINGS_OFF="<stack>: <why>"`
   in `.practices/config`, with a line in the not-now list.
 

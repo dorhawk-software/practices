@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 124 partial, 129 todo, 54 review
+Today: 18 gate, 125 partial, 129 todo, 54 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -299,6 +299,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Proposals with options, then build "as chosen" | todo | - | check-commit-msg/pre-commit: a commit touching UI source must name a proposal path or canvas link ('as chosen'), and the proposal page must contain >=2 labelled options and one 'Recommended' marker, with the design doc's Rejected section touched in the same commit. |
 | The owner answers one question at a time | review | - | The questions are asked in the agent's dialog, which no script sees; a proposal page's numbered questions could be counted by the proposal-structure check. |
 | The design holds only agreed designs | todo | - | check-ui on boards outside proposals/: flag any element with data-variant or text matching 'Option [A-Z]'/'Variant'/'Recommended' unless the page is marked rejected. |
+| A project with a UI has a DESIGN.md | partial | check-design (lint, claude-hook, Stop, every commit): a project with a UI (SwiftUI, UIKit, AppKit, Compose, components, HTML, CSS, boards) and no DESIGN.md, or a front matter without name:, colors:, typography:, spacing: and rounded:; no switch, no baseline; DESIGN_EXCLUDE | Whether the tokens are the ones the code uses: every colour constant a token, every token used. |
 | Keep the design in sync with the code | todo | - | pre-commit: staged UI source with no staged design/board file fails unless the message carries a 'Design: unchanged, <reason>' trailer. |
 | A touch-up gets its own before and after | partial | check-commit-msg (commit-msg hook): a commit that changes an existing board (UI_BOARDS) needs a Before-after: trailer naming a page in the repository or an https link, or 'none, <reason>' | A design kept outside the repository (a canvas) isn't seen; a `before-after` script could render the board's crop at HEAD and in the working tree and write the page; whether the page shows one change only is judgement. |
 | Read the design's source, never a picture | todo | - | Diff check: every new colour, px/pt length, radius and string literal added to UI source must occur in the design's tokens or board source; unknown literals are listed for the agent. |

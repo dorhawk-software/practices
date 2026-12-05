@@ -1,0 +1,43 @@
+---
+name: ACME Notes
+description: One line on what the product is and who it is for.
+colors:
+  ink: "#1C1B19"
+  page: "#FAF7F2"
+  action: "#B4441F"
+  action-pressed: "#8F3517"
+  muted: "#6B665E"
+typography:
+  title:
+    fontFamily: "SF Pro (system), -apple-system"
+    fontSize: "28pt (title, Dynamic Type)"
+    fontWeight: 700
+  body:
+    fontFamily: "SF Pro (system), -apple-system"
+    fontSize: "17pt (body, Dynamic Type)"
+    fontWeight: 400
+spacing:
+  inner: "8pt"
+  section: "16pt"
+  page: "24pt"
+rounded:
+  control: "8pt"
+  card: "16pt"
+---
+
+# ACME Notes: the design
+
+An example of the format, not a design: check-design reads only that this
+file exists and that its front matter declares the design. Write the
+project's own from its real code and with its owner: every colour, type
+style, spacing and radius the code uses, by the name the code gives it.
+Never copy these values.
+
+## Colours
+
+- **Action** (`action`): buttons and selection only, never body text.
+  Do: the one primary button on a screen. Don't: a large fill.
+
+## Known gaps
+
+- What the code does that this file doesn't describe yet, and why.

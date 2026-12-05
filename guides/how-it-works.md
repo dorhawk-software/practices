@@ -133,6 +133,7 @@ also in `rules.md`.
 | `check-surface` | `SURFACE_TESTS` passed on these `SURFACE_FILES` (files only, build folders left out; [mobile/devices.md](../mobile/devices.md#what-the-system-draws-is-tried-where-the-system-draws-it)); it reads a stamp, `--run` runs the tests | Claude hook (Stop), pre-commit |
 | `check-bands` | the pictures the UI tests keep: no empty band over 48 pt between two pieces of content ([ui/visual-craft.md](../ui/visual-craft.md#a-row-is-as-tall-as-what-it-holds)); `--allow` lists screens meant to be emptier | the project's own script, after its UI tests |
 | `check-cutoff` | the pictures of each language's UI test run: no line cut short with "…" that the app's own strings don't end in ([ui/behaviour.md](../ui/behaviour.md#every-shipped-language-is-audited-for-cut-off-text)); macOS's text recognition reads them, `--allow` lists text iOS cuts itself | the project's own script, after each language's UI tests |
+| `check-design` | a project with a UI has a `DESIGN.md` whose front matter declares its design: `name:`, `colors:`, `typography:`, `spacing:`, `rounded:` ([ui/design-before-build.md](../ui/design-before-build.md#a-project-with-a-ui-has-a-designmd)); no switch, no baseline; every run says what UI it found | lint, Claude hook (edits, Stop), every commit |
 | `check-scale` | every spacing, padding and radius in Swift and CSS a step of the scale in `DESIGN.md` ([ui/design-before-build.md](../ui/design-before-build.md#every-spacing-and-radius-is-a-step-of-the-one-scale)), and SwiftUI corners concentric ([ui/visual-craft.md](../ui/visual-craft.md#a-rounded-shape-inside-another-is-concentric)); ratchet per file and rule `.practices/scale-baseline` (`--write-baseline`, `--held`); marked `practices-allow scale|concentric: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-motion` | no selection animated in Swift, so the old and the new choice never cross-fade ([ui/visual-craft.md](../ui/visual-craft.md#a-selection-switches-at-once)), and no screen swapped on a page, step or route state with nothing animating it ([ui/behaviour.md](../ui/behaviour.md#a-change-of-place-moves-in-the-direction-of-travel)); a deliberate one is marked `practices-allow motion: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-asked` | the agent's last message asks nothing in prose that belonged in the question dialog ([agent working rules](../common/agent-working-rules.md#feedback-is-asked-in-a-questionnaire)); read from the session's transcript | claude-hook, when the turn ends |
@@ -372,7 +373,7 @@ changed, `check-page` on each proposal page that changed, `check-voice` on
 each copy file that changed, and `check-copy` on
 each board or copy file that changed, and on any that failed before. A
 change to copy or code runs `check-permission-words`; one to Swift runs
-`check-motion` and `check-views`; one to Swift or CSS runs `check-scale`; one to an Xcode
+`check-motion` and `check-views`; one to a UI file or `DESIGN.md` runs `check-design`, which every commit also runs; one to Swift or CSS runs `check-scale`; one to an Xcode
 project, an entitlements file, Swift or a test script runs `check-xcode`
 and `check-ui-tests`; any file that changed or was added runs
 `check-english` on its path and names; code that changed runs `check-simple` and `check-types`, and `check-unused` before the turn ends;

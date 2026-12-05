@@ -3,6 +3,22 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Fixed
+
+- **A project with a UI and no DESIGN.md passed every gate**
+  (`ui/design-before-build.md`, "A project with a UI has a DESIGN.md").
+  `check-design` finds a project's UI (SwiftUI, UIKit, AppKit, Compose,
+  components, HTML, CSS, boards) and fails when there is no `DESIGN.md`,
+  or its front matter lacks `name:`, `colors:`, `typography:`,
+  `spacing:` or `rounded:`. After this update, such a project fails lint,
+  the agent's gates and every commit until it writes one, from its real
+  code and with its owner (the format:
+  `.practices/docs/templates/DESIGN.md.example`). Nothing turns it off
+  and no baseline holds it; a project with no UI is told "DESIGN.md not
+  required".
+
 ## 1.31.0 (2026-12-05)
 
 ### New
