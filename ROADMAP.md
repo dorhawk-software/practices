@@ -349,6 +349,47 @@ a check on boards and in SwiftUI.
   hairlines and 12 by tone alone; the owner kept the rule (4 Dec 2026). The
   counter-view is beside it in ui/visual-craft.md.
 
+## Next: what 1.33.0 missed in a GPUI app (found adopting it in Crake, 6 Dec 2026)
+
+Crake (Rust, GPUI) went from 1.24.5 to 1.33.0. The gate passes, but most
+of the design rules can't see its UI: they read Swift, Kotlin, CSS and
+HTML, and its screens are Rust. Its DESIGN.md (design/DESIGN.md) is the
+first written for a GPUI app.
+
+- [ ] check-design (drift) reads GPUI's colours: `rgb(0x0F766E)` and
+  `rgba(…)` in a theme struct with a `light()` and a `dark()` constructor
+  (Crake's `crates/crake/src/theme.rs`), each field a token, per theme.
+  Today it reads 0 colours in a Rust project and says "whether each token
+  is drawn isn't checked".
+- [ ] check-design (drift) and check-scale read the CSS inside a board's
+  `<style>` and `style=""`, not only `.css` and `.scss` files: Crake's 8
+  screens and 60-odd proposals keep theirs in the HTML, so drift compared
+  nothing.
+- [ ] check-scale reads GPUI's spacing and radii: `.p(px(12.))`,
+  `.gap(px(8.))`, `.rounded(px(6.))` and the like against DESIGN.md's
+  steps. Crake writes 27 spacing values; only review sees it.
+- [ ] check-views reads GPUI (contrast of `text_color` on `bg`, button
+  shapes, the action colour, the palette) and check-motion GPUI's
+  animations (`Animation::new(Duration::…)`, an ease). Until then a GPUI
+  app's views and motion are checked by review only.
+- [ ] check-ui's action and palette rules take a desktop window as a
+  screen: Crake's boards draw windows, with no `data-frame` or `.phone`,
+  so the rules left out all 8 ("8 boards marking no screen"). A
+  `data-frame="window"`, or a window frame read by its shape.
+- [ ] check-ui (shape) leaves out `role="switch"`: it read the tray
+  panel's four tunnel switches (the platform's pill) as buttons off
+  `rounded.button`. An icon-only round button (a window's ×) may want
+  its own role too.
+- [ ] One reader for DESIGN.md's front matter: check-ui's scale reader
+  (`ui-scale.mjs`) drops a quoted step name (`"8": 8px`) without a word,
+  and then says "the scale declares no spacing steps", while
+  check-design's reader accepts it. Read it as YAML, or refuse what it
+  can't read.
+- [ ] check-unused's fix for a function only tests call ("move it to the
+  tests") clashes with "Unsafe code in one crate" when the function holds
+  unsafe code (Crake's crake-os `read_within`, used by craked's macOS
+  test). Say to mark it `practices-allow unused: <who calls it>` there.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by
