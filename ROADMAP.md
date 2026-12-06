@@ -822,6 +822,26 @@ rows are this list's source; the most valuable first.
         dashes in interface copy, "it's not X, it's Y", three feature
         cards in a row, a bento grid, sparkle icons, purple on black,
         made-up testimonials.
+    - typography, from a UI video the owner sent (6 Dec 2026):
+      - quotes and apostrophes are typographic in what people read
+        (’ “ ” in English, „ “ in Czech, « » or “ ” in Spanish), never
+        straight: a check-copy rule over strings files and page text.
+        The incident: a product's site showed 1,010 straight quotes on
+        39 pages and its app strings 155, against 5 curly ones;
+      - a tab or segment reserves its bold width (a hidden bold copy
+        in the same grid cell), so selecting one moves nothing: one
+        more case of "No layout jumps";
+      - labels and buttons trim the font's space above and below the
+        letters (`text-box: trim-both cap alphabetic`), so a label is
+        centred on its letters, not on its line box;
+      - an underline clears descenders (`text-underline-offset` about
+        0.2em); a superscript doesn't push its lines apart
+        (`line-height: 0`);
+      - a file name is cut in the middle so its extension shows; long
+        titles on cards are capped at two lines (`line-clamp`) so the
+        cards keep one height; narrow columns hyphenate
+        (`hyphens: auto`, with the page's `lang`); an acronym in a
+        sentence is set in small caps, not shouting capitals.
 - **UI:** the next checks for `check-ui`, in phase 7 above.
   - [x] A commit that changes an existing board names its before/after
     page (`check-commit-msg`, 1.6.2).
