@@ -390,6 +390,41 @@ first written for a GPUI app.
   unsafe code (Crake's crake-os `read_within`, used by craked's macOS
   test). Say to mark it `practices-allow unused: <who calls it>` there.
 
+## Next: comparisons are slid, not scrolled (the owner, 7 Dec 2026)
+
+Jay's round-1 proposal stacked five 1160 px windows, A above B. The owner
+couldn't compare them: "it is pretty much impossible to compare one next
+to each other, because i need to scroll up and down and i lose the
+detail, when comparing images before/after, i would like to always have
+it done like this" (a slidable A/B window). Side by side has the same
+fault at full size: the eye jumps, and the detail is lost on the way.
+
+The owner, the same day: "it can be a slidable, and or you can have a
+button like "A" and "B" which displays one or the other picture,... the
+buttons also work with more than 2 images, unlike slidable".
+
+- [ ] The practice, in ui/design-before-build.md: every A/B and every
+  before/after on a proposal or touch-up page is one frame. Its options
+  are rendered at the same size and place; buttons above it (A, B, C…),
+  and the number keys, bring up one at a time; two options may also get
+  a slider, a handle dragged across that shows A on one side and B on
+  the other. Side by side stays only for things of different sizes.
+  Replaces "Show before and after side by side" there and in "A
+  touch-up gets its own before and after", step 3.
+- [ ] The gates still see every option: the hidden ones are
+  `display:none`, so check-ui would skip them. Jay's round 1 (7 Dec 2026)
+  writes a second page with every window one under another, which
+  check-ui and check-page measure whole. The kit's version: check-ui
+  shows each option of a switcher in turn and measures each.
+- [ ] A template in templates/: the switcher (and the slider) as one
+  self-contained HTML, CSS and script block, with no network, that a
+  generator pastes in around its renders.
+- [ ] check-page: two or more mocks under one question (`data-pair`, or
+  mocks named A and B, before and after) that aren't in one switcher are
+  a finding, with the template as its fix.
+- [ ] ENFORCEMENT.md gets the rule's row, and tests/run a planted page
+  with a side-by-side pair that check-page must catch.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by
