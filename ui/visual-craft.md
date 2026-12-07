@@ -275,7 +275,8 @@ to carry two colours is marked `data-allow="ink: …"`.
 **What.** Every surface a person sees has depth and, where the
 identity allows, texture: a screen, a board, the app icon. The depth
 comes from one concept that belongs to the product. It never comes from
-generic shadows or from another product's signature.
+generic shadows or from another product's signature. An app icon's
+depth comes from the platform's own material (step 11).
 
 **Why.** The owner found Scops, a baby-sleep app, "very flat, without
 detail" (2026-11-14). The first depth round looked alike in all three
@@ -328,7 +329,8 @@ to it for an icon.
     its drawn rim highlight and shadows taken out.
 
 **Check.**
-- Each depth effect is explained by the concept in one sentence.
+- Each depth effect is explained by the concept in one sentence; an
+  app icon's glass is the platform's.
 - Nothing on screen is recognisable as another product's signature,
   checked against the brief's list of the maker's other products
   ([identity-pass.md](identity-pass.md#identity-first-before-the-first-screen)).

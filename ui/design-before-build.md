@@ -176,9 +176,9 @@ for the page. Whether the page shows that one change only is judgement.
 
 ## When the agent can't edit the design: a prompt and a sync-back list
 
-**What.** If the design tool is one the agent can't or mustn't edit, design changes go to the owner as a ready-to-paste prompt, with a status ("sent", "returned <date>", "what came back"). Differences the build had to make are listed for the design to take back. The same goes when the agent's own medium can't reach the bar: hand-written SVG stays flat where the bar is material and depth.
+**What.** If the design tool is one the agent can't or mustn't edit, design changes go to the owner as a ready-to-paste prompt, with a status ("sent", "returned <date>", "what came back"). Differences the build had to make are listed for the design to take back. The same goes when the agent's own drawings can't reach the bar, as when the bar is material and depth.
 
-**Why.** Obálka's design lives in a tool the owner edits; the agent fixes the code to match and hands design changes over as prompts. Its sync-back lists kept the design and the app from drifting apart. Jay's app icon went through a round of hand-drawn SVG that the owner found flat and "the same" (2026-12-07). The owner asked for a handoff instead. The prompt went to an image model, which returned four layered directions in five minutes, and the owner picked one.
+**Why.** Obálka's design lives in a tool the owner edits; the agent fixes the code to match and hands design changes over as prompts. Its sync-back lists kept the design and the app from drifting apart. Jay's app icon went through a round of the agent's own SVG, which the owner found flat and "the same" (2026-12-07). The owner asked for a handoff instead. The prompt went to another model, which drew by script. It returned four layered studies, and the owner picked one.
 
 **Apply.** A `design-prompts.md` and a `design-sync-back.md` beside the feature record. A prompt for an outside tool names the owner's goals in their words, the facts to keep and what to avoid (the siblings' signatures). It gives the format (layers, sizes) and lists the pictures to attach. What comes back is read before it is used, checked against the facts and the hard stop, and shown in place like any proposal. Here, "keep the design in sync" means: the design is updated in the same piece of work, by whoever may edit it.
 
@@ -565,18 +565,22 @@ vanished into the ground (contrast 1.2).
    an independent reviewer), and fix what it finds.
 3. Run `check-page`: the finding gives the mock's hash. Record the
    review: `data-reviewed="<reviewer> <YYYY-MM-DD> <hash>"`.
-4. Change the mock later, or redraw a picture it shows, and `check-page`
-   says it changed since its review: critique it again, then record the
-   new hash.
+4. Change the mock later, or redraw a picture it shows. `check-page`
+   then says it changed since its review: critique it again, and record
+   the new hash.
 
 **Check.** `check-page` (reviewed): every `[data-mock]` carries a
-`data-reviewed` record whose hash matches the mock as it is, its pictures
-(an `<img>`, an SVG `<image>`, a background image) hashed by their bytes;
-a page with no `[data-mock]` says why on `<body>` (`data-allow="reviewed: <the
-reason>"`, three words or more). **Known gap:** a record can be written
-without a review. It names the reviewer and the date, so the owner can
-ask for the critique; a mock drawn without `data-mock` is not seen; a
-picture from another site is hashed by its address, not its bytes.
+`data-reviewed` record whose hash matches the mock as it is. The hash
+takes in the bytes of each `<img>`, SVG `<image>` and background image in
+it. A page with no `[data-mock]` says why on `<body>`
+(`data-allow="reviewed: <the reason>"`, three words or more).
+
+**Known gap:** a record can be written without a review. It names the
+reviewer and the date, so the owner can ask for the critique. A mock
+drawn without `data-mock` is not seen. Another site's picture is hashed
+by its address, not its bytes. Pictures drawn by `::before` or
+`::after`, `mask-image`, `content: url()`, an outside `<use>` sprite or a
+video's `poster` are not read.
 
 ## Proposal pages pass a checklist before review
 

@@ -17,8 +17,8 @@
 // <hash>", the hash of the mock as it was reviewed, so a mock changed since says so; a page
 // with no mock marked says why on <body> (data-allow="reviewed: <the reason>"). A mock that
 // shows pictures (an <img>, an SVG <image>, a background image) hashes their bytes too, so a
-// picture redrawn under the same name counts as a change; one the page can't fetch (another
-// site's) is hashed by its address.
+// picture redrawn under the same name counts as a change. Another site's picture is hashed by its
+// address, never fetched, so the hash doesn't change with the network.
 //
 // Exit 0: no findings. 1: findings, grouped by rule, each rule with its fix. 2: a page or Chrome
 // it couldn't use: never "clean".
@@ -88,6 +88,7 @@ const REVIEWS = `(async () => {
     return [...new Set(urls)];
   };
   const bytes = async (u) => {
+    if (!u.startsWith("data:") && new URL(u).origin !== location.origin) return "address";
     try { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); return fnv(b.length, (i) => b[i]); } catch { return "unread"; }
   };
   const mocks = [...document.querySelectorAll("[data-mock]")];
@@ -107,7 +108,7 @@ const REVIEWS = `(async () => {
     const r = record.match(/^([\\w-]+) (\\d{4}-\\d{2}-\\d{2}) ([0-9a-f]{8})$/);
     if (!record) found.push({ rule: "reviewed", text: "mock '" + name + "' has no review record (its hash now: " + now + ")" });
     else if (!r) found.push({ rule: "reviewed", text: "mock '" + name + "' has a review record that isn't '<reviewer> <YYYY-MM-DD> <hash>': '" + record + "' (its hash now: " + now + ")" });
-    else if (r[3] !== now) found.push({ rule: "reviewed", text: "mock '" + name + "' changed since its review by " + r[1] + " on " + r[2] + " (reviewed as " + r[3] + ", now " + now + ")" });
+    else if (r[3] !== now) found.push({ rule: "reviewed", text: "mock '" + name + "' changed since its review by " + r[1] + " on " + r[2] + " (reviewed as " + r[3] + ", now " + now + "): its markup or a picture it shows changed" });
   }
   return found;
 })()`;

@@ -410,7 +410,9 @@ buttons also work with more than 2 images, unlike slidable".
   a slider, a handle dragged across that shows A on one side and B on
   the other. Side by side stays only for things of different sizes.
   Replaces "Show before and after side by side" there and in "A
-  touch-up gets its own before and after", step 3.
+  touch-up gets its own before and after", step 3, its "before beside
+  after" in What, and "put the pair side by side" in "Proposal pages
+  pass a checklist before review".
 - [ ] The gates still see every option: the hidden ones are
   `display:none`, so check-ui would skip them. Jay's round 1 (7 Dec 2026)
   writes a second page with every window one under another, which

@@ -9,13 +9,14 @@ newest first, in the kinds common/changelog.md describes.
 
 - **A redrawn picture counts as a changed mock** (`ui/design-before-build.md`,
   "Every mock is critiqued before it's shown, and again after it
-  changes"). `check-page` (reviewed) now hashes the bytes of every picture
-  a mock shows: an `<img>`, an SVG `<image>`, a background image. A
-  picture redrawn under the same name says the mock changed since its
-  review. A mock with no pictures keeps its hash. After this update, a
-  mock that shows pictures says once that it changed since its review:
-  have it critiqued again, or, if its pictures are as reviewed, record
-  the new hash the finding gives.
+  changes"). `check-page` (reviewed) now hashes the bytes of each `<img>`,
+  SVG `<image>` and background image in a mock. A picture redrawn under
+  the same name says the mock changed since its review. Another site's
+  picture counts by its address, so the hash doesn't change offline. A
+  mock with no pictures keeps its hash. After this update, a mock that
+  shows pictures says once that it changed since its review. Have it
+  critiqued again. If its pictures are as reviewed, record the new hash
+  the finding gives.
 - **Depth on every surface, the app icon too** (`ui/visual-craft.md`,
   "Depth and texture from a concept"). It said "a mobile design". Depth
   directions now differ in at least two of idea, ground, material and
@@ -29,8 +30,9 @@ newest first, in the kinds common/changelog.md describes.
   signature. "Before you show anything" holds every option against it,
   and each recommendation against what the owner rejected before.
 - **A prompt for a tool that draws better** (`ui/design-before-build.md`,
-  "When the agent can't edit the design"). When hand-written SVG can't
-  reach the bar, the drawing goes out as a prompt with a sync-back list.
+  "When the agent can't edit the design"). When the agent's own drawings
+  can't reach the bar, the drawing goes out as a prompt with a sync-back
+  list.
 
 ## 1.33.0 (2026-12-05)
 

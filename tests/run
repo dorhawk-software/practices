@@ -1313,6 +1313,29 @@ out=$("$p/.practices/bin/check-page" design/changes/page.html 2>&1)
 [ $? = 1 ] && case $out in *"mock 'the icon' changed since its review"*) true ;; *) false ;; esac && ok ||
     bad "check-page finds a mock's background image redrawn since its review" "$out"
 rm "$p/design/changes/icon.svg" "$p/design/changes/tile.svg"
+# Another site's picture counts by its address: its record holds whether that site answers or not.
+remote=$(mktemp -d)
+picture "#c79583" >"$remote/far.svg"
+python3 -c '
+import http.server, socketserver, sys, os
+os.chdir(sys.argv[1])
+class Open(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self): self.send_header("Access-Control-Allow-Origin", "*"); super().end_headers()
+    def log_message(self, *a): pass
+s = socketserver.TCPServer(("127.0.0.1", 0), Open)
+print(s.server_address[1], flush=True)
+s.serve_forever()' "$remote" >"$remote/port" &
+far=$!
+until [ -s "$remote/port" ]; do sleep 0.1; done
+sed "s#src=\"icon.svg\"#src=\"http://127.0.0.1:$(cat "$remote/port")/far.svg\"#; s# data-reviewed=\"[^\"]*\"##" "$p/design/changes/page.html" >"$p/design/changes/far.html"
+out=$("$p/.practices/bin/check-page" design/changes/far.html 2>&1)
+now=$(sed -n "s/.*mock 'the icon' has no review record (its hash now: \([0-9a-f]*\)).*/\1/p" <<<"$out")
+sed "s/data-mock=\"the icon\"/& data-reviewed=\"tester 2026-12-07 $now\"/" "$p/design/changes/far.html" >"$p/design/changes/stamped" &&
+    mv "$p/design/changes/stamped" "$p/design/changes/far.html"
+kill "$far"; wait "$far" 2>/dev/null
+out=$("$p/.practices/bin/check-page" design/changes/far.html 2>&1)
+case $out in *"changed since its review"*) bad "check-page hashes another site's picture by its address, so its record holds when the site is gone" "$out" ;; *) ok ;; esac
+rm -r "$remote" "$p/design/changes/far.html"
 sed 's/ data-allow="reviewed: a text fixture, no screen mock"//' "$here/tests/page/clean.html" >"$p/design/changes/page.html"
 out=$("$p/.practices/bin/check-page" design/changes/page.html 2>&1)
 [ $? = 1 ] && case $out in *'[reviewed]'*'no mock is marked data-mock'*) true ;; *) false ;; esac && ok ||

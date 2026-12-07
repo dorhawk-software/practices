@@ -25,8 +25,8 @@ before the next starts:
 **What.** Ideally the identity is researched before anything is built,
 and the app is polished from its first screen. A redesign after the app
 exists should not be needed. The research covers who the app is for, what
-it does and for which process, what inspires it, and what the market
-already looks like.
+it does and for which process, what inspires it, what the market
+already looks like, and what the maker's other products look like.
 
 **Why.** All three passes of 2026-11-11 polished apps that already
 shipped screens. Each one meant redrawing work that was already built and
