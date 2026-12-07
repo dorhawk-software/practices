@@ -1286,6 +1286,33 @@ sed 's/No way back\./Nothing ends it early./' "$here/tests/page/reviewed-ok.html
 out=$("$p/.practices/bin/check-page" design/changes/page.html 2>&1)
 [ $? = 1 ] && case $out in *"mock 'the confirmation' changed since its review by impeccable on 2026-11-25 (reviewed as 4a1ed51c, now "*) true ;; *) false ;; esac && ok ||
     bad "check-page finds a mock changed since its review" "$out"
+# A mock's pictures count: one redrawn under the same name after the review says so, an <img> and a
+# background image alike; with them as reviewed, the record holds.
+picture() { printf '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="%s"/></svg>' "$1"; }
+cat >"$p/design/changes/page.html" <<'HTML'
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>A mock that shows pictures</title>
+<style>body { font: 16px/1.4 system-ui; margin: 16px; } .tile { display: block; width: 64px; height: 64px; background: url(tile.svg); }</style></head>
+<body><h1>The icon</h1><div data-mock="the icon"><img src="icon.svg" width="64" height="64" alt="The icon"><span class="tile"></span></div></body>
+</html>
+HTML
+picture "#c79583" >"$p/design/changes/icon.svg"
+picture "#4c9bf0" >"$p/design/changes/tile.svg"
+out=$("$p/.practices/bin/check-page" design/changes/page.html 2>&1)
+now=$(sed -n "s/.*mock 'the icon' has no review record (its hash now: \([0-9a-f]*\)).*/\1/p" <<<"$out")
+sed "s/data-mock=\"the icon\"/& data-reviewed=\"tester 2026-12-07 $now\"/" "$p/design/changes/page.html" >"$p/design/changes/stamped" &&
+    mv "$p/design/changes/stamped" "$p/design/changes/page.html"
+expect 0 "check-page passes a mock whose pictures are as reviewed" "$p/.practices/bin/check-page" design/changes/page.html
+picture "#0f1416" >"$p/design/changes/icon.svg"
+out=$("$p/.practices/bin/check-page" design/changes/page.html 2>&1)
+[ $? = 1 ] && case $out in *"mock 'the icon' changed since its review by tester on 2026-12-07 (reviewed as $now, now "*) true ;; *) false ;; esac && ok ||
+    bad "check-page finds a mock's <img> redrawn under the same name since its review" "$out"
+picture "#c79583" >"$p/design/changes/icon.svg"
+picture "#ece6dc" >"$p/design/changes/tile.svg"
+out=$("$p/.practices/bin/check-page" design/changes/page.html 2>&1)
+[ $? = 1 ] && case $out in *"mock 'the icon' changed since its review"*) true ;; *) false ;; esac && ok ||
+    bad "check-page finds a mock's background image redrawn since its review" "$out"
+rm "$p/design/changes/icon.svg" "$p/design/changes/tile.svg"
 sed 's/ data-allow="reviewed: a text fixture, no screen mock"//' "$here/tests/page/clean.html" >"$p/design/changes/page.html"
 out=$("$p/.practices/bin/check-page" design/changes/page.html 2>&1)
 [ $? = 1 ] && case $out in *'[reviewed]'*'no mock is marked data-mock'*) true ;; *) false ;; esac && ok ||

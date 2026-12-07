@@ -3,6 +3,20 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### Changed
+
+- **A redrawn picture counts as a changed mock** (`ui/design-before-build.md`,
+  "Every mock is critiqued before it's shown, and again after it
+  changes"). `check-page` (reviewed) now hashes the bytes of every picture
+  a mock shows: an `<img>`, an SVG `<image>`, a background image. A
+  picture redrawn under the same name says the mock changed since its
+  review. A mock with no pictures keeps its hash. After this update, a
+  mock that shows pictures says once that it changed since its review:
+  have it critiqued again, or, if its pictures are as reviewed, record
+  the new hash the finding gives.
+
 ## 1.33.0 (2026-12-05)
 
 ### New

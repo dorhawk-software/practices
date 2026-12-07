@@ -537,9 +537,10 @@ behind it.
 its place before anyone else sees it: impeccable's critique, or an
 independent reviewer given the spec's sections and the six questions
 above. What the critique finds is fixed. The mock then records who
-reviewed it, when, and a hash of the mock as reviewed. A mock edited
-after its review is critiqued again: its hash no longer matches. A page
-with no screen mock says why.
+reviewed it, when, and a hash of the mock as reviewed, the bytes of the
+pictures it shows included. A mock edited after its review, or a picture
+in it redrawn, is critiqued again: its hash no longer matches. A page with
+no screen mock says why.
 
 **Why.** On 25 Nov 2026 an iPhone app's lock confirmation was built from
 a proposal whose words and place the owner had agreed, while its drawing
@@ -551,6 +552,12 @@ fit the style of the rest of the app? If it has not been audited, why?"
 It hadn't been: the review rule above had no check, and the step was
 skipped.
 
+On 7 Dec 2026 an app icon's dark look was redrawn on a darker ground after
+its review. The pictures kept their names, so the mock's markup and its
+hash stayed the same. The old review would have passed. Only a second
+review, which the agent chose to ask for, found that the bird's back now
+vanished into the ground (contrast 1.2).
+
 **Apply.**
 1. Mark each screen mock: `data-mock="<its name>"` on the element that
    draws the screen.
@@ -558,15 +565,18 @@ skipped.
    an independent reviewer), and fix what it finds.
 3. Run `check-page`: the finding gives the mock's hash. Record the
    review: `data-reviewed="<reviewer> <YYYY-MM-DD> <hash>"`.
-4. Change the mock later, and `check-page` says it changed since its
-   review: critique it again, then record the new hash.
+4. Change the mock later, or redraw a picture it shows, and `check-page`
+   says it changed since its review: critique it again, then record the
+   new hash.
 
 **Check.** `check-page` (reviewed): every `[data-mock]` carries a
-`data-reviewed` record whose hash matches the mock as it is; a page with
-no `[data-mock]` says why on `<body>` (`data-allow="reviewed: <the
+`data-reviewed` record whose hash matches the mock as it is, its pictures
+(an `<img>`, an SVG `<image>`, a background image) hashed by their bytes;
+a page with no `[data-mock]` says why on `<body>` (`data-allow="reviewed: <the
 reason>"`, three words or more). **Known gap:** a record can be written
 without a review. It names the reviewer and the date, so the owner can
-ask for the critique; a mock drawn without `data-mock` is not seen.
+ask for the critique; a mock drawn without `data-mock` is not seen; a
+picture from another site is hashed by its address, not its bytes.
 
 ## Proposal pages pass a checklist before review
 
