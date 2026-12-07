@@ -425,6 +425,24 @@ buttons also work with more than 2 images, unlike slidable".
 - [ ] ENFORCEMENT.md gets the rule's row, and tests/run a planted page
   with a side-by-side pair that check-page must catch.
 
+## Next: search, from tern and Jay (the owner, 7 Dec 2026)
+
+The owner: "search UX rules are idiomatic, so after we design search in
+Jay, i would like to have a practices checks/rule regarding search
+design and its interaction based on the union of tern and Jay rules and
+findings". tern's search already holds many helps and improvements; it
+predates the latest practices, so its behaviour is taken, not its
+conventions.
+
+- [ ] An inventory of tern's search behaviours, each with its file and
+  line, made before Jay's search is proposed.
+- [ ] Once the owner agrees Jay's search: ui/search.md (What, Why,
+  Apply, Check) from the union of both projects' rules and findings,
+  each with its incident.
+- [ ] The checks a script can run (on boards and in the code), each
+  with a planted fault in tests/run and a row in ENFORCEMENT.md; the
+  rest named as review.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by
