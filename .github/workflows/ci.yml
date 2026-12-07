@@ -28,8 +28,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
-    # macOS took 7 to 9 min, and over 10 on a busy day (2026-12-01).
-    timeout-minutes: 15
+    # macOS took 7.5 to 13.6 min over the ten green runs to 2026-12-06, and its tests alone
+    # 15 min on 2026-12-07 (898 s, 1271 checks; Linux 270 s), which the old 15 cut off.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The kit's checks, on throwaway projects
