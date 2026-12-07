@@ -340,7 +340,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
-| Identity first, before the first screen | todo | - | Doc/git script: the identity brief exists with the six headings (Audience, Job, Inspiration, Market, Idea, Tone) and an agreed date earlier than the first commit of any board. |
+| Identity first, before the first screen | todo | - | Doc/git script: the identity brief exists with the seven headings (Audience, Job, Inspiration, Market, Idea, Tone, Siblings) and an agreed date earlier than the first commit of any board. |
 | Get the facts right | review | - | Whether a drawing keeps the real thing's identifying features at 16 px is a recognition judgement; at most a script can confirm the mark is shown at its smallest size on a board. |
 | The name and the mark read clean (a hard stop) | todo | - | Script generates every cut of the name (prefixes, suffixes, capital/hyphen/line-break splits, truncations, one-letter swaps) and fails unless the brief lists each with a verdict, sources and date; the reading itself stays human. |
 | A mark holds at its smallest size | partial | check-ui mark: at the smallest size a board shows each svg[data-mark], from its pixels: strokes 1 px or more, no leftover piece of a cut, the [data-mark-brand] element 10 px or taller, brand touching the letters or a quarter of a stroke clear; a mark never shown at 24 px or less (claude-hook, Stop, pre-commit) | A mark without data-mark isn't measured: nothing yet finds a wordmark that isn't declared. Whether the mark is good is review. |

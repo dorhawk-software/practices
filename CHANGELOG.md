@@ -16,6 +16,21 @@ newest first, in the kinds common/changelog.md describes.
   mock that shows pictures says once that it changed since its review:
   have it critiqued again, or, if its pictures are as reviewed, record
   the new hash the finding gives.
+- **Depth on every surface, the app icon too** (`ui/visual-craft.md`,
+  "Depth and texture from a concept"). It said "a mobile design". Depth
+  directions now differ in at least two of idea, ground, material and
+  composition. An app icon takes the platform's own glass: its layers
+  built for Icon Composer, the glass and shadow left out of the drawing.
+- **Real context is the owner's own surroundings** (`ui/visual-craft.md`,
+  "Show it in real context"). Ask for a picture of their Dock, home
+  screen or desktop, and show the options beside what they run.
+- **The brief lists the maker's other products** (`ui/identity-pass.md`,
+  "Identity first"): a seventh heading, Siblings, with each one's
+  signature. "Before you show anything" holds every option against it,
+  and each recommendation against what the owner rejected before.
+- **A prompt for a tool that draws better** (`ui/design-before-build.md`,
+  "When the agent can't edit the design"). When hand-written SVG can't
+  reach the bar, the drawing goes out as a prompt with a sync-back list.
 
 ## 1.33.0 (2026-12-05)
 

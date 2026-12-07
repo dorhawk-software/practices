@@ -176,11 +176,11 @@ for the page. Whether the page shows that one change only is judgement.
 
 ## When the agent can't edit the design: a prompt and a sync-back list
 
-**What.** If the design tool is one the agent can't or mustn't edit, design changes go to the owner as a ready-to-paste prompt, with a status ("sent", "returned <date>", "what came back"). Differences the build had to make are listed for the design to take back.
+**What.** If the design tool is one the agent can't or mustn't edit, design changes go to the owner as a ready-to-paste prompt, with a status ("sent", "returned <date>", "what came back"). Differences the build had to make are listed for the design to take back. The same goes when the agent's own medium can't reach the bar: hand-written SVG stays flat where the bar is material and depth.
 
-**Why.** Obálka's design lives in a tool the owner edits; the agent fixes the code to match and hands design changes over as prompts. Its sync-back lists kept the design and the app from drifting apart.
+**Why.** Obálka's design lives in a tool the owner edits; the agent fixes the code to match and hands design changes over as prompts. Its sync-back lists kept the design and the app from drifting apart. Jay's app icon went through a round of hand-drawn SVG that the owner found flat and "the same" (2026-12-07). The owner asked for a handoff instead. The prompt went to an image model, which returned four layered directions in five minutes, and the owner picked one.
 
-**Apply.** A `design-prompts.md` and a `design-sync-back.md` beside the feature record. Here, "keep the design in sync" means: the design is updated in the same piece of work, by whoever may edit it.
+**Apply.** A `design-prompts.md` and a `design-sync-back.md` beside the feature record. A prompt for an outside tool names the owner's goals in their words, the facts to keep and what to avoid (the siblings' signatures). It gives the format (layers, sizes) and lists the pictures to attach. What comes back is read before it is used, checked against the facts and the hard stop, and shown in place like any proposal. Here, "keep the design in sync" means: the design is updated in the same piece of work, by whoever may edit it.
 
 **Check.** Every open sync-back item has a prompt sent for it.
 

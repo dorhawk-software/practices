@@ -73,7 +73,15 @@ sometimes edits it.
 - Every touch-up to an agreed design: its own small before/after page, made
   new for that change; a `Before-after:` trailer in the commit that names it.
 - Real context: the real frame, both themes, the longest language, and
-  the longest values the code accepts (visual-craft.md).
+  the longest values the code accepts (visual-craft.md); for an icon, the
+  owner's own Dock or home screen, beside what they run.
+- Depth on every surface, the app icon too; options differ in at least
+  two of idea, ground, material and composition; none carries a
+  signature of the maker's other products, listed in the brief
+  (visual-craft.md, identity-pass.md).
+- When the bar is material your medium can't draw (hand-written SVG
+  stays flat), hand the drawing over as a prompt with a sync-back list
+  (design-before-build.md); an app icon takes the platform's own glass.
 - Run "Before you show anything" (identity-pass.md) on the rendered
   page, every time, before telling the owner it is ready, and the checks
   in visual-craft.md. This overrides a tool, canvas type or skill that
