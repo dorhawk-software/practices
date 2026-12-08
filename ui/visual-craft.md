@@ -464,6 +464,45 @@ each width and theme. A surface that clips is measured once, by clip, so
 one `data-allow="clip: …"` covers a screen drawn mid-scroll. It runs after every edit to a board, before the
 agent's turn ends, and before each commit.
 
+## A word keeps room inside its shape
+
+**What.** A word drawn on a filled or edged shape (a chip, a tag, a
+button, a card) keeps at least 6 px from the shape's left and right
+edges, at every width and in every language. A shape that holds one
+word grows with it: side padding, and a column never narrower than the
+word (`minmax(max-content, 1fr)`), not `minmax(0, 1fr)`. A page that
+fits itself to the screen (`width=device-width`) is measured at a
+phone's widths as well as a desk's.
+
+**Why.** A product site's ladder of five chips, equal columns with no
+side padding, drew its longest Czech word edge to edge on the owner's
+iPhone at 390 px, and 3 px past its chip at 375 (8 Dec 2026). It fitted
+in English on a desk. Nothing ran past its surface: the chip stayed in
+its row, only the word left the chip, and no gate had laid the site out
+at a phone's width.
+
+**Apply.**
+1. Give a chip side padding of 6 px or more, from the scale.
+2. Let a row of word chips size its columns from the words
+   (`minmax(max-content, 1fr)`), and wrap or shrink the type a step
+   below the smallest width before the words touch.
+3. Measure the longest word of every language at 375 and 390 px.
+4. One glyph in its own tile (a split-flap digit, an avatar's initial)
+   fills it by design and isn't measured. A highlight drawn tight around
+   its words on purpose is marked:
+   `data-allow="room: the marker hugs the quoted words"`.
+
+**Check.** `.practices/bin/check-ui` (room) measures each line of text
+against the nearest shape it's drawn on (a fill or an edge; an inline
+highlight is left out) and names the word, the shape, the side and the
+room left. Pages that fit the screen render at `PAGE_WIDTHS` (375 and
+390 px) as well as `UI_WIDTHS`, so a product's site belongs in
+`UI_BOARDS`; what it holds on the day it joins goes into the ratchet
+(`check-ui --write-baseline`).
+
+**Known gaps.** Only the left and right edges: a chip's line box carries
+the font's own leading, so its top and bottom aren't measured.
+
 ## A button label stays on one line
 
 **What.** A button, chip or tab keeps its label on one line
@@ -1236,15 +1275,43 @@ recorded cold read.
    noun the source never had.
 5. Capture every screen in every shipped language into the folder
    `COLD_READ_SHOTS` names, a folder per language (`en/`, `cs/`), kept in
-   git. The UI suite or the store captures write it.
-6. Have each screenshot read cold: a fresh agent, or a person who hasn't
-   seen the app, given only the picture and the brief below. No code, no
-   other screens, no explanation.
-7. Write the reader's record. An unclear verdict is fixed on the screen,
-   captured again and read again by a new reader. A verdict is never
-   edited to "clear".
+   git. A screen is its text: the UI test saves its hierarchy (on iOS,
+   `XCUIApplication`'s `debugDescription`) beside the screenshot, and
+   `screen-text` turns it into one line per thing on the screen, its kind
+   and its words ("button: Continue"). A screen with no text is its
+   screenshot. Keep the screenshots where `COLD_READ_PICTURES` names,
+   inside git or out.
+6. Run `.practices/bin/cold-read`. It has each screen with no current
+   record read cold by one call of the `claude` CLI that holds nothing of
+   the project: `--safe-mode`, no tools, an empty folder, the brief below
+   as the system prompt and the screen as the message. A text the reader
+   finds unclear, or one with an unlabelled image, is read again from its
+   picture, and the record keeps both. A person who hasn't seen the app
+   may read a screen instead, given the same.
+7. The script writes the record. An unclear verdict is fixed on the
+   screen, captured again and read again. A verdict is never edited to
+   "clear".
 
-The brief, given to the reader with the image and nothing else:
+A text costs about 750 tokens a read and a picture about 4,700, measured
+on 8 Dec 2026 with sonnet; an agent started for each screen cost about
+20,000 before it read anything. A text's hash changes only when its words
+do, so a new colour reopens no record. The owner, 8 Dec 2026, on reading
+pictures: "i feel like screenshotting everything will take a million
+years and consume a billion of tokens".
+
+The brief for a screen's text:
+
+```text
+You see the text of one app screen, and nothing else: no code, no other screens, no explanation.
+Each line is one thing on the screen, top to bottom: its kind (text, button, image, switch, field, tab) and its words.
+Read it in its own language; don't translate it first.
+In one line: what is this screen for, and what does it ask of you?
+List every word that points ("it", "them", "one of them", "this", "here") and what it points at on this screen; write "nothing" when you can't find it.
+Name anything you had to guess: a word, a number or a control whose meaning isn't on the screen.
+Verdict: "clear" if you'd know what the screen is for and what to do, else "unclear: <what is missing>".
+```
+
+The brief for a picture, given with the image and nothing else:
 
 ```text
 You see one screenshot of an app's screen, and nothing else: no code, no other screens, no explanation.
@@ -1255,18 +1322,22 @@ Name anything you had to guess: a word, a number or a control whose meaning isn'
 Verdict: "clear" if you'd know what the screen is for and what to do, else "unclear: <what is missing>".
 ```
 
-The record goes at the screenshot's own path under `COLD_READ_RECORDS`
-(`docs/cold-reads/`), ending in `.md`: `cs/goals.png` is
-`docs/cold-reads/cs/goals.md`. One file per screenshot: each reader
-writes one file, a changed screen reopens one file, and the gate finds a
-record from its picture's path, with no index to keep.
+Both ask for the reply in English, as four lines: Answer, Pointers,
+Guesses, Verdict. A reply in any other form fails that screen's read,
+and its record stays as it was.
+
+The record goes at the screen's own path under `COLD_READ_RECORDS`
+(`docs/cold-reads/`), ending in `.md`: `cs/goals.txt` is
+`docs/cold-reads/cs/goals.md`. One file per screen: each reader writes
+one file, a changed screen reopens one file, and the gate finds a record
+from its screen's path, with no index to keep.
 
 ```markdown
-# Cold read: cs/goals.png
+# Cold read: cs/goals.txt
 
 - Hash: 3f2a9c0d1e4b5a6c
 - Date: 2026-12-08
-- Reader: a fresh agent (sonnet), given only the image and the brief
+- Reader: the claude CLI (sonnet), given only the screen's text and the brief
 - Answer: I pick up to three things I want more time for, and the app asks about one when I open a closed app.
 - Pointers: "jeden z nich" points at nothing on the screen
 - Guesses: what the eight tiles are
@@ -1274,7 +1345,7 @@ record from its picture's path, with no index to keep.
 ```
 
 Guesses is the one optional line: what the reader had to guess, the
-brief's fifth line. The hash is the first 16 hex digits of the picture's SHA-256;
+brief's fifth line. The hash is the first 16 hex digits of the screen's SHA-256 (its text's, or its picture's);
 `check-cold-read` gives it in its finding. `Pointers: none` when there
 are none.
 
@@ -1293,16 +1364,19 @@ are none.
   "notificaciones", and the other permissions it knows.
   `PERMISSION_NOUNS` adds words; a view that asks but isn't the primer is
   marked `practices-allow permission: <the reason>`.
-- `check-cold-read` fails a screenshot with no record, a record missing
-  a line, a record whose hash isn't the picture's, an unclear verdict,
-  and a record whose screenshot is gone. Each finding says how to fix it.
-  With `COLD_READ_SHOTS` empty it is off and says so, and `bin/install`
-  lists it as off in a project with a UI.
+- `check-cold-read` fails a screen with no record, a record missing a
+  line, a record whose hash isn't the screen's, an unclear verdict, and
+  a record whose screen is gone. Each finding says how to fix it,
+  `.practices/bin/cold-read` first. A screen with a text is read from
+  the text; its picture beside it is left alone. With `COLD_READ_SHOTS`
+  empty it is off and says so, and `bin/install` lists it as off in a
+  project with a UI.
 
 All three run in lint, claude-hook (edits, Stop) and pre-commit, and in
-CI through lint. Whether a reader's answer is right, and whether the
-reader saw only the picture, is review: the record names the reader and
-the date, so the owner can ask.
+CI through lint. `cold-read` calls the model, so it runs only when you
+run it. Whether a reader's answer is right, and whether the reader saw
+only the screen, is review: the record names the reader and the date, so
+the owner can ask.
 
 **Known gaps:** a pointer whose noun is in another string (the title, a
 tile) is a finding; mark it, or name the noun again. A bare "it" or
@@ -1317,7 +1391,11 @@ in pre-commit or claude-hook, only in a full lint. check-cold-read
 doesn't check that every shipped language has a folder, or that every
 screen is captured. A screenshot written again with the same pixels but
 other bytes asks for a new read: capture with a fixed status bar and
-data.
+data. A text read sees no picture: meaning carried only by art (which
+tile is which, an icon VoiceOver can't name) is judged only when the
+text read is in doubt and a picture is there. screen-text reads iOS's
+XCUITest hierarchy only; another platform writes its screen's text in
+the same form by its own means.
 
 ## A counting mark keeps one scale
 

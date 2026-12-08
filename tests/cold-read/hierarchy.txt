@@ -1,0 +1,31 @@
+Attributes: Application, 0x100000100, pid: 4242, label: 'Quill'
+Element subtree:
+ →Application, 0x100000100, pid: 4242, label: 'Quill' <App element pid: 4242>
+    Window (Main), 0x100000200, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 4242, elementOrHash.elementID: 1.1>
+      Other, 0x100000300, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 4242, elementOrHash.elementID: 1.2>
+        ScrollView, 0x100000400, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 4242, elementOrHash.elementID: 1.3>
+          StaticText, 0x100000500, {{20.0, 76.0}, {200.0, 40.0}}, label: 'Reminders' <AX element pid: 4242, elementOrHash.elementID: 1.4>
+          StaticText, 0x100000600, {{20.0, 120.0}, {360.0, 40.0}}, label: 'Quill can't remind you while reminders are off, so pick when.' <AX element pid: 4242, elementOrHash.elementID: 1.5>
+          Other, 0x100000700, {{77.0, 190.0}, {248.0, 73.0}}, label: '12 minutes left' <AX element pid: 4242, elementOrHash.elementID: 1.6>
+            StaticText, 0x100000800, {{94.0, 190.0}, {16.0, 69.0}}, label: '1' <AX element pid: 4242, elementOrHash.elementID: 1.7>
+            StaticText, 0x100000900, {{120.0, 190.0}, {16.0, 69.0}}, label: '2' <AX element pid: 4242, elementOrHash.elementID: 1.8>
+          Image, 0x100000a00, {{20.0, 300.0}, {40.0, 40.0}} <AX element pid: 4242, elementOrHash.elementID: 1.9>
+          Image, 0x100000b00, {{70.0, 300.0}, {20.0, 20.0}}, identifier: 'bell.fill', label: 'Bell' <AX element pid: 4242, elementOrHash.elementID: 1.10>
+          Other, 0x100000b10, {{300.0, 300.0}, {60.0, 60.0}}, label: 'Your owl, asleep' <AX element pid: 4242, elementOrHash.elementID: 1.30>
+            Image, 0x100000b20, {{320.0, 310.0}, {6.0, 6.0}}, identifier: 'moon.fill', label: 'Moon' <AX element pid: 4242, elementOrHash.elementID: 1.31>
+          Switch, 0x100000c00, {{20.0, 360.0}, {360.0, 44.0}}, label: 'Evening reminder', value: 1 <AX element pid: 4242, elementOrHash.elementID: 1.11>
+            StaticText, 0x100000d00, {{20.0, 370.0}, {200.0, 20.0}}, label: 'Evening reminder' <AX element pid: 4242, elementOrHash.elementID: 1.12>
+          Button, 0x100000e00, {{20.0, 420.0}, {360.0, 50.0}}, label: 'Continue' <AX element pid: 4242, elementOrHash.elementID: 1.13>
+            StaticText, 0x100000f00, {{150.0, 435.0}, {80.0, 20.0}}, label: 'CONTINUE' <AX element pid: 4242, elementOrHash.elementID: 1.14>
+          StaticText, 0x100001000, {{20.0, 1400.0}, {360.0, 20.0}}, label: 'Below the fold' <AX element pid: 4242, elementOrHash.elementID: 1.15>
+          Other, 0x100001100, {{396.0, 0.0}, {6.0, 874.0}}, label: 'Vertical scroll bar, 2 pages' <AX element pid: 4242, elementOrHash.elementID: 1.16>
+      Other, 0x100001200, {{0.0, 790.0}, {402.0, 84.0}} <AX element pid: 4242, elementOrHash.elementID: 1.17>
+        Button, 0x100001300, {{25.0, 795.0}, {77.0, 54.0}}, identifier: 'house.fill', label: 'Home', Selected <AX element pid: 4242, elementOrHash.elementID: 1.18>
+        Button, 0x100001400, {{102.0, 795.0}, {77.0, 54.0}}, identifier: 'gear', label: 'Settings' <AX element pid: 4242, elementOrHash.elementID: 1.19>
+Path to element:
+ →Application, 0x100000100, pid: 4242, label: 'Quill'
+Query chain:
+ →Find: Target Application 'org.example.quill'
+  Output: {
+    Application, 0x100000900, pid: 4242, label: 'Quill'
+  }

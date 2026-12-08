@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# A stand-in for the claude CLI in tests/run's cold-read section: no network. It refuses a call
+# that could see the project (no --safe-mode, tools left on, run inside a folder with a .practices),
+# a text not on stdin with JSON out, a picture not as a stream-json message,
+# and answers from the message it is given: "one of them" with no noun is unclear, a picture is
+# clear, GARBLE gets a reply in no form. Each call is logged to $FAKE_CLAUDE_LOG.
+args=" $* "
+refuse() { echo "fake claude: refused: $1" >&2; exit 3; }
+case $args in *" -p "*) ;; *) refuse "not -p" ;; esac
+case $args in *" --safe-mode "*) ;; *) refuse "no --safe-mode: CLAUDE.md, skills and hooks would reach the reader" ;; esac
+case $args in *" --tools  "*) ;; *) refuse "tools are on" ;; esac
+case $args in *" --input-format stream-json "*"--output-format stream-json "*) mode=picture ;;
+    *" --output-format json "*) mode=text ;;
+    *) refuse "neither a text on stdin with JSON out nor a stream-json message" ;; esac
+[ ! -e .practices ] && [ ! -e .git ] || refuse "run inside a project: $PWD"
+python3 -c '
+import json, os, sys
+if sys.argv[1] == "picture":
+    msg = json.loads(sys.stdin.readline())["message"]["content"]
+else:
+    msg = [{"type": "text", "text": sys.stdin.read()}]
+kinds = [c["type"] for c in msg]
+words = " ".join(c.get("text", "") for c in msg)
+with open(os.environ["FAKE_CLAUDE_LOG"], "a") as log:
+    log.write(("picture" if "image" in kinds else "text") + "\n")
+if "image" in kinds:
+    out = "Answer: A screen where I pick up to three goals for the time I win back.\nPointers: none\nGuesses: none\nVerdict: clear"
+elif "GARBLE" in words:
+    out = "Looks fine to me!"
+elif "one of them" in words and "goals" not in words:
+    out = "Answer: I pick up to three things, and the app asks about one when I open a closed app.\nPointers: \"one of them\" points at nothing on the screen\nGuesses: what the tiles are\nVerdict: unclear: \"one of them\" has no noun"
+else:
+    out = "Answer: A screen where I pick up to three goals for my time.\nPointers: \"one of them\" points at the goals\nGuesses: none\nVerdict: clear"
+print(json.dumps({"type": "result", "is_error": False, "result": out}))
+' "$mode"

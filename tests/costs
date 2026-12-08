@@ -2,7 +2,7 @@
 # check	hash	date	files	first_s	again_s	calls	calls_again	turns	turn_tokens	tokens	why	seal
 scripts/check-asked	d1496c05b3fcba18	2026-12-02	1124	1.2	1.3	0	0	0	0	0	-	1d5b64a4
 scripts/check-bands	8ddf5d37537f1354	2026-12-01	854	0.1	0.1	0	0	0	0	0	-	75d1fb59
-scripts/check-cold-read	8d1903827874af83	2026-12-08	333	0.0	0.0	0	0	0	0	0	-	c63d96ea
+scripts/check-cold-read	afbb7fdb9ac88e95	2026-12-08	1422	0.0	0.0	0	0	0	0	0	-	31e6599b
 scripts/check-contracts	d8943b68428d4c94	2026-12-04	950	10.0	0.6	1	0	4	11902	48643	-	9e44939f
 scripts/check-copy	c8907e684e42e2bc	2026-12-08	1412	1.0	1.0	0	0	0	0	0	-	5771f89e
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
@@ -17,7 +17,7 @@ scripts/check-scale	5f0a04703df3828e	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	0475a8a5
 scripts/check-shots	ca7dcd35d95eec1e	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	82f17472
 scripts/check-size	27deb84330214939	2026-12-04	950	0.6	0.6	0	0	0	0	0	-	27e18ef4
 scripts/check-surface	8d20c8289628f996	2026-12-04	976	0.1	0.1	0	0	0	0	0	-	fe259285
-scripts/check-ui	3e36d898e036e972	2026-12-08	1412	23.0	22.9	0	0	0	0	0	the project's boards grew since 5 Dec: the released check-ui takes 22.9 s on them too	a75ca3e9
+scripts/check-ui	37f364fd98c1c08f	2026-12-08	1422	140.4	136.5	0	0	0	0	0	the project's boards grew: its 106 site pages joined on 8 Dec, each also at the two phone widths	d6a74a97
 scripts/check-ui-tests	7c44458f228a0cfe	2026-12-04	984	0.9	0.9	0	0	0	0	0	-	a870b873
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	39adf7f03c3da767	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	80b84296

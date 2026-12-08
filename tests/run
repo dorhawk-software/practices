@@ -997,11 +997,11 @@ ui_board() { # FILE: check-ui passes a clean board, and catches a planted fault 
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
     status=$?
     case $name in
-    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | near-ok | lone-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok)
+    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | near-ok | lone-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok | room-ok | room-desktop)
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
-        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; step-*) rule=step ;; island-*) rule=island ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; missing-*) rule=missing ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; esac
+        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; step-*) rule=step ;; island-*) rule=island ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; missing-*) rule=missing ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; room-*) rule=room ;; esac
         # A here-string, not a pipe: under pipefail, grep -q leaving at the first match broke
         # printf's pipe and failed a passing case (1.6.5's pre-commit run on contain).
         [ $status = 1 ] && grep -q "^\[$rule\]" <<<"$out" && ok ||
@@ -1600,7 +1600,7 @@ echo "COLD_READ_SHOTS=shots" >>"$p/.practices/config"
 out=$("$p/.practices/bin/check-cold-read" 2>&1)
 st=$?
 [ $st = 2 ] && case $out in *'COLD_READ_SHOTS is shots, and no such folder'*) true ;; *) false ;; esac && ok ||
-    bad "check-cold-read fails, never passes, when its screenshots aren't there (exit $st)" "$out"
+    bad "check-cold-read fails, never passes, when its screens aren't there (exit $st)" "$out"
 mkdir -p "$p/shots/en" "$p/shots/cs"
 printf 'goals, en' >"$p/shots/en/goals.png"
 printf 'goals, cs' >"$p/shots/cs/goals.png"
@@ -1609,8 +1609,8 @@ st=$?
 sum() { python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest()[:16])' "$1"; }
 en=$(sum "$p/shots/en/goals.png")
 cs=$(sum "$p/shots/cs/goals.png")
-[ $st = 1 ] && case $out in *"shots/en/goals.png: no cold read. Fix: have a fresh reader"*"with only the image, using the brief in .practices/docs/ui/visual-craft.md"*"then write docs/cold-reads/en/goals.md, its hash $en."*) true ;; *) false ;; esac &&
-    case $out in *'shots/cs/goals.png: no cold read'*'2 screenshots (cs 1, en 1): 2 findings.'*) true ;; *) false ;; esac && ok ||
+[ $st = 1 ] && case $out in *"shots/en/goals.png: no cold read. Fix: run \`.practices/bin/cold-read\` shots/en/goals.png (a fresh reader, given only the image and the brief in .practices/docs/ui/visual-craft.md"*"writes docs/cold-reads/en/goals.md)"*"its hash $en."*) true ;; *) false ;; esac &&
+    case $out in *'shots/cs/goals.png: no cold read'*'2 screens (cs 1, en 1): 2 findings.'*) true ;; *) false ;; esac && ok ||
     bad "check-cold-read fails a screenshot with no record, giving the brief, the record's path and the hash (exit $st)" "$out"
 cold() { # LANG HASH VERDICT [LEAVE-OUT]: a record of the goals screen's cold read
     mkdir -p "$p/docs/cold-reads/$1"
@@ -1629,7 +1629,7 @@ printf 'goals, en, redrawn' >"$p/shots/en/goals.png"
 now=$(sum "$p/shots/en/goals.png")
 out=$("$p/.practices/bin/check-cold-read" 2>&1)
 st=$?
-[ $st = 1 ] && case $out in *"shots/en/goals.png: changed since its cold read by a fresh agent, given only the image and the brief on 2026-12-08 (read as $en, now $now). Fix: have a fresh reader"*) true ;; *) false ;; esac && ok ||
+[ $st = 1 ] && case $out in *"shots/en/goals.png: changed since its cold read by a fresh agent, given only the image and the brief on 2026-12-08 (read as $en, now $now). Fix: run \`.practices/bin/cold-read\`"*) true ;; *) false ;; esac && ok ||
     bad "check-cold-read fails a screenshot that changed since its read (exit $st)" "$out"
 printf 'goals, en' >"$p/shots/en/goals.png"
 cold cs "$cs" 'unclear: "jeden z nich" has no noun, and nothing calls the tiles goals'
@@ -1647,12 +1647,12 @@ cold cs "$cs" clear
 mkdir -p "$p/docs/cold-reads/es"
 cp "$p/docs/cold-reads/en/goals.md" "$p/docs/cold-reads/es/goals.md"
 out=$("$p/.practices/bin/check-cold-read" 2>&1)
-case $out in *"docs/cold-reads/es/goals.md: reads a screenshot that isn't in shots any more. Fix: delete the record, or capture that screen again into shots/es/goals.png."*) ok ;; *) bad "check-cold-read fails a record whose screenshot is gone" "$out" ;; esac
+case $out in *"docs/cold-reads/es/goals.md: reads a screen that isn't in shots any more. Fix: delete the record, or capture that screen again into shots/es/goals.txt (or .png)."*) ok ;; *) bad "check-cold-read fails a record whose screenshot is gone" "$out" ;; esac
 rm -r "$p/docs/cold-reads/es"
 cold cs "$cs" 'unclear: "jeden z nich" has no noun'
 out=$("$p/.practices/bin/check-cold-read" shots/en/goals.png 2>&1)
 st=$?
-[ $st = 0 ] && case $out in *'1 screenshot (en 1): no findings.'*) true ;; *) false ;; esac && ok ||
+[ $st = 0 ] && case $out in *'1 screen (en 1): no findings.'*) true ;; *) false ;; esac && ok ||
     bad "check-cold-read FILE checks only the screenshots it names" "$out"
 # The gate runs where the others do: after an edit, before the turn ends, before a commit, in lint.
 ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
@@ -1680,6 +1680,74 @@ case $out in *"Off here"*"  - the cold reads"*"Turn on: COLD_READ_SHOTS"*) ok ;;
 printf 'PRIVATE_TERMS=none\nCOLD_READ_SHOTS=shots\n' >"$p/.practices/config"
 out=$("$here/bin/install" "$p" 2>&1)
 case $out in *"the cold reads"*) bad "install doesn't call the cold reads off once COLD_READ_SHOTS is set" "$out" ;; *) ok ;; esac
+
+# --- screen-text: an XCUITest hierarchy becomes the screen's text a cold reader is given (ui/visual-craft.md)
+p=$(project)
+out=$("$p/.practices/bin/screen-text" "$here/tests/cold-read/hierarchy.txt" 2>&1)
+want='text: Reminders
+text: Quill can'"'"'t remind you while reminders are off, so pick when.
+text: 12 minutes left
+image: (no label)
+image: Bell
+image: Your owl, asleep
+switch: Evening reminder (on)
+button: Continue
+button: Home (selected)
+button: Settings'
+[ "$out" = "$want" ] && ok ||
+    bad "screen-text keeps what shows in order: a label past its apostrophe, a flip clock once, a control whole, an unlabelled image, a drawing named by its group, a switch's state, the selected tab; not what's below the fold or the scroll bar" "$out"
+"$p/.practices/bin/screen-text" --out "$p/shots/en" "$here/tests/cold-read/hierarchy.txt" >/dev/null 2>&1
+[ "$(cat "$p/shots/en/hierarchy.txt" 2>/dev/null)" = "$want" ] && ok || bad "screen-text --out writes DIR/<name>.txt" "$(ls "$p/shots/en" 2>&1)"
+printf 'Application, 0x1, pid: 1\n' >"$p/empty.txt"
+out=$("$p/.practices/bin/screen-text" "$p/empty.txt" 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *"holds no XCUITest hierarchy with anything on screen"*"Fix: save XCUIApplication's debugDescription"*) true ;; *) false ;; esac && ok ||
+    bad "screen-text fails a file with nothing on screen, saying how to save one (exit $st)" "$out"
+
+# --- cold-read: one bare call of the claude CLI per screen, its text first and its picture on doubt (ui/visual-craft.md)
+p=$(project)
+out=$("$p/.practices/bin/cold-read" 2>&1)
+st=$?
+[ $st = 2 ] && case $out in *"COLD_READ_SHOTS isn't set"*) true ;; *) false ;; esac && ok || bad "cold-read stops with no COLD_READ_SHOTS (exit $st)" "$out"
+log=$work/claude-calls-$RANDOM
+printf 'COLD_READ_SHOTS=shots\nCOLD_READ_PICTURES=pictures\nCOLD_READ_CLAUDE=%s\n' "$here/tests/cold-read/claude" >>"$p/.practices/config"
+mkdir -p "$p/shots/en" "$p/shots/cs" "$p/pictures/cs"
+printf 'text: What do you want the time for?\ntext: Pick up to 3 goals. When you reach for a closed app, the app asks about one of them.\nbutton: Continue\n' >"$p/shots/en/goals.txt"
+printf 'text: Na co chceš ten čas?\ntext: Pick up to 3. The app asks about one of them.\nbutton: Pokračovat\n' >"$p/shots/cs/goals.txt"
+printf 'not really a png' >"$p/pictures/cs/goals.png"
+out=$(cd "$p" && FAKE_CLAUDE_LOG=$log .practices/bin/cold-read 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'2 of 2 read, 0 unclear, 0 failed'*) true ;; *) false ;; esac && ok ||
+    bad "cold-read reads each screen with no record, the fake CLI's isolation flags all given (exit $st)" "$out"
+[ "$(sort "$log" | uniq -c | tr -s ' ' | tr '\n' '|')" = " 1 picture| 2 text|" ] && ok ||
+    bad "cold-read reads two texts, and the unclear one's picture once" "$(cat "$log")"
+case $(cat "$p/docs/cold-reads/cs/goals.md") in *"- Hash: $(sum "$p/shots/cs/goals.txt")"*"- Reader: the claude CLI (sonnet), given only the screen's text and the brief, then only its picture"*"- Guesses: from the text alone, unclear: \"one of them\" has no noun"*"- Verdict: clear"*) ok ;;
+    *) bad "cold-read's record keeps the text's hash, both reads and the text's doubt" "$(cat "$p/docs/cold-reads/cs/goals.md")" ;; esac
+expect 0 "check-cold-read passes the records cold-read wrote" "$p/.practices/bin/check-cold-read"
+out=$(cd "$p" && FAKE_CLAUDE_LOG=$log .practices/bin/cold-read --dry-run 2>&1)
+case $out in *'0 of 2 screens to read: every record is current'*) ok ;; *) bad "cold-read reads nothing whose record is current" "$out" ;; esac
+printf 'text: Pick up to 3. The app asks about one of them.\n' >"$p/shots/en/goals.txt"
+rm "$log"
+out=$(cd "$p" && FAKE_CLAUDE_LOG=$log .practices/bin/cold-read 2>&1)
+case $out in *'en/goals.txt: unclear: "one of them" has no noun'*'1 of 1 read, 1 unclear, 0 failed'*) ok ;; *) bad "cold-read reads a changed screen again, and an unclear text with no picture keeps its verdict" "$out" ;; esac
+[ "$(cat "$log")" = text ] && ok || bad "cold-read reads no picture where there is none" "$(cat "$log")"
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+case $out in *'docs/cold-reads/en/goals.md: the reader found shots/en/goals.txt unclear'*) ok ;; *) bad "check-cold-read fails the unclear text read" "$out" ;; esac
+printf 'text: GARBLE\n' >"$p/shots/en/goals.txt"
+before=$(cat "$p/docs/cold-reads/en/goals.md")
+out=$(cd "$p" && FAKE_CLAUDE_LOG=$log .practices/bin/cold-read 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *"FAILED shots/en/goals.txt: the reader's reply isn't in the brief's form"*"Looks fine to me!"*) true ;; *) false ;; esac &&
+    [ "$(cat "$p/docs/cold-reads/en/goals.md")" = "$before" ] && ok ||
+    bad "cold-read fails a reply out of the brief's form, and leaves the record as it was (exit $st)" "$out"
+# The briefs the script sends are the doc's, word for word.
+for brief in BRIEF_PICTURE BRIEF_TEXT; do
+    python3 -B -c '
+import sys; sys.path.insert(0, sys.argv[1]); m = __import__("cold-read")
+doc = open(sys.argv[2], encoding="utf-8").read()
+sys.exit(0 if getattr(m, sys.argv[3]) in doc else 1)' "$here/scripts" "$here/ui/visual-craft.md" "$brief" && ok ||
+        bad "ui/visual-craft.md gives cold-read's $brief word for word" ""
+done
 
 # --- check-motion: a selection switches at once (ui/visual-craft.md);
 # a deliberate slide is marked with its reason

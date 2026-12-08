@@ -44,7 +44,9 @@
 #NPM_TEST='test'
 
 # The design boards check-ui renders (git pathspecs), git-ignored ones too;
-# empty: none. Leave a folder out with an exclude.
+# empty: none. Leave a folder out with an exclude. A product's site belongs
+# here too ('... :(glob)site/**/*.html'): a page that fits the screen
+# (width=device-width) renders at PAGE_WIDTHS as well (ui/visual-craft.md).
 #UI_BOARDS=':(glob)design/**/*.html'
 # Window widths in px, and the colour schemes, each board is checked at.
 #UI_WIDTHS='1100 1440'
@@ -93,12 +95,19 @@
 #PERMISSION_VERBS='erlauben|aktivieren'
 #PERMISSION_NOUNS='Mitteilungen|Standort'
 
-# The cold-read gate (check-cold-read): the folder of the screens'
-# screenshots, a folder per language (en/, cs/), kept in git; empty: off,
-# and it says so. And the folder of their records, one .md per screenshot
-# at the same path (ui/visual-craft.md, "A screen says what it is about").
-#COLD_READ_SHOTS='fastlane/screenshots'
+# The cold-read gate (check-cold-read): the folder of the screens, a
+# folder per language (en/, cs/), kept in git: each screen's text from
+# screen-text, or its screenshot; empty: off, and it says so. And the
+# folder of their records, one .md per screen at the same path
+# (ui/visual-craft.md, "A screen says what it is about").
+#COLD_READ_SHOTS='docs/screens'
 #COLD_READ_RECORDS='docs/cold-reads'
+# The reader (cold-read): where the screens' pictures are, at the same
+# paths as their texts, read when a text is in doubt (empty: COLD_READ_SHOTS);
+# the claude CLI's model; the claude CLI.
+#COLD_READ_PICTURES='build/screens'
+#COLD_READ_MODEL='sonnet'
+#COLD_READ_CLAUDE='claude'
 
 # The device families the iOS app ships for (1 iPhone, 2 iPad, "1,2"
 # both), for check-xcode and check-ios-artefact; empty: the Xcode

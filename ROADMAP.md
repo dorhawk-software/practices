@@ -185,6 +185,11 @@ is the source of everything Rust here; its commit links are in each doc.
     transitions that still play, SVG `<animate>` loops, generic spinners.
   - [ ] `check-copy` reads a board as written: text a script writes at
     load isn't read. Read the rendered DOM where `check-ui` renders.
+  - [ ] `check-copy` reads the words of neighbouring block elements as
+    one run: a site footer's link list reads "u obrazovkyADHD" and "s
+    kamarádyiPhone", so the grammar rules fire across two links and the
+    baseline holds findings nobody can fix (an iOS app's site, 8 Dec 2026).
+    A block boundary ends a run, as a sentence end does.
   - [ ] A click-through test of a prototype: each `data-fact` first shown
     after the step that collects it (ui/design-before-build.md, "Every
     fact a screen uses was entered earlier").

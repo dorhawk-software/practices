@@ -3,6 +3,37 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **Cold reads from a screen's text, for about a sixth of the tokens**
+  (`ui/visual-craft.md`, "A screen says what it is about").
+  - `screen-text` turns an XCUITest hierarchy into the screen's text:
+    one line per thing on the screen, its kind and its words.
+  - `cold-read` has each screen with no current record read by one bare
+    `claude -p` call: `--safe-mode`, no tools, an empty folder, only the
+    brief and the screen. It reads the text first and the picture only
+    when the text is in doubt, and writes the record.
+  - Measured on 8 Dec 2026: about 750 tokens for a text read, 4,700 for
+    a picture, against about 20,000 for an agent per screen before it
+    read anything.
+  - `check-cold-read` reads a screen's text in its picture's place, and
+    hashes the text, so a new colour reopens no record.
+  - New settings: `COLD_READ_PICTURES`, `COLD_READ_MODEL`,
+    `COLD_READ_CLAUDE`.
+- **A word keeps room inside its shape** (`ui/visual-craft.md`). A
+  product site's chips drew a long Czech word edge to edge on a phone,
+  and no gate had laid the site out at a phone's width.
+  - `check-ui` (room): each line of text keeps 6 px from the left and
+    right edges of the fill or edge it's drawn on. One glyph in its own
+    tile, and an inline highlight, are left out.
+  - A page that fits the screen (`width=device-width`) renders at
+    `PAGE_WIDTHS` (375 and 390 px) as well as `UI_WIDTHS`. Projects with
+    responsive pages in `UI_BOARDS` get two more renders per page, and
+    may get new findings: hold them with `check-ui --write-baseline`.
+  - A product's site belongs in `UI_BOARDS`.
+
 ## 1.35.0 (2026-12-08)
 
 ### New

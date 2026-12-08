@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
 """check-cold-read's reading half (ui/visual-craft.md, "A screen says what it is about"): every
-screenshot of the app's screens has the record of a cold read, a reader who saw only that picture,
-and the record still matches the picture and says the screen was clear.
+screen of the app has the record of a cold read, a reader who saw only that screen's text (or its
+picture), and the record still matches the screen and says it was clear.
 
     cold-read-audit.py --shots DIR --records DIR [FILE...]
 
-DIR of shots: the screenshots, PNG or JPEG, at any depth, a folder per language (en/, cs/, es-MX/).
-DIR of records: one Markdown file per screenshot, at the same path with .md for its ending
-(shots/cs/goals.png is records/cs/goals.md). A record holds these lines:
+DIR of shots: the screens, at any depth, a folder per language (en/, cs/, es-MX/): each screen's
+text (.txt, from screen-text) or, with no text, its screenshot (PNG or JPEG).
+DIR of records: one Markdown file per screen, at the same path with .md for its ending
+(shots/cs/goals.txt is records/cs/goals.md). A record holds these lines:
 
-    - Hash: <the first 16 hex digits of the picture's SHA-256>
+    - Hash: <the first 16 hex digits of the screen's SHA-256 (its text's, or its picture's)>
     - Date: <YYYY-MM-DD>
-    - Reader: <who read it: a fresh agent (its model) or a person, with only the image>
+    - Reader: <who read it: a fresh call of the claude CLI (its model) or a person, with only the screen>
+    - Guesses: <optional: what the reader had to guess>
     - Answer: <the reader's one line: what the screen is for, and what it asks of them>
     - Pointers: <each word that points, and what it points at; "none">
     - Verdict: clear | unclear: <what was missing>
 
-FILE names screenshots or records to check (the hooks pass what changed); none: all of them.
-A finding: a screenshot with no record, a record missing a line, a record whose hash isn't the
-picture's (the screen changed), a verdict of unclear, a record whose screenshot is gone.
+FILE names screens or records to check (the hooks pass what changed); none: all of them.
+A finding: a screen with no record, a record missing a line, a record whose hash isn't the
+screen's (it changed), a verdict of unclear, a record whose screen is gone.
 
-Exit 0 clean, 1 findings, 2 nothing to read (the folder is missing or holds no screenshot).
+Exit 0 clean, 1 findings, 2 nothing to read (the folder is missing or holds no screen).
 Why: on 8 Dec 2026 a tester read an iPhone app's onboarding and found two screens whose meaning
 wasn't on the screen. The rule asked for review, and no review caught either.
 """
@@ -32,6 +34,7 @@ import sys
 sys.dont_write_bytecode = True
 
 PICTURES = (".png", ".jpg", ".jpeg")
+TEXTS = (".txt",)  # a screen's text, written by screen-text: read in its picture's place
 FIELDS = ("Hash", "Date", "Reader", "Answer", "Pointers", "Verdict")
 LINE = re.compile(r"^\s*[-*]?\s*\**\s*(" + "|".join(FIELDS) + r")\s*\**\s*:\s*\**\s*(.*?)\s*$", re.I)
 LOCALE = re.compile(r"^[a-z]{2,3}(?:[-_][A-Za-z]{2,4})?$")
@@ -41,6 +44,16 @@ BRIEF = ".practices/docs/ui/visual-craft.md (\"A screen says what it is about\",
 def digest(path):
     with open(path, "rb") as f:
         return hashlib.sha256(f.read()).hexdigest()[:16]
+
+
+def screens(shots):
+    """Each screen once: its text when it has one (the reader reads the text first), else its picture."""
+    found = {}
+    for path in walk(shots, TEXTS + PICTURES):
+        stem = os.path.splitext(path)[0]
+        if stem not in found or path.endswith(TEXTS):
+            found[stem] = path
+    return sorted(found.values())
 
 
 def walk(top, endings):
@@ -81,10 +94,10 @@ def lacks(got):
 
 
 def check(shot, record, shots):
-    """Findings for one screenshot and its record."""
+    """Findings for one screen and its record."""
     now = digest(shot)
-    fresh = (f"have a fresh reader (an agent started for it, or a person who hasn't seen the app) read {shot} with only "
-             f"the image, using the brief in {BRIEF}, then write {record}")
+    fresh = (f"run `.practices/bin/cold-read` {shot} (a fresh reader, given only the {'screen' + chr(39) + 's text' if shot.endswith(TEXTS) else 'image'} "
+             f"and the brief in {BRIEF}, writes {record}), or have a person who hasn't seen the app read it and write the record")
     if not os.path.exists(record):
         return [f"{shot}: no cold read. Fix: {fresh}, its hash {now}."]
     got = read(record)
@@ -114,11 +127,11 @@ def main(argv):
     if not shots or not records:
         print("cold-read-audit.py: --shots DIR --records DIR [FILE...]", file=sys.stderr)
         return 2
-    pictures = walk(shots, PICTURES) if os.path.isdir(shots) else []
+    pictures = screens(shots) if os.path.isdir(shots) else []
     if not pictures:
-        print(f"check-cold-read: COLD_READ_SHOTS is {shots}, and {'it holds no screenshot' if os.path.isdir(shots) else 'no such folder'} "
-              f"(PNG or JPEG), so no cold read can be checked. Fix: run what writes the screens' screenshots there (the UI suite, the "
-              f"store captures), and keep them in git so every clone and CI read the same pictures.")
+        print(f"check-cold-read: COLD_READ_SHOTS is {shots}, and {'it holds no screen' if os.path.isdir(shots) else 'no such folder'} "
+              f"(a screen's text from screen-text, or a PNG or JPEG), so no cold read can be checked. Fix: run what writes the screens "
+              f"there (the UI suite, then screen-text; or the store captures), and keep them in git so every clone and CI read the same screens.")
         return 2
     record_of = {p: os.path.join(records, os.path.splitext(os.path.relpath(p, shots))[0] + ".md") for p in pictures}
     shot_of = {r: p for p, r in record_of.items()}
@@ -129,12 +142,12 @@ def main(argv):
         picked = {p for p in pictures if os.path.normpath(p) in named or os.path.normpath(record_of[p]) in named}
         gone = [r for r in gone if os.path.normpath(r) in named]
     findings = [f for p in sorted(picked) for f in check(p, record_of[p], shots)]
-    findings += [f"{r}: reads a screenshot that isn't in {shots} any more. Fix: delete the record, or capture that screen again "
-                 f"into {os.path.join(shots, os.path.relpath(os.path.splitext(r)[0], records))}.png." for r in gone]
+    findings += [f"{r}: reads a screen that isn't in {shots} any more. Fix: delete the record, or capture that screen again "
+                 f"into {os.path.join(shots, os.path.relpath(os.path.splitext(r)[0], records))}.txt (or .png)." for r in gone]
     if findings:
         n = len(findings)
         print(f"\n[cold-read] {n} finding{'s' if n > 1 else ''}. Rule: A screen says what it is about (.practices/docs/ui/visual-craft.md).")
-        print("  Every screenshot has the record of a reader who saw only that picture, its verdict clear, its hash the picture's.")
+        print("  Every screen has the record of a reader who saw only that screen, its verdict clear, its hash the screen's.")
         for f in findings:
             print(f"  - {f}")
     langs = {}
@@ -142,7 +155,7 @@ def main(argv):
         lang = next((part for part in os.path.relpath(p, shots).split(os.sep)[:-1] if LOCALE.match(part)), None)
         langs[lang or "no language folder"] = langs.get(lang or "no language folder", 0) + 1
     per = ", ".join(f"{k} {v}" for k, v in sorted(langs.items()))
-    print(f"\ncheck-cold-read: {len(picked)} screenshot{'s' if len(picked) != 1 else ''} ({per}): {len(findings) or 'no'} finding{'s' if len(findings) != 1 else ''}.")
+    print(f"\ncheck-cold-read: {len(picked)} screen{'s' if len(picked) != 1 else ''} ({per}): {len(findings) or 'no'} finding{'s' if len(findings) != 1 else ''}.")
     return 1 if findings else 0
 
 

@@ -190,8 +190,12 @@ own extra checks in `.practices/lint.d/`.
 | `site-audit.py` | check-site's reading half (python3, no packages) |
 | `check-permission-words` | no "Allow", "Enable" or "Turn on" on a button before a permission prompt, in the copy and the code (English, Czech, Spanish, Vietnamese); a string catalog's stale entries skipped; a view that asks for a permission names it ("notifications", "upozornění", "notificaciones") in every language the string catalogs ship |
 | `permission-audit.py` | check-permission-words' reading half (python3, no packages; reads strings with voice-audit.py) |
-| `check-cold-read` | every screenshot of the app's screens (`COLD_READ_SHOTS`, a folder per language) has a fresh reader's record in `COLD_READ_RECORDS`: the picture's hash, the date, the reader, the answer, the pointers, the verdict clear; off, and saying so, while `COLD_READ_SHOTS` is empty |
+| `check-cold-read` | every screen of the app (`COLD_READ_SHOTS`, a folder per language: its text from `screen-text`, or its screenshot) has a fresh reader's record in `COLD_READ_RECORDS`: the screen's hash, the date, the reader, the answer, the pointers, the verdict clear; off, and saying so, while `COLD_READ_SHOTS` is empty |
 | `cold-read-audit.py` | check-cold-read's reading half (python3, no packages) |
+| `cold-read` | has each screen with no current record read cold, one bare `claude -p` call each (no project, no tools), its text first and its picture on doubt, and writes the records; by hand, never in a gate |
+| `cold-read.py` | cold-read's reading half (python3, no packages; the claude CLI) |
+| `screen-text` | an XCUITest hierarchy as the screen's text a cold reader is given: one line per thing on the screen, its kind and its words |
+| `screen-text.py` | screen-text's reading half (python3, no packages) |
 | `check-xcode` | each Xcode target that ships: built for the declared device family, and the entitlement for every gated framework its sources import (Family Controls, HealthKit, HomeKit); reads `project.pbxproj`, no Xcode needed |
 | `check-ios-artefact` | a built `.ipa`, `.app` or `.xcarchive`: each bundle's `UIDeviceFamily`, and each binary's linked frameworks (`otool -L`) against its signed entitlements (macOS) |
 | `xcode-audit.py` | check-xcode's and check-ios-artefact's reading half (python3, no packages) |
