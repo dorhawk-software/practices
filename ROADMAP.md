@@ -679,6 +679,25 @@ rows are this list's source; the most valuable first.
   - [ ] check-page reviewed finds a screen mock drawn without
     `data-mock` (a phone-shaped frame), and ties a record to a critique
     kept beside the page, so a hash can't be written without one.
+  - [ ] check-page reviewed hashes what a live mock does, not only its
+    markup: the page's own scripts and styles that drive it go into the
+    hash. Jay's round 13 (8 Dec 2026) redrew a live mock's fill twice
+    after its review, and every one of its 24 mock hashes stayed the
+    same, so a record would have matched a motion nobody reviewed (found
+    by the round's reviewer). Until then, a live mock's record says which
+    script it covers. tests/run plants a reviewed page whose script then
+    changes, and check-page must fail it.
+  - [ ] check-ui measures a sign beside a label on its ink, not its box:
+    a key sign (⌘ ⇧ ↩ ⌫), an arrow or a mark set beside words in a button
+    or a row keeps its ink's middle within 1 px of the label's middle (the
+    x-height's for lowercase, the caps' for capitals), measured on canvas
+    in the face it renders in, a fallback included; and the gap between
+    them is measured ink to ink, alike in alike buttons. Jay's round 14
+    (8 Dec 2026): Deny's ↩ sat 2.1 px above "eny"'s middle and its gap read
+    16.2 px against 13.4 px for ⌘D in the next button. Every box was
+    centred, so check-ui and two review passes let it through, and the
+    owner saw it. tests/run plants a ↩ 2 px high and one 1 px off, which
+    passes.
   - [ ] check-views stack sees alike buttons of two styles that draw the
     same (two names for one look), and a pair split across two views.
   - [ ] check-views menu reads Kotlin and Compose (`DropdownMenu` over a
