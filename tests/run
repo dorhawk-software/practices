@@ -5084,7 +5084,7 @@ git -C "$p" add design/board.html
 git -C "$p" commit -qm "Add a board" >/dev/null 2>&1 && bad "pre-commit refuses a board that fails check-ui" || ok
 cp "$here/tests/ui/clean.html" "$p/design/board.html"
 git -C "$p" add design/board.html
-git -C "$p" commit -qm "Add a board" >/dev/null 2>&1 && ok || bad "pre-commit lets a clean board through"
+out=$(git -C "$p" commit -qm "Add a board" 2>&1) && ok || bad "pre-commit lets a clean board through" "$out"
 mkdir -p "$p/design/changes"
 printf 'PRIVATE_TERMS=none\nUI_BOARDS=design/board.html\n' >"$p/.practices/config"
 cp "$here/tests/page/sideways.html" "$p/design/changes/page.html"
