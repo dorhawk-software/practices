@@ -3,7 +3,7 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
-## Unreleased
+## 1.35.0 (2026-12-08)
 
 ### New
 
