@@ -213,8 +213,18 @@ off=
 (cd "$project" && "$kit/bin/install-hooks" --check >/dev/null 2>&1) ||
     off="$off  - the git hooks (private names, commit messages, the boards and code committed). Turn on: .practices/bin/install-hooks
 "
+# A project with a UI whose screenshots no reader checks: the cold reads are off (ui/visual-craft.md).
+designed=0
+design=$(cd "$project" && "$kit/bin/check-design" 2>&1) || designed=$?
+case $design in *"no UI found"*) ;; *)
+    case $(cd "$project" && "$kit/bin/check-cold-read" 2>&1 || true) in *": off:"*)
+        off="$off  - the cold reads (a fresh reader's record per screenshot, ui/visual-craft.md). Turn on: COLD_READ_SHOTS in .practices/config, the folder the UI suite or the store captures write.
+" ;;
+    esac
+    ;;
+esac
 # A missing DESIGN.md is never "off": it fails every commit until the project writes one.
-if ! design=$(cd "$project" && "$kit/bin/check-design" 2>&1); then
+if [ $designed != 0 ]; then
     echo
     echo "This project has a UI and no DESIGN.md that declares its design, so lint, the agent's gates and"
     echo "every commit fail until it has one (ui/design-before-build.md, \"A project with a UI has a DESIGN.md\")."

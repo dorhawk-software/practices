@@ -87,10 +87,18 @@
 # The code files check-permission-words reads besides the copy files
 # (git pathspecs; the default reads Swift, Kotlin, Java, TS/JS and Dart,
 # tests left out), and more grant verbs and permission nouns, as regex
-# alternations, for a language it doesn't know (en, cs, es, vi):
+# alternations, for a language it doesn't know (en, cs, es, vi). The
+# nouns also count where a primer must name its permission:
 #PERMISSION_FILES=':(glob)App/**/*.swift'
 #PERMISSION_VERBS='erlauben|aktivieren'
 #PERMISSION_NOUNS='Mitteilungen|Standort'
+
+# The cold-read gate (check-cold-read): the folder of the screens'
+# screenshots, a folder per language (en/, cs/), kept in git; empty: off,
+# and it says so. And the folder of their records, one .md per screenshot
+# at the same path (ui/visual-craft.md, "A screen says what it is about").
+#COLD_READ_SHOTS='fastlane/screenshots'
+#COLD_READ_RECORDS='docs/cold-reads'
 
 # The device families the iOS app ships for (1 iPhone, 2 iPad, "1,2"
 # both), for check-xcode and check-ios-artefact; empty: the Xcode

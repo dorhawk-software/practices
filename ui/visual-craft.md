@@ -1187,6 +1187,129 @@ a tired parent at 14:30 has no one to ask.
 **Check.** Show each screen to someone who hasn't seen it. They explain
 every number and limit in their own words, with no follow-up question.
 
+## A screen says what it is about
+
+**What.**
+- Every screen names its subject in its own visible words: what it is
+  for, and what it asks of the person.
+- A word that points ("one of them", "it", "jeden z nich", "una de
+  ellas") has its noun on the same screen.
+- A permission primer names the permission it asks for.
+- Every shipped language is judged, the source language first.
+
+**Why.** On 8 Dec 2026 a tester read an iPhone app's Czech onboarding.
+Two screens didn't say what they were about.
+
+A goals screen asked "What do you want the time for?" over eight tiles
+(People, Sleep, Focus, Reading…). Under them: "Pick up to 3. When you
+reach for a closed app, the app asks about one of them, and what to do
+right now." Czech said "jeden z nich", Spanish "una de ellas". Nothing on
+the screen called the tiles goals, so "one of them" pointed at nothing.
+The tester called it a wrong translation, and clunky. The fault was in
+the English source too.
+
+The notification primer before iOS's prompt was titled "Only when it
+counts" ("Jen když na tom záleží"). Then: "A few a day at most, each
+about your limits or your run…", over four example banners. The word
+"notifications" was on no line of it. The tester needed half a minute to
+see what the screen asked for.
+
+[consent.md](consent.md#explain-before-the-permission-prompt-and-ask-once)
+already asked for the reason before a prompt. Its Check left "whether the
+reason is clear" to review, and no review caught either screen. The
+owner, 8 Dec 2026: "these remarks need to be incorporated into practices
+kit - that meaning has to alway be clear, it obviously is not and was not
+checked, a check and rule should be added". The tester added, the same
+day: words and meaning missing in English too are a problem, not a
+translation issue. The owner chose a rule, two machine checks and a
+recorded cold read.
+
+**Apply.**
+1. Put each screen's subject in its title or first line: "Notifications,
+   only when it counts", not "Only when it counts".
+2. Give every pointer its noun on the same screen, in the same string
+   where you can: "Pick up to 3 goals. … one of them". Or write the noun
+   instead: "one of your goals".
+3. A primer names its permission in its title or body, in every
+   language: "notifications", "upozornění", "notificaciones".
+4. Judge the source language first. A translation can't bring back a
+   noun the source never had.
+5. Capture every screen in every shipped language into the folder
+   `COLD_READ_SHOTS` names, a folder per language (`en/`, `cs/`), kept in
+   git. The UI suite or the store captures write it.
+6. Have each screenshot read cold: a fresh agent, or a person who hasn't
+   seen the app, given only the picture and the brief below. No code, no
+   other screens, no explanation.
+7. Write the reader's record. An unclear verdict is fixed on the screen,
+   captured again and read again by a new reader. A verdict is never
+   edited to "clear".
+
+The brief, given to the reader with the image and nothing else:
+
+```text
+You see one screenshot of an app's screen, and nothing else: no code, no other screens, no explanation.
+Read it in its own language; don't translate it first.
+In one line: what is this screen for, and what does it ask of you?
+List every word that points ("it", "them", "one of them", "this", "here") and what it points at on this screen; write "nothing" when you can't find it.
+Name anything you had to guess: a word, a number or a control whose meaning isn't on the screen.
+Verdict: "clear" if you'd know what the screen is for and what to do, else "unclear: <what is missing>".
+```
+
+The record goes at the screenshot's own path under `COLD_READ_RECORDS`
+(`docs/cold-reads/`), ending in `.md`: `cs/goals.png` is
+`docs/cold-reads/cs/goals.md`. One file per screenshot: each reader
+writes one file, a changed screen reopens one file, and the gate finds a
+record from its picture's path, with no index to keep.
+
+```markdown
+# Cold read: cs/goals.png
+
+- Hash: 3f2a9c0d1e4b5a6c
+- Date: 2026-12-08
+- Reader: a fresh agent (sonnet), given only the image and the brief
+- Answer: I pick up to three things I want more time for, and the app asks about one when I open a closed app.
+- Pointers: "jeden z nich" points at nothing on the screen
+- Verdict: unclear: "jeden z nich" has no noun, and nothing calls the tiles goals
+```
+
+The hash is the first 16 hex digits of the picture's SHA-256;
+`check-cold-read` gives it in its finding. `Pointers: none` when there
+are none.
+
+**Check.**
+- `check-copy` (pointer, pointer-cs, pointer-es) fails a pointer whose
+  noun isn't earlier in the same string: "one of them", "each of them",
+  "jeden z nich", "una de ellas" and their close variants. A number or
+  placeholder with a word after it counts as the noun ("3 goals", "%lld
+  apps"). So do a plural after a determiner ("your goals"), a plural
+  that starts a sentence, a list, and a word for a group. A deliberate
+  one is marked `practices-allow copy: <the reason>`, in a string
+  catalog's entry comment too.
+- `check-permission-words` (primer) fails a view that asks the OS for a
+  permission and names it in none of its copy. It checks every language
+  the string catalogs ship: "notifications", "upozornění",
+  "notificaciones", and the other permissions it knows.
+  `PERMISSION_NOUNS` adds words; a view that asks but isn't the primer is
+  marked `practices-allow permission: <the reason>`.
+- `check-cold-read` fails a screenshot with no record, a record missing
+  a line, a record whose hash isn't the picture's, an unclear verdict,
+  and a record whose screenshot is gone. Each finding says how to fix it.
+  With `COLD_READ_SHOTS` empty it is off and says so, and `bin/install`
+  lists it as off in a project with a UI.
+
+All three run in lint, claude-hook (edits, Stop) and pre-commit, and in
+CI through lint. Whether a reader's answer is right, and whether the
+reader saw only the picture, is review: the record names the reader and
+the date, so the owner can ask.
+
+**Known gaps:** a pointer whose noun is in another string (the title, a
+tile) is a finding; mark it, or name the noun again. A bare "it" or
+"them" isn't looked for: too many have their noun nearby. A primer whose
+noun comes from a variable, or lives in another file than the request,
+isn't seen; a file with several screens passes when any of them names
+it. A screenshot written again with the same pixels but other bytes asks
+for a new read: capture with a fixed status bar and data.
+
 ## A counting mark keeps one scale
 
 **What.** A mark that counts something (one tick is one minute) has one

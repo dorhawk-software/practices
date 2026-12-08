@@ -3,6 +3,46 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **A screen says what it is about** (`ui/visual-craft.md`). Every screen
+  names its subject in its own words: what it is for, and what it asks.
+  A word that points ("one of them") has its noun on the same screen, a
+  permission primer names its permission, and every shipped language is
+  judged, the source first. A tester found two onboarding screens that
+  said neither, in English as much as in Czech.
+- **A pointer has its noun** (`check-copy`, `pointer`, `pointer-cs`,
+  `pointer-es`). "One of them", "jeden z nich", "una de ellas" and their
+  close variants fail when nothing earlier in the same string names what
+  they point at: "Pick up to 3. … one of them" fails, "Pick up to 3
+  goals. … one of them" passes. A deliberate one is marked
+  `practices-allow copy: <the reason>`, in a string catalog's entry
+  comment too. After this update, such a line fails until it names its
+  noun or is marked; `check-copy --write-baseline` holds today's.
+- **A primer names its permission** (`check-permission-words`, primer).
+  A view that asks the OS for a permission says "notifications",
+  "upozornění", "notificaciones" (or the location, the camera, Screen
+  Time…) in its own copy, in every language the string catalogs ship. A
+  request in a debug build is left out, and a view that asks but isn't
+  the primer is marked `practices-allow permission: <the reason>`.
+- **A cold read of every screen** (`check-cold-read`). Each screenshot
+  under `COLD_READ_SHOTS` (a folder per language) has a record under
+  `COLD_READ_RECORDS`: a fresh reader's one-line answer, the words that
+  point and what they point at, and a verdict. The gate fails a
+  screenshot with no record, a picture changed since its read, an
+  unclear verdict and a record missing a line, each with its fix. The
+  reader's brief is in the rule. Off, and saying so, until
+  `COLD_READ_SHOTS` is set; `bin/install` lists it as off in a project
+  with a UI.
+
+### Changed
+
+- **Whether a primer's reason is clear is checked** (`ui/consent.md`,
+  "Explain before the permission prompt"). It was left to review; now
+  the primer check and the cold reads answer it.
+
 ## 1.34.0 (2026-12-07)
 
 ### Changed

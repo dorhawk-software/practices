@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 133 partial, 129 todo, 54 review
+Today: 18 gate, 134 partial, 129 todo, 54 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -294,7 +294,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
 | Two equal answers, no guilt | todo | - | On boards marking the consent pair (data-consent), assert both buttons have equal bounding boxes (within 1 px) and equal text contrast, neither has checked/aria-pressed/aria-selected/selected style on load, the 'no' label matches no guilt pattern list, and a sibling text names what is sent and where to change it (contrast-4.5 only gives the floor, not the equality). |
-| Explain before the permission prompt, and ask once | partial | check-permission-words: the button before the prompt says Continue, never "Turn on" or "Allow" (lint, claude-hook, pre-commit) | Whether the explanation is clear and asked at the right moment needs a person; "no prompt at launch" is mechanical and unchecked. |
+| Explain before the permission prompt, and ask once | partial | check-permission-words: the button before the prompt says Continue, never "Turn on" or "Allow", and the view that asks names its permission in every shipped language (lint, claude-hook, pre-commit); check-cold-read: a fresh reader found each captured screen clear | Whether it is asked at the right moment needs a person; "no prompt at launch" is mechanical and unchecked. |
 
 ### [ui/design-before-build.md](ui/design-before-build.md)
 
@@ -399,6 +399,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | A number says what it counts | todo | - | Heuristic in check-ui: a number-with-unit text node within 8 px after a link/button or a label it is not grouped with (no shared parent, no noun) is flagged for the agent; the true reading stays human. |
 | A column of numbers is one column | todo | - | check-ui could measure, on boards, each column of numbers (a table column, or data-column): every number's last digit on one trailing edge within 1 px and one font size; whether every row's unit is named stays review. |
 | One reading only | review | - | Ambiguity of a word or limit is decided only by a reader; regex for 'at most N' or 'N of M' without a subject would be noise. |
+| A screen says what it is about | partial | check-copy pointer (en, cs, es): "one of them", "jeden z nich", "una de ellas" and close variants with no noun earlier in the same string; check-permission-words primer: a view that asks the OS for a permission names it in its copy, in every language the string catalogs ship; check-cold-read: every screenshot in COLD_READ_SHOTS has a fresh reader's record whose hash is the picture's and whose verdict is clear (lint, claude-hook, Stop, pre-commit) | A pointer whose noun is in another string (the title, a tile) is a finding to mark; a bare "it" or "them" isn't looked for; a primer whose noun comes from a variable or another file isn't seen; whether a record's reader saw only the picture, and whether the answer is right, is review; other languages need their own copy-rules and PERMISSION_NOUNS. |
 | A counting mark keeps one scale | todo | - | check-ui: every element with data-count-unit has the same size and centre-to-centre pitch per unit across all boards. |
 | Decoration never half-hides what you read or click | partial | check-ui contrast against the pixels behind text, drawings included; covered text skipped (claude-hook, Stop, pre-commit) | A row or control partly covered by a drawing in front of it (elementsFromPoint across its box). |
 | Text meets its contrast, on boards and in the app's code | partial | check-ui contrast on boards, against the pixels behind each text (claude-hook, Stop, pre-commit); check-views contrast in Swift (lint, claude-hook, Stop, pre-commit): colour constants from Color(hex:), Color(light:dark:), Color(red:green:blue:), a UIColor closure per theme, .white and .black, paired as a text's .foregroundStyle and its chain's first .background (fills, gradient stops, both sides of a ternary) in a view or a ButtonStyle (its defaults and each construction), WCAG 2.x per theme; every run counts the pairs measured and left unread; practices-allow contrast | Asset-catalog and system colours, colours with .opacity composited over their ground, a ground drawn by a parent view or a ButtonStyle's text in its caller, Dynamic Type sizes other than the default, Kotlin and Compose. |

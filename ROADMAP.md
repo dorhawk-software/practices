@@ -445,6 +445,32 @@ conventions.
   with a planted fault in tests/run and a row in ENFORCEMENT.md; the
   rest named as review.
 
+## Next: a screen says what it is about (the owner, 8 Dec 2026)
+
+A tester read an iPhone app's Czech onboarding: a goals screen whose "one
+of them" pointed at nothing, and a notification primer that never said
+"notifications". The owner: "that meaning has to alway be clear, it
+obviously is not and was not checked, a check and rule should be added".
+
+- [x] The rule in ui/visual-craft.md, with the reader's brief; the
+  pointer rules in check-copy (en, cs, es), the primer in
+  check-permission-words, and check-cold-read, each with its planted
+  faults in tests/run (Unreleased).
+- [ ] A cold read run by the kit: a script starts the fresh agent with
+  only the picture and the brief (the claude CLI, metered as bench
+  meters it) and writes the record, so a record can't be written without
+  a read. Until then, the record names its reader and the owner can ask.
+- [ ] check-cold-read hashes a screenshot's pixels, not its bytes: a
+  capture with the same pixels and other metadata asks for a new read.
+- [ ] check-ui-tests sees that the UI suite writes `COLD_READ_SHOTS` for
+  every language the string catalogs ship, not only the source.
+- [ ] A screen read whole: the pointer rule over a board's screen
+  (`data-frame`) or a view's strings together, so a noun in the title
+  counts and needs no mark.
+- [ ] check-permission-words primer follows the request from a model
+  (`model.requestAuthorization()` in a view, the call in the model) to
+  the view that shows the primer, as the Allow item above asks.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by

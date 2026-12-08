@@ -1,0 +1,13 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Each of them asks once." : {
+      "comment" : "Under the tiles titled Goals. practices-allow copy: the title above names the goals",
+      "localizations" : {
+        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Na každý z nich se zeptá jednou." } },
+        "es-MX" : { "stringUnit" : { "state" : "translated", "value" : "Pregunta por cada una de ellas una vez." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

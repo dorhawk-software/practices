@@ -1380,7 +1380,10 @@ for want in 'design/board.html:2 "Ve 10:20": the hour is said "deset", so "V 10:
     'es.json:1 "a el" is "al"' 'strings.ts:3 "a hour" is "an hour"' 'pl.json 1 piece of copy in "pl", and no rules for it' \
     'note.md 1 piece of copy names no language' 'data-allow="copy: brand" gives no reason' '"practices-allow copy: name" gives no reason' \
     '"swim" reads 2 ways: "St 16:30"' '"St 17:00"' '"z SÚKL" is "ze SÚKL"' '"s plačícím" can end a line after "s"' \
-    'is "z 5": the number is read aloud' 'is "se 3": the number'; do
+    'is "z 5": the number is read aloud' 'is "se 3": the number' \
+    'strings.ts:4 "one of them" points at a noun this string doesn'"'"'t name, in "Pick up to 3. When' \
+    'cs.json:1 "jeden z nich" points at a noun' 'es.json:1 "una de ellas" points at a noun' \
+    '[pointer] 1 finding. Rule: a word that points ("one of them") has its noun in the same string (en) (.practices/docs/ui/visual-craft.md)'; do
     case $out in *"$want"*) ok ;; *) bad "check-copy finds $want" "$out" ;; esac
 done
 out=$("$p/.practices/bin/check-copy" design/week.html 2>&1)
@@ -1552,6 +1555,125 @@ git -C "$p" commit -qm "Primer" >/dev/null 2>&1 && bad "pre-commit refuses an Al
 cp "$here/tests/permission/clean/App/Onboarding.swift" "$p/App/Page.swift"
 git -C "$p" add App/Page.swift
 git -C "$p" commit -qm "Primer" >/dev/null 2>&1 && ok || bad "pre-commit lets a Continue button through"
+
+# --- check-permission-words primer: a view that asks for a permission names it, in every language the catalog ships (ui/visual-craft.md)
+p=$(project)
+cp -R "$here/tests/permission/primer/." "$p/"
+out=$("$p/.practices/bin/check-permission-words" App/QuietPrimer.swift 2>&1)
+st=$?
+[ $st = 1 ] && ok || bad "check-permission-words fails a primer that never names its permission (exit $st)" "$out"
+for want in '[primer] 3 findings. Rule: A screen says what it is about (.practices/docs/ui/visual-craft.md).' \
+    'App/QuietPrimer.swift:11 [en] asks for notifications, and no English copy in this view names it' \
+    'App/QuietPrimer.swift:11 [cs] asks for notifications, and no Czech copy' 'App/QuietPrimer.swift:11 [es] asks for notifications, and no Spanish copy' \
+    '"Notifications, only when it counts"'; do
+    case $out in *"$want"*) ok ;; *) bad "check-permission-words primer finds $want" "$out" ;; esac
+done
+expect 0 "check-permission-words passes a primer whose title names its permission in en, cs and es" \
+    "$p/.practices/bin/check-permission-words" App/NamedPrimer.swift
+out=$("$p/.practices/bin/check-permission-words" App/LostInTranslation.swift 2>&1)
+case $out in *'LostInTranslation.swift:11 [cs] asks for location'*) ok ;; *) bad "check-permission-words primer fails the language whose translation dropped the noun" "$out" ;; esac
+case $out in *'[en] asks'* | *'[es] asks'*) bad "check-permission-words primer reads English, and Spanish falling back to it, as naming the location" "$out" ;; *) ok ;; esac
+out=$("$p/.practices/bin/check-permission-words" App/DebugOnly.swift App/Permissions.swift App/Resume.swift 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'1 file asks with no view in it, so no primer was read there'*) true ;; *) false ;; esac && ok ||
+    bad "check-permission-words primer leaves out a debug-only request and a marked one, and counts a model that asks" "$out"
+out=$("$p/.practices/bin/check-permission-words" 2>&1)
+case $out in *'[primer] 4 findings'*) ok ;; *) bad "check-permission-words primer, run on the whole project, reads the catalog for every view" "$out" ;; esac
+echo "PERMISSION_NOUNS='heads-ups?'" >>"$p/.practices/config"
+sed 's/Only when it counts/Heads-ups, only when it counts/' "$p/App/QuietPrimer.swift" >"$p/App/Heads.swift"
+out=$("$p/.practices/bin/check-permission-words" App/Heads.swift 2>&1)
+case $out in *'Heads.swift:11 [en]'*) bad "PERMISSION_NOUNS adds a word a primer may name its permission with" "$out" ;; *) ok ;; esac
+
+# --- check-cold-read: every screenshot read cold, its record matching the picture, its verdict clear (ui/visual-craft.md)
+p=$(project)
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'check-cold-read: off: COLD_READ_SHOTS'*) true ;; *) false ;; esac && ok ||
+    bad "check-cold-read is off, and says so, while COLD_READ_SHOTS is empty (exit $st)" "$out"
+echo "COLD_READ_SHOTS=shots" >>"$p/.practices/config"
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+st=$?
+[ $st = 2 ] && case $out in *'COLD_READ_SHOTS is shots, and no such folder'*) true ;; *) false ;; esac && ok ||
+    bad "check-cold-read fails, never passes, when its screenshots aren't there (exit $st)" "$out"
+mkdir -p "$p/shots/en" "$p/shots/cs"
+printf 'goals, en' >"$p/shots/en/goals.png"
+printf 'goals, cs' >"$p/shots/cs/goals.png"
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+st=$?
+sum() { python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest()[:16])' "$1"; }
+en=$(sum "$p/shots/en/goals.png")
+cs=$(sum "$p/shots/cs/goals.png")
+[ $st = 1 ] && case $out in *"shots/en/goals.png: no cold read. Fix: have a fresh reader"*"with only the image, using the brief in .practices/docs/ui/visual-craft.md"*"then write docs/cold-reads/en/goals.md, its hash $en."*) true ;; *) false ;; esac &&
+    case $out in *'shots/cs/goals.png: no cold read'*'2 screenshots (cs 1, en 1): 2 findings.'*) true ;; *) false ;; esac && ok ||
+    bad "check-cold-read fails a screenshot with no record, giving the brief, the record's path and the hash (exit $st)" "$out"
+cold() { # LANG HASH VERDICT [LEAVE-OUT]: a record of the goals screen's cold read
+    mkdir -p "$p/docs/cold-reads/$1"
+    {
+        printf '# Cold read: %s/goals.png\n\n- Hash: %s\n- Date: 2026-12-08\n' "$1" "$2"
+        printf -- '- Reader: a fresh agent, given only the image and the brief\n'
+        printf -- '- Answer: I pick up to three goals, and the app asks about one of them when I open a closed app.\n'
+        printf -- '- Pointers: "one of them" points at the goals named before it\n'
+        printf -- '- Verdict: %s\n' "$3"
+    } | grep -v "^- ${4:-none}:" >"$p/docs/cold-reads/$1/goals.md"
+}
+cold en "$en" clear
+cold cs "$cs" clear
+expect 0 "check-cold-read passes screenshots whose records match them and say clear" "$p/.practices/bin/check-cold-read"
+printf 'goals, en, redrawn' >"$p/shots/en/goals.png"
+now=$(sum "$p/shots/en/goals.png")
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *"shots/en/goals.png: changed since its cold read by a fresh agent, given only the image and the brief on 2026-12-08 (read as $en, now $now). Fix: have a fresh reader"*) true ;; *) false ;; esac && ok ||
+    bad "check-cold-read fails a screenshot that changed since its read (exit $st)" "$out"
+printf 'goals, en' >"$p/shots/en/goals.png"
+cold cs "$cs" 'unclear: "jeden z nich" has no noun, and nothing calls the tiles goals'
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+st=$?
+[ $st = 1 ] && case $out in *'docs/cold-reads/cs/goals.md: the reader found shots/cs/goals.png unclear: "jeden z nich" has no noun'*'Fix: change the screen'*'never edited to clear'*) true ;; *) false ;; esac && ok ||
+    bad "check-cold-read fails a record whose verdict is unclear (exit $st)" "$out"
+cold cs "$cs" clear Pointers
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+case $out in *'docs/cold-reads/cs/goals.md: no Pointers line. Fix: write the record'*) ok ;; *) bad "check-cold-read fails a record missing a line" "$out" ;; esac
+cold cs "$cs" 'fine, I guess'
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+case $out in *'Verdict "fine, I guess" is neither "clear" nor "unclear: <what was missing>"'*) ok ;; *) bad "check-cold-read fails a verdict that is neither clear nor unclear" "$out" ;; esac
+cold cs "$cs" clear
+mkdir -p "$p/docs/cold-reads/es"
+cp "$p/docs/cold-reads/en/goals.md" "$p/docs/cold-reads/es/goals.md"
+out=$("$p/.practices/bin/check-cold-read" 2>&1)
+case $out in *"docs/cold-reads/es/goals.md: reads a screenshot that isn't in shots any more. Fix: delete the record, or capture that screen again into shots/es/goals.png."*) ok ;; *) bad "check-cold-read fails a record whose screenshot is gone" "$out" ;; esac
+rm -r "$p/docs/cold-reads/es"
+cold cs "$cs" 'unclear: "jeden z nich" has no noun'
+out=$("$p/.practices/bin/check-cold-read" shots/en/goals.png 2>&1)
+st=$?
+[ $st = 0 ] && case $out in *'1 screenshot (en 1): no findings.'*) true ;; *) false ;; esac && ok ||
+    bad "check-cold-read FILE checks only the screenshots it names" "$out"
+# The gate runs where the others do: after an edit, before the turn ends, before a commit, in lint.
+ev() { printf '{"hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"%s"},"stop_hook_active":%s}' "$1" "$2" "${3:-}" "${4:-false}"; }
+out=$(ev PostToolUse Write | "$p/.practices/bin/claude-hook" 2>&1)
+st=$?
+[ $st = 2 ] && case $out in *'check-cold-read failed'*'[cold-read]'*'unclear'*) true ;; *) false ;; esac && ok ||
+    bad "claude-hook hands an unclear cold read back to the agent (exit $st)" "$out"
+out=$("$p/.practices/bin/lint" 2>&1)
+st=$?
+[ $st != 0 ] && case $out in *"cold reads failed"*'[cold-read]'*) true ;; *) false ;; esac && ok ||
+    bad "lint fails while a cold read is unclear" "$out"
+"$p/.practices/bin/install-hooks" >/dev/null
+git -C "$p" add shots docs
+git -C "$p" commit -qm "Cold reads" >/dev/null 2>&1 && bad "pre-commit refuses an unclear cold read" || ok
+cold cs "$cs" clear
+git -C "$p" add shots docs
+git -C "$p" commit -qm "Cold reads" >/dev/null 2>&1 && ok || bad "pre-commit lets screenshots read clear through"
+ev PostToolUse Write | "$p/.practices/bin/claude-hook" >/dev/null 2>&1 && ok || bad "claude-hook passes cold reads that are clear"
+# Adoption says what is off: a project with a UI and no COLD_READ_SHOTS hears the cold reads are off.
+p=$(project)
+mkdir -p "$p/App"
+printf 'import SwiftUI\n\nstruct Home: View {\n    var body: some View { Text("Home") }\n}\n' >"$p/App/Home.swift"
+out=$("$here/bin/install" "$p" 2>&1)
+case $out in *"Off here"*"  - the cold reads"*"Turn on: COLD_READ_SHOTS"*) ok ;; *) bad "install says the cold reads are off in a project with a UI" "$out" ;; esac
+printf 'PRIVATE_TERMS=none\nCOLD_READ_SHOTS=shots\n' >"$p/.practices/config"
+out=$("$here/bin/install" "$p" 2>&1)
+case $out in *"the cold reads"*) bad "install doesn't call the cold reads off once COLD_READ_SHOTS is set" "$out" ;; *) ok ;; esac
 
 # --- check-motion: a selection switches at once (ui/visual-craft.md);
 # a deliberate slide is marked with its reason

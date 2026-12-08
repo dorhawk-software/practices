@@ -1,0 +1,35 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A few a day at most, each about your limits." : {
+      "localizations" : {
+        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Nejvýš pár denně, každé o tvých limitech." } },
+        "es-MX" : { "stringUnit" : { "state" : "translated", "value" : "Unas pocas al día como mucho, cada una sobre tus límites." } }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Pokračovat" } },
+        "es-MX" : { "stringUnit" : { "state" : "translated", "value" : "Continuar" } }
+      }
+    },
+    "Notifications" : {
+      "localizations" : {
+        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Upozornění" } },
+        "es-MX" : { "stringUnit" : { "state" : "translated", "value" : "Notificaciones" } }
+      }
+    },
+    "Only when it counts" : {
+      "localizations" : {
+        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Jen když na tom záleží" } },
+        "es-MX" : { "stringUnit" : { "state" : "translated", "value" : "Solo cuando importa" } }
+      }
+    },
+    "Your location, only to find the nearest of %lld shops." : {
+      "localizations" : {
+        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Jen kvůli nejbližšímu z %lld obchodů." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
