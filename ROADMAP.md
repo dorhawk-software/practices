@@ -481,6 +481,43 @@ obviously is not and was not checked, a check and rule should be added".
   place a reader's guesses are written down, and its ENFORCEMENT row
   moves from review to partial.
 
+## Next: time running out is shown (the owner, 8 Dec 2026)
+
+Jay's round 16 drew an Undo line that a closed terminal leaves for 8
+seconds, then folds away, with nothing on screen saying how long was
+left. The owner: "time-sensitive actions need an indicator showing a user
+that time is ticking down, such as for the Undo button after deletion,
+there could be like a nice bar at the bottom of the button which when
+reaching edge hides the row, and the timer is interrupted stops on mouse
+hover", and "this is a practices requirement too".
+
+- [ ] The rule, in ui/feedback.md: anything that acts or goes away by
+  itself after a time (an Undo after deleting, a toast with an action, a
+  confirmation that expires, a code that runs out) shows the time left
+  where the person looks: a bar along the control it belongs to, running
+  out towards its start edge, the outcome happening as it reaches the
+  edge, so the bar is the timer and not a picture of it. The time stops
+  while the pointer is over it or the control has the keyboard focus,
+  and runs on when they leave; with VoiceOver or TalkBack it stops until
+  the person moves on, and the time left is said, never only drawn. With
+  reduced motion the bar still shrinks, in steps of a second. Jay's
+  round 16 is the example: a 2 px bar in the Undo button's own ink.
+- [ ] A line in the "Before you show anything" list (identity-pass.md)
+  and the review's six questions: for every timer on a screen, where is
+  the time left shown, and what stops it.
+- [ ] check-ui timer: a board marks a timed control
+  `data-timeout="<ms>"`; check-ui fails one with no element inside it
+  that animates over that time (a running Web Animation or a CSS
+  animation of that duration), and one whose timer doesn't pause on
+  hover and focus (it dispatches pointerenter and focusin, then checks
+  the animation's playState). tests/run plants an Undo with a bare
+  setTimeout, and one whose bar runs on under the pointer.
+- [ ] check-views timer, in app code: a timed dismissal (`asyncAfter`,
+  `Task.sleep` before a dismissal, `Handler.postDelayed`, `setTimeout`
+  near an undo or toast) with no progress view beside it, or one whose
+  delay isn't paused by a hover or focus handler; a deliberate one marks
+  `practices-allow timer: <the reason>`.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by
