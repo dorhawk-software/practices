@@ -58,9 +58,11 @@ an error
 **Check.** `check-permission-words` fails a button before the prompt
 that says "Allow", "Turn on" and the like, in lint, claude-hook and
 pre-commit. Its primer finding fails a view that asks for a permission
-and never names it, in any language the app ships. Whether the reason
-is clear is `check-cold-read`'s: a fresh reader's record per screenshot,
-its verdict clear ([visual-craft.md](visual-craft.md#a-screen-says-what-it-is-about)).
+and doesn't name it in every language the app ships, a finding per
+language that lacks it. Whether the reason is clear is `check-cold-read`'s
+once `COLD_READ_SHOTS` is set, a fresh reader's record per screenshot
+with its verdict clear ([visual-craft.md](visual-craft.md#a-screen-says-what-it-is-about));
+until then it is review.
 Until 8 Dec 2026 that was left to review, and a primer titled "Only when
 it counts" never said "notifications". Fresh install: no prompt appears
 until the feature is used; that is review.

@@ -323,8 +323,8 @@ def primer(path, text, shelf, extra):
             if words[lang] is None:
                 out.append((path, ln, f"[{lang}] asks for {what}, and the kit has no {lang} words for it: add them to PERMISSION_NOUNS in .practices/config."))
             elif not any(words[at] and words[at].search(norm(x)) for x, at in shown):
-                name = LANG_NAMES.get(lang, lang) if lang else "its"
-                out.append((path, ln, f"{'[' + lang + '] ' if lang else ''}asks for {what}, and no {name} copy in this view names it: say it in the title or the body."))
+                name = (LANG_NAMES.get(lang, lang) + " ") if lang else ""
+                out.append((path, ln, f"{'[' + lang + '] ' if lang else ''}asks for {what}, and no {name}copy in this view names it: say it in the title or the body."))
     return out
 
 

@@ -25,8 +25,12 @@ newest first, in the kinds common/changelog.md describes.
   A view that asks the OS for a permission says "notifications",
   "upozornění", "notificaciones" (or the location, the camera, Screen
   Time…) in its own copy, in every language the string catalogs ship. A
-  request in a debug build is left out, and a view that asks but isn't
-  the primer is marked `practices-allow permission: <the reason>`.
+  request inside Swift's `#if DEBUG`, or on the same line as
+  `if (BuildConfig.DEBUG)` or `if (__DEV__)`, is left out, and a view
+  that asks but isn't the primer is marked `practices-allow permission:
+  <the reason>`. After this update a view that asks and whose copy lives
+  outside the code or a string catalog (strings.xml, an i18n JSON) fails
+  until it is marked.
 - **A cold read of every screen** (`check-cold-read`). Each screenshot
   under `COLD_READ_SHOTS` (a folder per language) has a record under
   `COLD_READ_RECORDS`: a fresh reader's one-line answer, the words that
@@ -35,7 +39,8 @@ newest first, in the kinds common/changelog.md describes.
   unclear verdict and a record missing a line, each with its fix. The
   reader's brief is in the rule. Off, and saying so, until
   `COLD_READ_SHOTS` is set; `bin/install` lists it as off in a project
-  with a UI.
+  with a UI. There is no baseline: have every screenshot read and
+  recorded before setting it.
 
 ### Changed
 

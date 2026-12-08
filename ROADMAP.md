@@ -470,6 +470,16 @@ obviously is not and was not checked, a check and rule should be added".
 - [ ] check-permission-words primer follows the request from a model
   (`model.requestAuthorization()` in a view, the call in the model) to
   the view that shows the primer, as the Allow item above asks.
+- [ ] The primer check reads Android's strings.xml and i18n JSON, so a
+  Compose or React Native primer whose copy lives there passes without a
+  mark (found by 1.35.0's docs review).
+- [ ] A string catalog change re-runs the primer check on the views that
+  use it, in pre-commit and claude-hook, not only in a full lint.
+- [ ] check-cold-read checks that every shipped language has a folder and
+  that the UI suite captures every screen (with check-ui-tests).
+- [ ] "One reading only" points at the cold read's Guesses line as the
+  place a reader's guesses are written down, and its ENFORCEMENT row
+  moves from review to partial.
 
 ## Known gaps
 

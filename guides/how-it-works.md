@@ -81,8 +81,10 @@ CI for the same reason, and the other way round.
 | `.practices/lint.d/*` | the project | your own extra lint steps |
 
 `bin/install` ends with what is off in this project: the agent's gates
-(claude-hook not in `.claude/settings.json`) or the git hooks. Until they
-are on, the rules are read and nothing checks them.
+(claude-hook not in `.claude/settings.json`), the git hooks, and in a
+project with a UI the cold reads (`check-cold-read`) until
+`COLD_READ_SHOTS` is set. Until they are on, the rules are read and
+nothing checks them.
 
 Commit `.practices/` whole. The project then works offline, on a fresh
 clone, and in CI with no extra download, and an update PR shows exactly what

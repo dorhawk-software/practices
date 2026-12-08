@@ -1577,6 +1577,12 @@ out=$("$p/.practices/bin/check-permission-words" App/DebugOnly.swift App/Permiss
 st=$?
 [ $st = 0 ] && case $out in *'1 file asks with no view in it, so no primer was read there'*) true ;; *) false ;; esac && ok ||
     bad "check-permission-words primer leaves out a debug-only request and a marked one, and counts a model that asks" "$out"
+# With no string catalog the finding names no language, and reads as a sentence.
+q=$(project)
+mkdir -p "$q/App" && cp "$here/tests/permission/primer/App/QuietPrimer.swift" "$q/App/"
+out=$("$q/.practices/bin/check-permission-words" App/QuietPrimer.swift 2>&1)
+case $out in *'App/QuietPrimer.swift:11 asks for notifications, and no copy in this view names it'*) ok ;; *) bad "check-permission-words primer with no catalog says no copy names it" "$out" ;; esac
+case $out in *'no its copy'*) bad "check-permission-words primer with no catalog reads 'no its copy'" "$out" ;; *) ok ;; esac
 out=$("$p/.practices/bin/check-permission-words" 2>&1)
 case $out in *'[primer] 4 findings'*) ok ;; *) bad "check-permission-words primer, run on the whole project, reads the catalog for every view" "$out" ;; esac
 echo "PERMISSION_NOUNS='heads-ups?'" >>"$p/.practices/config"

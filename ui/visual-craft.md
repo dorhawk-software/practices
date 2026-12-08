@@ -1269,10 +1269,12 @@ record from its picture's path, with no index to keep.
 - Reader: a fresh agent (sonnet), given only the image and the brief
 - Answer: I pick up to three things I want more time for, and the app asks about one when I open a closed app.
 - Pointers: "jeden z nich" points at nothing on the screen
+- Guesses: what the eight tiles are
 - Verdict: unclear: "jeden z nich" has no noun, and nothing calls the tiles goals
 ```
 
-The hash is the first 16 hex digits of the picture's SHA-256;
+Guesses is the one optional line: what the reader had to guess, the
+brief's fifth line. The hash is the first 16 hex digits of the picture's SHA-256;
 `check-cold-read` gives it in its finding. `Pointers: none` when there
 are none.
 
@@ -1304,11 +1306,18 @@ the date, so the owner can ask.
 
 **Known gaps:** a pointer whose noun is in another string (the title, a
 tile) is a finding; mark it, or name the noun again. A bare "it" or
-"them" isn't looked for: too many have their noun nearby. A primer whose
-noun comes from a variable, or lives in another file than the request,
-isn't seen; a file with several screens passes when any of them names
-it. A screenshot written again with the same pixels but other bytes asks
-for a new read: capture with a fixed status bar and data.
+"them" isn't looked for: too many have their noun nearby. A string that
+starts in lower case is taken as wrapped prose and isn't read. A primer
+whose noun comes from a variable, or lives in another file than the
+request, isn't seen, so the view fails: copy in Android's strings.xml or
+an i18n JSON isn't read; mark the request `practices-allow permission:
+<reason>`. A file with several screens passes when any of them names
+it. A change to a string catalog alone doesn't re-run the primer check
+in pre-commit or claude-hook, only in a full lint. check-cold-read
+doesn't check that every shipped language has a folder, or that every
+screen is captured. A screenshot written again with the same pixels but
+other bytes asks for a new read: capture with a fixed status bar and
+data.
 
 ## A counting mark keeps one scale
 

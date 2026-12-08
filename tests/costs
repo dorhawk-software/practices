@@ -12,7 +12,7 @@ scripts/check-design	d312c243980d2be1	2026-12-05	1047	0.4	0.4	0	0	0	0	0	-	2cc9d5
 scripts/check-english	f669c504d85f5de9	2026-12-08	1412	0.2	0.2	0	0	0	0	0	-	b1e0f2a0
 scripts/check-motion	0269fc0923959cc9	2026-12-05	1047	0.3	0.3	0	0	0	0	0	-	1c433635
 scripts/check-page	668e8ed14f7ff9ce	2026-12-08	1412	3.5	3.5	0	0	0	0	0	-	ce0d07e8
-scripts/check-permission-words	0344f3a57517cbb6	2026-12-08	1412	1.7	1.7	0	0	0	0	0	-	6a299567
+scripts/check-permission-words	74d835bdd8e661f4	2026-12-08	1412	1.7	1.7	0	0	0	0	0	-	b09346e5
 scripts/check-scale	5f0a04703df3828e	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	0475a8a5
 scripts/check-shots	ca7dcd35d95eec1e	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	82f17472
 scripts/check-size	27deb84330214939	2026-12-04	950	0.6	0.6	0	0	0	0	0	-	27e18ef4

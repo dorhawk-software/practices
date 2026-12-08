@@ -217,7 +217,7 @@ off=
 designed=0
 design=$(cd "$project" && "$kit/bin/check-design" 2>&1) || designed=$?
 case $design in *"no UI found"*) ;; *)
-    case $(cd "$project" && "$kit/bin/check-cold-read" 2>&1 || true) in *": off:"*)
+    case $(cd "$project" || exit 0; "$kit/bin/check-cold-read" 2>&1) in *": off:"*)
         off="$off  - the cold reads (a fresh reader's record per screenshot, ui/visual-craft.md). Turn on: COLD_READ_SHOTS in .practices/config, the folder the UI suite or the store captures write.
 " ;;
     esac
