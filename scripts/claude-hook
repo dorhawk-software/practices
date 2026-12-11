@@ -15,10 +15,10 @@
 #   check-voice; when a board or a copy file (COPY_FILES) changed: the
 #   copy gate, check-copy;
 #   when copy or code changed (PERMISSION_FILES): check-permission-words;
-#   when a screenshot or a cold-read record changed (COLD_READ_SHOTS,
+#   when a screen (its text or screenshot) or a cold-read record changed (COLD_READ_SHOTS,
 #   COLD_READ_RECORDS): check-cold-read;
 #   when Swift changed (MOTION_FILES): check-motion and check-views; when
-#   Kotlin, TypeScript, JavaScript or CSS changed (MOTION_OTHER_FILES):
+#   Rust, Kotlin, TypeScript, JavaScript or CSS changed (MOTION_OTHER_FILES):
 #   check-motion;
 #   on every call, whatever changed: check-design;
 #   when Swift or CSS changed (SCALE_FILES): check-scale;

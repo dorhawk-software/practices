@@ -46,8 +46,9 @@
 # The design boards check-ui renders (git pathspecs), git-ignored ones too;
 # empty: none. Leave a folder out with an exclude. A product's site belongs
 # here too ('... :(glob)site/**/*.html'): a page that fits the screen
-# (width=device-width) renders at PAGE_WIDTHS as well (ui/visual-craft.md).
+# (width=device-width) renders at UI_PHONE_WIDTHS as well (ui/visual-craft.md).
 #UI_BOARDS=':(glob)design/**/*.html'
+#UI_PHONE_WIDTHS='375 390'
 # Window widths in px, and the colour schemes, each board is checked at.
 #UI_WIDTHS='1100 1440'
 # The folder a site is served from, when its pages link from the root, and
@@ -148,8 +149,10 @@
 # The app's own names for a state a view swaps screens on, added to page,
 # screen, route, step, destination and names ending in one (a regex):
 #MOTION_PLACES='panel|sheetMode'
-# The Kotlin, TypeScript, JavaScript and CSS files check-motion reads for
-# how motion moves: its curve, its start scale, its length and a press
+# The Rust, Kotlin, TypeScript, JavaScript and CSS files check-motion reads
+# for how motion moves (its curve, its start scale, its length and a press)
+# and whether a change moves at all (pop: Rust with a gpui:: path,
+# TypeScript and JavaScript)
 # (git pathspecs; tests, node_modules, built and minified files left out
 # by default):
 #MOTION_OTHER_FILES=':(glob)web/**/*.css :(glob)android/**/*.kt'

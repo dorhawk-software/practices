@@ -49,8 +49,11 @@ export function report({ runs, rendersOf, without, files, opts }) {
     console.log(`  - ${g.file}, ${g.y} px down: ${g.text}${copies}${g.where ? " " + g.where : ""}${seen}`);
   }
   const n = list.length;
-  const full = opts.themes.split(/\s+/).filter(Boolean).length * opts.widths.split(/\s+/).filter(Boolean).length * files.length;
+  const nums = (s) => (s || "").split(/\s+/).filter(Boolean);
+  const withPhones = new Set([...nums(opts.widths), ...nums(opts["phone-widths"])]).size;
   const phones = files.filter(fitsScreen).length;
+  // A page that fits the screen is also rendered at the phone widths: count those renders as expected.
+  const full = nums(opts.themes).length * (nums(opts.widths).length * (files.length - phones) + withPhones * phones);
   const onPhones = phones ? `; ${phones} page${phones > 1 ? "s" : ""} that fit${phones > 1 ? "" : "s"} the screen at ${opts["phone-widths"]} px too` : "";
   const fewer = runs.length < full ? `; fixed-width boards at their own width, boards with no dark rules in one theme` : "";
   console.log(`\ncheck-ui: ${files.length} board${files.length > 1 ? "s" : ""}, ${runs.length} render${runs.length > 1 ? "s" : ""} (${opts.themes} × ${opts.widths} px${onPhones}${fewer}): ${n ? n + " finding" + (n > 1 ? "s" : "") : "no findings"}.`);

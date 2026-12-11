@@ -2,25 +2,25 @@
 # check	hash	date	files	first_s	again_s	calls	calls_again	turns	turn_tokens	tokens	why	seal
 scripts/check-asked	d1496c05b3fcba18	2026-12-02	1124	1.2	1.3	0	0	0	0	0	-	1d5b64a4
 scripts/check-bands	8ddf5d37537f1354	2026-12-01	854	0.1	0.1	0	0	0	0	0	-	75d1fb59
-scripts/check-cold-read	afbb7fdb9ac88e95	2026-12-08	1422	0.0	0.0	0	0	0	0	0	-	31e6599b
-scripts/check-contracts	d8943b68428d4c94	2026-12-04	950	10.0	0.6	1	0	4	11902	48643	-	9e44939f
+scripts/check-cold-read	1773f5d554322754	2026-12-08	427	0.0	0.0	0	0	0	0	0	-	8a5c43a0
+scripts/check-contracts	4a1f778e1b4e1415	2026-12-11	490	30.8	0.6	3	0	13	19080	154873	-	989bee98
 scripts/check-copy	c8907e684e42e2bc	2026-12-08	1412	1.0	1.0	0	0	0	0	0	-	5771f89e
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
 scripts/check-coverage	0f752264ddd5d1e2	2026-12-04	950	0.0	0.0	0	0	0	0	0	-	2de00a04
 scripts/check-cutoff	ff38c1b3f51e1cbd	2026-12-04	382	0.4	0.4	0	0	0	0	0	-	4397eefe
-scripts/check-design	d312c243980d2be1	2026-12-05	1047	0.4	0.4	0	0	0	0	0	-	2cc9d5b0
+scripts/check-design	cb6a6ad5950c2e88	2026-12-11	1125	0.2	0.2	0	0	0	0	0	-	1ca73e17
 scripts/check-english	f669c504d85f5de9	2026-12-08	1412	0.2	0.2	0	0	0	0	0	-	b1e0f2a0
-scripts/check-motion	0269fc0923959cc9	2026-12-05	1047	0.3	0.3	0	0	0	0	0	-	1c433635
+scripts/check-motion	275b4f4ba624cb7f	2026-12-11	491	0.1	0.1	0	0	0	0	0	-	dbd6766f
 scripts/check-page	668e8ed14f7ff9ce	2026-12-08	1412	3.5	3.5	0	0	0	0	0	-	ce0d07e8
 scripts/check-permission-words	74d835bdd8e661f4	2026-12-08	1412	1.7	1.7	0	0	0	0	0	-	b09346e5
 scripts/check-scale	5f0a04703df3828e	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	0475a8a5
 scripts/check-shots	ca7dcd35d95eec1e	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	82f17472
 scripts/check-size	27deb84330214939	2026-12-04	950	0.6	0.6	0	0	0	0	0	-	27e18ef4
 scripts/check-surface	8d20c8289628f996	2026-12-04	976	0.1	0.1	0	0	0	0	0	-	fe259285
-scripts/check-ui	37f364fd98c1c08f	2026-12-08	1422	140.4	136.5	0	0	0	0	0	the project's boards grew: its 106 site pages joined on 8 Dec, each also at the two phone widths	d6a74a97
+scripts/check-ui	7f5e5846f5275285	2026-12-11	490	122.7	124.1	0	0	0	0	0	the pop check presses each control on every board with motion allowed: Jay's 53 boards took 58 s without it, 123 s with it (11 Dec 2026)	6d881636
 scripts/check-ui-tests	7c44458f228a0cfe	2026-12-04	984	0.9	0.9	0	0	0	0	0	-	a870b873
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	39adf7f03c3da767	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	80b84296
-scripts/check-views	2b7aa254b665d911	2026-12-05	1047	0.8	0.8	0	0	0	0	0	-	64a631f7
+scripts/check-views	2e4f4a2c872be64e	2026-12-11	1125	0.7	0.7	0	0	0	0	0	-	175dc8e8
 scripts/check-voice	58559e9fc17e8014	2026-12-08	1412	1.0	1.0	0	0	0	0	0	-	f7b9d31e
 scripts/check-warnings	c6b7a976bf8bd4db	2026-12-04	950	0.1	0.1	0	0	0	0	0	-	58f9fb9e

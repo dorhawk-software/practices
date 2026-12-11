@@ -13,9 +13,9 @@ DIR of records: one Markdown file per screen, at the same path with .md for its 
     - Hash: <the first 16 hex digits of the screen's SHA-256 (its text's, or its picture's)>
     - Date: <YYYY-MM-DD>
     - Reader: <who read it: a fresh call of the claude CLI (its model) or a person, with only the screen>
-    - Guesses: <optional: what the reader had to guess>
     - Answer: <the reader's one line: what the screen is for, and what it asks of them>
     - Pointers: <each word that points, and what it points at; "none">
+    - Guesses: <optional: what the reader had to guess>
     - Verdict: clear | unclear: <what was missing>
 
 FILE names screens or records to check (the hooks pass what changed); none: all of them.

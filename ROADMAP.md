@@ -527,6 +527,179 @@ hover", and "this is a practices requirement too".
   delay isn't paused by a hover or focus handler; a deliberate one marks
   `practices-allow timer: <the reason>`.
 
+## Next: a domain refuses forged mail (the owner, 10 Dec 2026)
+
+A beg-bounty email reported an iPhone app's domain with DMARC `p=none`:
+anyone could send mail as it and receivers would deliver it. The same day
+the owner's other domains showed two more at `p=none`, one with a mailbox
+but no SPF or DMARC, and one that sends nothing and said nothing. Each was
+fixed by hand in the registrar's DNS. The owner: "add to practices roadmap
+that these problems dont happen ever again and correct configuration is
+enforced through hook/check/rule automatically".
+
+- [ ] The rule, in a new common/email.md: every domain a project names
+  (its site, its store listing's support and privacy addresses, the
+  addresses it sends from) declares one of three mail profiles in
+  `.practices/domains`: `sends` (SPF listing only its senders, DKIM
+  aligned with each, DMARC `quarantine` or `reject` with a `rua`
+  address), `receives` (MX, SPF `-all`, DMARC `reject`: it sends nothing)
+  or `none` (no MX, SPF `-all`, DMARC `reject`, and a null MX). `p=none`
+  is a rollout step with an end date in the file, never a resting state.
+  Its why is the 10 Dec incident; how to apply it covers Cloudflare and a
+  registrar's own DNS, and the two weeks of reports before `reject`.
+- [ ] check-mail: reads `.practices/domains`, asks DNS (one resolver,
+  DNS over HTTPS so it runs in a sandbox and CI alike) and fails a domain
+  whose records don't match its profile: no SPF, SPF `+all` or `?all`,
+  more than 10 lookups, no DMARC, `p=none` past its end date, `sp=none`,
+  a `sends` domain with no DKIM key at its listed selectors, a `none`
+  domain with an MX. Every finding gives the exact record to add. A
+  project that names a domain on its pages or in its config that isn't
+  in the file fails too, so a new domain can't slip in unlisted.
+- [ ] It runs where the agent can't skip it: in CI on a schedule (DNS
+  changes without a commit) and in the release gate, never per commit,
+  as it needs the network. A failed scheduled run opens one issue and
+  keeps it updated, not one a day. tests/run plants each fault against a
+  fake resolver, so no test reaches real DNS.
+- [ ] adopt-practices asks for the profiles of the domains it finds, and
+  the owner's other domains go in a shared list the kit's own scheduled
+  run checks, so domains outside any project are covered too.
+- [ ] A line in releases.md's checklist: a release that adds a sending
+  address (a mailer, a newsletter service) adds its SPF include and DKIM
+  selector in the same commit.
+
+## Next: Swift gets a linter, as Rust has clippy (the owner, 10 Dec 2026)
+
+Asked whether an iOS app on the kit goes through a linter, the answer was
+no: its Swift passes the kit's own checks (types, contracts, simple,
+unused, unsafe, size, views) and the compiler with warnings as errors,
+but nothing checks formatting or Swift's idioms, where a Rust project has
+clippy and rustfmt. The owner: "yes i want it added to practices", the
+app to adopt it once its release is out.
+
+- [ ] `swift format lint --strict` in `lint` for every project with Swift
+  files, and `swift format` (no `lint`) offered by the Claude hook to fix
+  what it finds. It's the toolchain's own (Xcode 16 and later ship it), so
+  nothing is downloaded or pinned apart from the toolchain
+  ("Dependencies: the platform's packages").
+- [ ] A template `.swift-format` beside the clippy and rustfmt ones: the
+  project's line length, the rules that match the kit's own (no force
+  unwraps, early exits, one variable per declaration, no block comments,
+  doc comments on public API) on as errors; a rule left off says why on its
+  own line, as for clippy ("A rule is an error, or it's off with a
+  reason").
+- [ ] Adoption formats the whole codebase once, in its own commit with no
+  other change, listed in `.git-blame-ignore-revs` so blame skips it; the
+  rules the codebase can't meet yet go in a ratchet that only shrinks, as
+  check-size's allowlist does.
+- [ ] The check is benchmarked (check-cost) and runs only on changed Swift
+  files in pre-commit, the whole tree in `lint` and CI.
+- [ ] tests/run plants a misformatted file and a force unwrap the template
+  forbids, and proves both fail; an `xcodebuild` project and a Swift
+  package are both found.
+- [ ] check-warnings also reads Swift packages: `-warnings-as-errors` in
+  each target's `swiftSettings`, as it reads an Xcode project's settings.
+
+## Next: motion, button ranks and the last moment (the owner, 11 Dec 2026)
+
+The owner sent three UI videos on 11 Dec 2026 (a motion-fixes reel, a
+button-hierarchy reel, a list of 19 UI terms) and chose all four ideas the
+kit didn't hold yet: "Stagger and grow-from-button, Button ranks and More,
+Interruptible motion, Peak-end moments". What the reels share with the kit
+already (never linear, under 300 ms, a press at 0.96, one primary button a
+screen) stays as it is.
+
+- [ ] Rows arrive in turn (behaviour.md): a list that appears at once
+  brings its rows in a few milliseconds apart (about 30 ms, the whole
+  list inside the 300 ms limit, so a long list staggers only its first
+  rows); reduced motion shows them together. check-motion: a `ForEach`
+  or `LazyColumn` given an entry transition with no per-index delay, and
+  a delay that puts the last row past 300 ms. tests/run plants both.
+- [ ] A menu grows from its button (behaviour.md): a menu, popover or
+  expanding panel scales and fades out of the control that opened it
+  (its anchor is the control's edge, never the screen's centre), and
+  closes back into it. check-motion: a scale transition with no anchor,
+  or anchored `.center`, on a view that a button toggles.
+- [x] A change you can see moves (behaviour.md; the owner, 11 Dec 2026,
+  after five changes in a GPUI app swapped in a frame: "implement
+  checks/rules, which checks for missing animations and recommends how
+  they should be added and why"): `check-motion` (pop) reads Rust with
+  GPUI, SwiftUI, React Native and React for a style or a view switched on
+  a state that nothing animates.
+- [ ] check-motion pop reads Compose (`if (open)` in a composable with no
+  `AnimatedVisibility`, a `Modifier.background(if …)` with no
+  `animateColorAsState`) and CSS (a class that changes `display`,
+  `height` or `background` with no `transition`).
+- [x] Pops in the frames (the owner, 11 Dec 2026: "Pop watcher in dev
+  builds", web and GPUI first): `check-ui` pop presses each control on a
+  board and compares the frames; rust/gpui.md's debug-build watcher logs
+  a GPUI app's.
+- [ ] A pop watcher for SwiftUI and React Native: a debug build that
+  compares its view hierarchy frame to frame (SwiftUI through a
+  preference key per part, React Native through onLayout and the
+  animated values), logging what appears, vanishes or changes in one
+  frame. A journey test fails on a logged pop.
+- [ ] check-ui pop on hover: a tone that changes under the pointer in one
+  frame, where the product's design fades it.
+- [ ] Motion can be changed mid-way (behaviour.md): a press, a sheet or a
+  drawer reverses from where it is when the person changes their mind,
+  never plays out first. SwiftUI springs and interactive dismissal do
+  this; a fixed-duration animation that blocks input (`allowsHitTesting
+  (false)` or a disabled control while it runs) doesn't. check-motion
+  finds input switched off for an animation's length.
+- [ ] Buttons in ranks (visual-craft.md, beside "one primary action a
+  screen"): one primary, then a secondary rank (a neutral fill) and a
+  tertiary rank (no fill), each a step quieter, never more than three; a
+  screen with more than four buttons in a group moves the rare ones behind
+  a More button. DESIGN.md names the three ranks; check-ui counts a
+  group's buttons on the boards and fails a fourth rank or a fifth button.
+- [ ] The last moment is designed (identity-pass.md, "Before you show
+  anything"): people remember a flow by its best moment and its end
+  (the peak-end rule), so every flow's end screen (a session ended, a
+  limit reached, a purchase done, a task finished) is listed and gets its
+  own mock and critique, never the default. For Shrike: the block screen
+  and the end of a session. A review question, not a check.
+
+## Next: the backend's production schema matches the app (the owner, 11 Dec 2026)
+
+An iOS app's flocks failed in every TestFlight and App Store build from its
+1.0 launch (8 Dec 2026) until 11 Dec: CloudKit's production schema held
+none of the record types the app writes, because nobody deployed them from
+development, where they appear by themselves. Builds from Xcode use
+development, so every walk on the developer's phone passed. iCloud's error
+("Cannot create new type cloudkit.share in production schema") was found
+only after three days and two wrong fixes, through Share diagnostics. The
+owner: "add to practices roadmap pls that this is set up automatically in
+the future so we dont ever forget it, enforced as a checks and rule
+automatically, like everything else in practices".
+
+- [ ] The rule (mobile/releases.md): a release ships only when the
+  backend's production schema holds everything the build writes and reads.
+  The schema is a file in the repository (CloudKit's `schema.ckdb`, from
+  `cktool export-schema`), reviewed like code, and production is brought to
+  it before the upload, never after a user finds it.
+- [ ] check-cloudkit: every record type the code names
+  (`CKRecord(recordType:)`, `CKQuery(recordType:)`, a `recordType ==`
+  comparison) and `cloudkit.share` when the code makes a `CKShare` is in
+  `schema.ckdb`, each field the code sets is declared with a matching type,
+  and a query's field is QUERYABLE. In `lint`; tests/run plants a type the
+  file lacks and a field it lacks.
+- [ ] The release gate compares the file with production
+  (`cktool export-schema --environment production`, a management token in
+  the keychain or the secret store, never in the repository) and fails with
+  what is missing and how to deploy it: development is brought to the file
+  (`cktool import-schema`, development only), then the console's Deploy
+  Schema Changes, as cktool can't deploy to production.
+- [ ] A scheduled CI run does the same comparison weekly, so a production
+  schema someone changed by hand is found without a release.
+- [ ] adopt-practices finds CloudKit (an `iCloud.` container in the
+  entitlements), exports the schema file once and asks for the token; the
+  same shape for other backends an app writes to (Firebase rules and
+  indexes, Supabase migrations): the production side is read and compared
+  before a release, never assumed.
+- [ ] A line in the walk checklist (devices.md): a feature that talks to a
+  backend is walked once on a TestFlight or store build, which uses
+  production, not only on a build from Xcode.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by

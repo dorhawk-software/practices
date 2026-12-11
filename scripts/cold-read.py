@@ -10,7 +10,8 @@ A screen is its text (NAME.txt, written by screen-text) or, with no text, its pi
 CLAUDE.md, skills, hooks or MCP servers), no tools, an empty folder, no saved session, the brief as
 the whole system prompt and the screen as the whole message. A text the reader finds unclear, or one
 with an image that has no label, is read again from its picture (PICTURES/NAME.png), when there is
-one: a picture can say what its text doesn't, and the record keeps both reads.
+one: a picture can say what its text doesn't. The record is then the picture's read, with the
+text's doubt at the head of its Guesses.
 
 FILE names screens or records to read (again, even when current); none: every screen with no
 record or a changed one. --dry-run lists them and reads nothing. Exit 0 when every read wrote its
@@ -20,7 +21,7 @@ record, 1 when a read failed (the reader's answer wasn't in the brief's form, or
 Why: on 8 Dec 2026 the owner asked for the cold reads to be cheap: "i feel like screenshotting
 everything will take a million years and consume a billion of tokens". An agent per screen costs
 about 20,000 tokens before it reads anything; this call costs about 750 for a text, 4,700 for a
-picture.
+picture (measured on 8 Dec 2026, sonnet).
 """
 import base64
 import datetime

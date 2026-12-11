@@ -487,16 +487,18 @@ at a phone's width.
    (`minmax(max-content, 1fr)`), and wrap or shrink the type a step
    below the smallest width before the words touch.
 3. Measure the longest word of every language at 375 and 390 px.
-4. One glyph in its own tile (a split-flap digit, an avatar's initial)
-   fills it by design and isn't measured. A highlight drawn tight around
-   its words on purpose is marked:
+4. A single glyph (a split-flap digit, an avatar's initial) fills its
+   tile by design and isn't measured, and an inline highlight is skipped
+   on its own. A block or inline-block highlight drawn tight around its
+   words on purpose is marked:
    `data-allow="room: the marker hugs the quoted words"`.
 
 **Check.** `.practices/bin/check-ui` (room) measures each line of text
-against the nearest shape it's drawn on (a fill or an edge; an inline
-highlight is left out) and names the word, the shape, the side and the
-room left. Pages that fit the screen render at `PAGE_WIDTHS` (375 and
-390 px) as well as `UI_WIDTHS`, so a product's site belongs in
+against the nearest shape it's drawn on (a fill or an edge) and names
+the word, the shape, the side and the room left. Left out: a single
+glyph, an inline element, covered text and a shape that scrolls. Pages
+that fit the screen (`width=device-width`) render at `UI_PHONE_WIDTHS`
+(375 and 390 px) as well as `UI_WIDTHS`, so a product's site belongs in
 `UI_BOARDS`; what it holds on the day it joins goes into the ratchet
 (`check-ui --write-baseline`).
 
@@ -1286,7 +1288,8 @@ recorded cold read.
    the project: `--safe-mode`, no tools, an empty folder, the brief below
    as the system prompt and the screen as the message. A text the reader
    finds unclear, or one with an unlabelled image, is read again from its
-   picture, and the record keeps both. A person who hasn't seen the app
+   picture, and the record is the picture's read, with the text's unclear
+   verdict, when it had one, at the head of its Guesses. A person who hasn't seen the app
    may read a screen instead, given the same.
 7. The script writes the record. An unclear verdict is fixed on the
    screen, captured again and read again. A verdict is never edited to
@@ -1323,8 +1326,9 @@ Verdict: "clear" if you'd know what the screen is for and what to do, else "uncl
 ```
 
 Both ask for the reply in English, as four lines: Answer, Pointers,
-Guesses, Verdict. A reply in any other form fails that screen's read,
-and its record stays as it was.
+Guesses, Verdict (Guesses may be left out). A reply missing Answer,
+Pointers or Verdict fails that screen's read, and its record stays as
+it was.
 
 The record goes at the screen's own path under `COLD_READ_RECORDS`
 (`docs/cold-reads/`), ending in `.md`: `cs/goals.txt` is

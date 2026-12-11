@@ -997,11 +997,11 @@ ui_board() { # FILE: check-ui passes a clean board, and catches a planted fault 
     out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
     status=$?
     case $name in
-    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | near-ok | lone-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok | room-ok | room-desktop)
+    clean | allowed | covered | covered-wide | align-forward | mark-ok | skips | skips-* | rounded | ink-ok | inset-ok | inset-under | inset-drawing | halo-ink | busy-ok | squash-ok | type-ok | join-ok | stack-ok | corner-ok | concentric-ok | near-ok | lone-ok | menu-ok | stripe-ok | load-ok | step-ok | island-ok | family-ok | room-ok | room-desktop | room-allowed | pop-ok)
         [ $status = 0 ] && ok || bad "check-ui passes tests/ui/$name.html" "$out" ;;
     *)
         rule=$name
-        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; step-*) rule=step ;; island-*) rule=island ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; missing-*) rule=missing ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; room-*) rule=room ;; esac
+        case $name in contrast-*) rule=contrast ;; text-size-*) rule=text-size ;; outcome-*) rule=outcome ;; load-*) rule=load ;; step-*) rule=step ;; island-*) rule=island ;; allow-unreasoned) rule=allow ;; align-stretched) rule=align ;; missing-*) rule=missing ;; mark-*) rule=mark ;; safe-*) rule=safe ;; width-own) rule=contain ;; same-look-*) rule=same-look ;; busy-*) rule=busy ;; squash-*) rule=squash ;; family-*) rule=family ;; icon-*) rule=icon ;; room-*) rule=room ;; pop-*) rule=pop ;; esac
         # A here-string, not a pipe: under pipefail, grep -q leaving at the first match broke
         # printf's pipe and failed a passing case (1.6.5's pre-commit run on contain).
         [ $status = 1 ] && grep -q "^\[$rule\]" <<<"$out" && ok ||
@@ -2094,6 +2094,96 @@ for want in '[press] 5 findings. Rule: A press answers in the same frame' 'App/S
     case $out in *"$want"*) ok ;; *) bad "check-motion press finds $want" "$out" ;; esac
 done
 case $out in *Quick.swift* | *'[duration]'*) bad "check-motion press leaves a quick press alone, and says a slow one once" "$out" ;; *) ok ;; esac
+
+# --- check-motion pop: a change you can see moves (ui/behaviour.md), in Rust with GPUI, SwiftUI, React Native and React
+p=$(project)
+mkdir -p "$p/ui/src" "$p/App" "$p/mobile"
+cat >"$p/ui/src/calm.rs" <<'RUST'
+use gpui::{div, px, Styled};
+fn row(lifted: &Tween, selected: bool, dark: bool, now: Instant) -> Div {
+    div()
+        .opacity(lifted.value(now))
+        .h(px(if folding { fold.value(now) * 32. } else { 32. }))
+        .bg(if selected { ink.selected } else { ink.ground })
+        .pl(if chrome::system_buttons() { px(80.) } else { px(8.) })
+        .text_color(if dark { WHITE } else { BLACK })
+        .when(is_pressed, |el| el.bg(ink.hover))
+        // practices-allow pop: the caret jumps to where you typed
+        .ml(if typing { px(4.) } else { px(0.) })
+}
+RUST
+printf 'fn cli(open: bool) -> u8 { if open { 1 } else { 0 } }\nfn styled(open: bool) -> Div { div().bg(if open { a } else { b }) }\n' >"$p/ui/src/cli.rs"
+cat >"$p/App/Calm.swift" <<'SWIFT'
+struct Calm: View {
+    @State private var showDetails = false
+    @State private var expanded = false
+    @State private var isSelected = false
+    var body: some View {
+        Button("More") { withAnimation(.snappy) { showDetails.toggle() } }
+        if showDetails { Details() }
+        if expanded { Extra().transition(.opacity) }
+        Row().opacity(isSelected ? 1 : 0.5)
+        Panel().frame(height: expanded ? 200 : 40).animation(.snappy, value: expanded)
+    }
+}
+SWIFT
+cat >"$p/mobile/Calm.tsx" <<'TSX'
+export function Calm() {
+  const [open, setOpen] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
+  const [shown, setShown] = useState(false);
+  const style = useAnimatedStyle(() => ({ opacity: withTiming(shown ? 1 : 0) }));
+  return (<View>
+    {open && <Animated.View entering={FadeIn.duration(200)}><Text>Hi</Text></Animated.View>}
+    <View style={{ opacity: isPressed ? 0.6 : 1 }} />
+    <Animated.View style={[style, { opacity: shown ? 1 : 0 }]} />
+  </View>);
+}
+TSX
+out=$(mo 2>&1) && ok || bad "check-motion pop passes tweens, selections, presses, themes, the platform's, a marked jump, a file without GPUI and animated changes" "$out"
+cat >"$p/ui/src/pops.rs" <<'RUST'
+use gpui_kit::{div, px, Styled};
+fn row(lifted: bool, open: bool) -> Div {
+    div()
+        .bg(if lifted { ink.raised } else { ink.ground })
+        .h(px(match open { true => 64., false => 32. }))
+        .when(open, |el| el.child(details()))
+        // practices-allow pop: fast
+        .opacity(if open { 1. } else { 0. })
+}
+RUST
+cat >"$p/App/Pops.swift" <<'SWIFT'
+struct Pops: View {
+    @State private var showMore = false
+    @Binding var tall: Bool
+    var body: some View {
+        Button("More") { showMore.toggle() }
+        if showMore { Details() }
+        Panel().frame(height: tall ? 200 : 40)
+    }
+}
+SWIFT
+cat >"$p/mobile/Pops.tsx" <<'TSX'
+export function Pops() {
+  const [open, setOpen] = useState(false);
+  return (<View>
+    {open && <View><Text>Hi</Text></View>}
+    <View style={{ height: open ? 200 : 40 }} />
+  </View>);
+}
+TSX
+out=$(mo 2>&1) && bad "check-motion pop fails on changes that swap in one frame" "$out" || ok
+for want in '[pop] 8 findings. Rule: A change you can see moves' \
+    'ui/src/pops.rs:4 .bg() switches on "if lifted" in one frame: it pops. Fix: drive it from a tween' \
+    'ui/src/pops.rs:5 .h() switches on "match open"' 'ui/src/pops.rs:6 .when(open) shows a child in one frame' \
+    'ui/src/pops.rs:8 marks an exception without its reason ("practices-allow pop: fast")' \
+    'App/Pops.swift:6 shows a view on "showMore" in one frame: it pops. Fix: animate the change' \
+    'App/Pops.swift:7 .frame switches on "tall"' \
+    'mobile/Pops.tsx:4 shows an element on "open" in one frame: it pops. Fix: animate it' \
+    'mobile/Pops.tsx:5 style height switches on "open"'; do
+    case $out in *"$want"*) ok ;; *) bad "check-motion pop finds $want" "$out" ;; esac
+done
+case $out in *calm.rs* | *cli.rs* | *Calm.swift* | *Calm.tsx*) bad "check-motion pop leaves the calm files alone" "$out" ;; *) ok ;; esac
 
 # --- check-motion repeats: a spinner built apart from its loop, a looping loader, an underline, iterations: 1, a file not in UTF-8 (ui/behaviour.md)
 p=$(project)

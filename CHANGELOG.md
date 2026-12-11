@@ -7,6 +7,31 @@ newest first, in the kinds common/changelog.md describes.
 
 ### New
 
+- **A change you can see moves** (`ui/behaviour.md`). What appears,
+  leaves or changes its look when a state flips takes a short, eased
+  animation; nothing swaps in one frame.
+  - `check-motion` (pop) reads Rust with GPUI, SwiftUI, React Native and
+    React: a style switched on a state (`.bg(if lifted …)`,
+    `flag ? a : b`), a view or element shown on a flag with nothing
+    animating it. A tween's value, a selection, a press, the theme and
+    the platform's settings pass; `practices-allow pop: <reason>` marks
+    an instant change on purpose.
+  - Each finding says how to animate it in its own stack.
+  - `check-motion` now reads `.rs` files too (`MOTION_OTHER_FILES`);
+    only those with a `gpui::` path are read for pop. Its other rules don't
+    read Rust.
+  - `check-ui` (pop) catches what code can't show: on each board, with
+    motion allowed, it presses each control and compares every element
+    before the press, two frames after it and once it settles. Something
+    already final two frames in, with nothing animating it, popped. A
+    selection, a field and a link away aren't pressed;
+    `data-allow="pop: <reason>"` marks a deliberate one.
+  - `rust/gpui.md`, "A pop watcher in debug builds": probes on the parts
+    that come and go, and a watcher that logs each change landing in one
+    frame. In its first walk it found 7 real pops in a GPUI app.
+  - From a GPUI app whose owner found five such changes by eye in one
+    day (11 Dec 2026).
+
 - **Cold reads from a screen's text, for about a sixth of the tokens**
   (`ui/visual-craft.md`, "A screen says what it is about").
   - `screen-text` turns an XCUITest hierarchy into the screen's text:
@@ -26,12 +51,14 @@ newest first, in the kinds common/changelog.md describes.
   product site's chips drew a long Czech word edge to edge on a phone,
   and no gate had laid the site out at a phone's width.
   - `check-ui` (room): each line of text keeps 6 px from the left and
-    right edges of the fill or edge it's drawn on. One glyph in its own
-    tile, and an inline highlight, are left out.
+    right edges of the fill or edge it's drawn on. A single glyph, an
+    inline element, covered text and a shape that scrolls are left out;
+    `data-allow="room: …"` marks a deliberate one.
   - A page that fits the screen (`width=device-width`) renders at
-    `PAGE_WIDTHS` (375 and 390 px) as well as `UI_WIDTHS`. Projects with
-    responsive pages in `UI_BOARDS` get two more renders per page, and
-    may get new findings: hold them with `check-ui --write-baseline`.
+    `UI_PHONE_WIDTHS` (375 and 390 px, a new setting) as well as
+    `UI_WIDTHS`. Projects with responsive pages in `UI_BOARDS` get two
+    more renders per page, and may get new findings: hold them with
+    `check-ui --write-baseline`.
   - A product's site belongs in `UI_BOARDS`.
 
 ## 1.35.0 (2026-12-08)

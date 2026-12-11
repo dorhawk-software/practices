@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>pop-ok</title>
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#fff;color:#222;margin:24px}
+.card{background:#f2f2f2;padding:16px;width:360px;border-radius:8px}
+button{display:inline-flex;gap:6px;align-items:center;margin:0 8px 8px 0;white-space:nowrap;font:inherit;color:#222;background:#e2e2e2;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+.more{background:#e8e8e8;padding:8px;border-radius:6px;margin-top:8px;transition:opacity .2s ease-out}
+.more.hide{opacity:0}
+@starting-style{.more{opacity:0}}
+.row{padding:8px;border-radius:6px;margin-top:8px;transition:background-color .2s ease-out}
+.row.lifted{background:#d0d6e2}
+.tabs{display:flex;gap:8px;margin-top:8px}
+[role=tab]{background:#e2e2e2}[role=tab][aria-selected=true]{background:#c8c8c8}</style></head>
+<body>
+<div class="card"><p>Pressed: details fade in, a row's tone fades, tabs switch at once, a count changes on purpose, a replay draws a list again as it was, and Move up turns on.</p>
+<button id="show" onclick="const d=document.createElement('div');d.className='more';d.textContent='The details, fading in.';this.after(d)"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6h8M6 2v8" stroke="#222" stroke-width="1.5" stroke-linecap="round"/></svg> Show the details</button>
+<button id="lift" onclick="document.getElementById('row').classList.add('lifted')"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6h8M6 2v8" stroke="#222" stroke-width="1.5" stroke-linecap="round"/></svg> Lift the row</button>
+<div class="row" id="row">A row that lifts.</div>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" onclick="document.getElementById('panel').textContent='One'">One</button><button role="tab" aria-selected="false" onclick="document.getElementById('panel').style.height='80px'">Two</button></div>
+<div id="panel">One</div>
+<button onclick="const c=document.getElementById('count');c.style.width='120px'"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6h8M6 2v8" stroke="#222" stroke-width="1.5" stroke-linecap="round"/></svg> Count up</button>
+<button onclick="const l=document.getElementById('list');l.innerHTML=l.innerHTML"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6h8M6 2v8" stroke="#222" stroke-width="1.5" stroke-linecap="round"/></svg> Start again</button>
+<div id="list"><div class="row">A row the replay draws again.</div></div>
+<button onclick="document.getElementById('up').disabled=false"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6h8M6 2v8" stroke="#222" stroke-width="1.5" stroke-linecap="round"/></svg> Move down</button><button id="up" disabled><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6h8M6 2v8" stroke="#222" stroke-width="1.5" stroke-linecap="round"/></svg> Move up</button>
+<div id="count" data-allow="pop: the count is a live value read at once" style="background:#ddd;width:40px">3</div></div>
+</body></html>

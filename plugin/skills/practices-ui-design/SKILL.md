@@ -168,8 +168,8 @@ sometimes edits it.
   "one of them" with its noun on the screen, a primer naming its
   permission, in every shipped language (visual-craft.md). `check-copy`
   and `check-permission-words` catch what a script can; every
-  screenshot gets a cold read, a fresh reader with only the picture and
-  the rule's brief, recorded for `check-cold-read`.
+  screen gets a cold read (`.practices/bin/cold-read`: its text, its
+  picture on doubt), recorded for `check-cold-read`.
 - Dates, times and counts are picked, never typed; derived text
   recomputes; suggestions never fence (ui/pickers.md). A class of bug is
   fixed across every board in one pass.

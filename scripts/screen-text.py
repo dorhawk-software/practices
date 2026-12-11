@@ -13,7 +13,7 @@ window) is left out, and a line the one before already said is said once. An ima
 "image: (no label)": a reader of the text can't see it, and nor can VoiceOver.
 
 Why: on 8 Dec 2026 the owner asked whether cold reads could read a screen's text instead of its
-picture: a picture costs about 4,700 tokens a read, its text about 750, and a text's hash changes only
+picture: a picture costs about 4,700 tokens a read, its text about 750 (measured on 8 Dec 2026, sonnet), and a text's hash changes only
 when the words do, not when a colour does.
 """
 import os

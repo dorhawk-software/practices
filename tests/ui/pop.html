@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>pop</title>
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;background:#fff;color:#222;margin:24px}
+.card{background:#f2f2f2;padding:16px;width:360px;border-radius:8px}
+button{display:inline-flex;gap:6px;align-items:center;margin:0 8px 8px 0;white-space:nowrap;font:inherit;color:#222;background:#e2e2e2;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+.more{background:#e8e8e8;padding:8px;border-radius:6px;margin-top:8px}
+.row{padding:8px;border-radius:6px;margin-top:8px}
+.row.lifted{background:#d0d6e2}</style></head>
+<body>
+<div class="card"><p>Pressed: details show and a row lifts, each in one frame.</p>
+<button id="show" onclick="document.getElementById('more').hidden=false"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6h8M6 2v8" stroke="#222" stroke-width="1.5" stroke-linecap="round"/></svg> Show the details</button>
+<div class="more" id="more" hidden>The details, shown at once.</div>
+<button id="lift" onclick="document.getElementById('row').classList.add('lifted')"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6h8M6 2v8" stroke="#222" stroke-width="1.5" stroke-linecap="round"/></svg> Lift the row</button>
+<div class="row" id="row">A row that lifts.</div></div>
+</body></html>
