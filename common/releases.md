@@ -60,8 +60,10 @@ version:`. It runs in lint (claude-hook, CI) and on every commit.
 
 A release commit is one whose changelog gains one version's section, or
 whose subject is `VERSION_PRODUCT` and a version. The section may
-replace Unreleased, or sit below a kept `## [Unreleased]`. A changelog
-added whole, or several sections at once, is no release. The
+replace Unreleased, or sit below a kept `## [Unreleased]`; it is newer
+than every other heading. A changelog added whole, several sections at
+once, a section backfilled below newer ones, or "## 0.1" rewritten as
+"## 0.1.0" is no release. The
 commit-msg hook refuses its subject unless it is `<Product> X.Y.Z`: the
 product's name (`VERSION_PRODUCT`, or else capitalised words), then the
 section's version. "Update Node 20" releases nothing and isn't read. A

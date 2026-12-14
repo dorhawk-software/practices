@@ -32,10 +32,13 @@
 #
 # A release commit is one whose changelog gains one version's section
 # (Unreleased turned into it, or "## [1.0.0] - date" added below a kept
-# "## [Unreleased]"; a changelog added whole is no release), or, with VERSION_PRODUCT set, whose subject is that
+# "## [Unreleased]"), newer than every other heading (a changelog added
+# whole, a section backfilled below newer ones, and "## 0.1" rewritten as
+# "## 0.1.0" are no release), or, with VERSION_PRODUCT set, whose subject is that
 # name and something like a version ("Acme 1.0"). Its subject must read
 # "<Product> X.Y.Z": the product's name (VERSION_PRODUCT, or else
-# capitalised words only), then the new section's version. Any other
+# capitalised words only; a refusal says to set VERSION_PRODUCT), then
+# the new section's version. Any other
 # subject ("Update Node 20") isn't judged; nor is a merge, cherry-pick,
 # revert or rebase, which brings a release made elsewhere. The hook reads
 # the staged diff; ci reads each pushed commit's own
@@ -69,7 +72,8 @@ case ${1:-} in
 --message)
     msg=${2:?usage: check-version --message FILE}
     diff=$(mktemp)
-    trap 'rm -f "$diff"' EXIT
+    committed=$(mktemp)
+    trap 'rm -f "$diff" "$committed"' EXIT
     # What the commit does to its changelogs (a release adds a version's section): the staged diff, or in CI the
     # pushed commit's own (PRACTICES_VERSION_COMMIT, set by ci). A merge, a cherry-pick, a revert or a rebase
     # brings a release someone else made; its diff isn't this commit's release, and it isn't judged.
@@ -81,6 +85,7 @@ case ${1:-} in
         else
             git -c core.quotePath=false show --format= -U0 "$commit" -- CHANGELOG.md '**/CHANGELOG.md' >"$diff"
         fi || { echo "check-version: git couldn't read commit $commit's changelog; its subject is unchecked." >&2; exit 2; }
+        rev=$commit:
     else
         for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
             git rev-parse -q --verify "$state" >/dev/null 2>&1 && exit 0
@@ -89,8 +94,11 @@ case ${1:-} in
             [ ! -d "$(git rev-parse --git-path "$state")" ] || exit 0
         done
         git -c core.quotePath=false diff --cached -U0 -- CHANGELOG.md '**/CHANGELOG.md' >"$diff" 2>/dev/null || : >"$diff"
+        rev=:
     fi
-    python3 "$audit" message "$msg" "$diff" "$VERSION_PRODUCT"
+    # The changed changelogs as committed: a gained section is a release only when it is the newest.
+    sed -n 's|^+++ b/||p' "$diff" | while IFS= read -r f; do git show "$rev$f" 2>/dev/null; done >"$committed"
+    python3 "$audit" message "$msg" "$diff" "$VERSION_PRODUCT" "$committed"
     exit ;;
 --tag)
     exec python3 "$audit" tag "${2:?usage: check-version --tag NAME}" ;;

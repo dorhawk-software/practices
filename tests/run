@@ -724,6 +724,16 @@ printf '# Changelog\n\n## 0.4.0 (2026-12-17)\n\n## 0.3.0 (2026-12-16)\n\n## 0.2.
 git -C "$q" add CHANGELOG.md
 printf 'Import the old releases\n' >"$work/vroot"
 expect 0 "two sections added at once (an import) aren't a release" "$q/.practices/bin/check-version" --message "$work/vroot"
+git -C "$q" reset -q HEAD CHANGELOG.md
+printf '# Changelog\n\n## 0.2 (2026-12-15)\n\n## 0.1 (2026-12-14)\n' >"$q/CHANGELOG.md"
+git -C "$q" add CHANGELOG.md && git -C "$q" commit -q -m "Two-part headings" --no-verify
+printf '# Changelog\n\n## 0.2.0 (2026-12-15)\n\n## 0.1.0 (2026-12-14)\n' >"$q/CHANGELOG.md"
+git -C "$q" add CHANGELOG.md
+printf 'Write every version as three numbers\n' >"$work/vroot"
+expect 0 "headings rewritten as three numbers (0.1 to 0.1.0) release nothing" "$q/.practices/bin/check-version" --message "$work/vroot"
+printf '# Changelog\n\n## 0.2.0 (2026-12-15)\n\n## 0.1 (2026-12-14)\n' >"$q/CHANGELOG.md"
+git -C "$q" add CHANGELOG.md
+expect 0 "one heading rewritten so releases nothing either" "$q/.practices/bin/check-version" --message "$work/vroot"
 for subject in "Update Node 20" "Upgrade Gradle 8.5" "Use Java 21" "Require Python 3.12" "Bump Swift 6" \
     "Fix CVE 2024" "Merge PR 12" "Acme 1.0" "Bump serde to 1.0"; do
     expect 0 "\"$subject\" isn't a release when the commit releases nothing" msg "$subject"
@@ -765,6 +775,15 @@ printf '# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2026-12-15\n\n### Added\n
 git -C "$p" add CHANGELOG.md
 expect 0 "a heading only re-dated releases nothing" msg "Fix 0.2.0's date in the changelog"
 git -C "$p" commit -q -m "Fix 0.2.0's date in the changelog" --no-verify
+printf '# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2026-12-15\n\n### Added\n\n- A thing.\n\n## [0.1.0] - 2026-12-12\n\n## [0.0.9] - 2026-12-01\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md
+expect 0 "a section backfilled below newer ones releases nothing" msg "Backfill 0.0.9's notes"
+printf 'tern 0.3.0\n' >"$work/vtern"
+printf '# Changelog\n\n## [Unreleased]\n\n## [0.3.0] - 2026-12-16\n\n## [0.2.0] - 2026-12-15\n\n### Added\n\n- A thing.\n\n## [0.1.0] - 2026-12-12\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md
+out=$(cd "$p" && .practices/bin/check-version --message "$work/vtern" 2>&1)
+case $out in *'or set VERSION_PRODUCT'*) ok ;; *) bad "a lower-case product's release says to set VERSION_PRODUCT" "$out" ;; esac
+git -C "$p" reset -q HEAD CHANGELOG.md && git -C "$p" checkout -q CHANGELOG.md
 released=$(git -C "$p" rev-parse HEAD)
 # A merge brings the release made on main into a feature branch: the commit-msg hook lets it through.
 "$p/.practices/bin/install-hooks" >/dev/null

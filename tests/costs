@@ -22,7 +22,7 @@ scripts/check-ui	7f5e5846f5275285	2026-12-11	490	122.7	124.1	0	0	0	0	0	the pop c
 scripts/check-ui-tests	7c44458f228a0cfe	2026-12-04	984	0.9	0.9	0	0	0	0	0	-	a870b873
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	39adf7f03c3da767	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	80b84296
-scripts/check-version	1e2299e18f5ed754	2026-12-14	1229	0.1	0.1	0	0	0	0	0	-	89f3a2f2
+scripts/check-version	77b603ae3ee09cd1	2026-12-14	1229	0.1	0.1	0	0	0	0	0	-	a4efb678
 scripts/check-views	2e4f4a2c872be64e	2026-12-11	1125	0.7	0.7	0	0	0	0	0	-	175dc8e8
 scripts/check-voice	58559e9fc17e8014	2026-12-08	1412	1.0	1.0	0	0	0	0	0	-	f7b9d31e
 scripts/check-warnings	c6b7a976bf8bd4db	2026-12-04	950	0.1	0.1	0	0	0	0	0	-	58f9fb9e

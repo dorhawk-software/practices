@@ -23,8 +23,9 @@ newest first, in the kinds common/changelog.md describes.
   version with where. After this update a two-part version fails every
   commit until it has three numbers.
 - **A release commit and its tag say X.Y.Z.** A release commit is one
-  whose changelog gains one version's section (Unreleased turned into
-  it, or added below a kept `## [Unreleased]`), or whose subject is
+  whose changelog gains one version's section, newer than the rest
+  (Unreleased turned into it, or added below a kept `## [Unreleased]`;
+  not "## 0.1" rewritten as "## 0.1.0"), or whose subject is
   `VERSION_PRODUCT` and a version. The commit-msg hook, and CI on each
   pushed commit, refuse its subject unless it is `<Product> X.Y.Z`;
   "Update Node 20" isn't a release, and a merge isn't judged. A new pre-push hook refuses a tag that names a

@@ -4,8 +4,9 @@ standard library only.
 
   version-audit.py files LIST AGREE    LIST: the tracked paths, one a line; AGREE: the paths that must agree
   version-audit.py list LIST           each version found, with where (for adoption)
-  version-audit.py message FILE DIFF PRODUCT   a release commit's subject is "<Product> X.Y.Z"; DIFF: the staged
-                                               changelogs' diff; PRODUCT: VERSION_PRODUCT, or empty
+  version-audit.py message FILE DIFF PRODUCT STATE   a release commit's subject is "<Product> X.Y.Z"; DIFF: the
+                                               changelogs' diff; PRODUCT: VERSION_PRODUCT, or empty; STATE: the
+                                               changed changelogs as committed
   version-audit.py tag NAME            a version tag is vX.Y.Z or vX.Y.Z+N (or a major alias vN)
 """
 import json
@@ -196,15 +197,38 @@ def subject(path):
     return ''
 
 
-def released(diff, product, text):
-    """The version a release commit releases, or None when the commit isn't one: the staged changelog turns its
-    Unreleased section into a version's, or the subject is the product's name and what looks like a version."""
+def padded(value):
+    """A heading's version as three numbers, as fix() would write it: 0.1 and v0.1.0 are 0.1.0."""
+    bare = value[1:] if value[:1] in 'vV' else value
+    m = re.fullmatch(r'(\d+)(?:\.(\d+))?', bare)
+    return f"{int(m.group(1))}.{int(m.group(2) or 0)}.0" if m else bare
+
+
+def order(value):
+    """A semver sort key (semver.org 2.0.0, item 11), or None for what isn't a version."""
+    m = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?', padded(value))
+    if not m:
+        return None
+    pre = m.group(4)
+    ids = tuple((0, int(i), '') if i.isdigit() else (1, 0, i) for i in pre.split('.')) if pre else ()
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), not pre, ids)
+
+
+def released(diff, product, text, headings=()):
+    """The version a release commit releases, or None when the commit isn't one: its changelog gains one version's
+    section, newer than every other heading in it (HEADINGS: the changelogs' versions as committed), or the subject
+    is the product's name and what looks like a version. A heading rewritten as three numbers (0.1 to 0.1.0), a
+    section backfilled below newer ones, a changelog added whole and an import of several sections release nothing."""
     kept = '\n'.join(part for part in re.split(r'(?m)^(?=diff --git )', diff)
                      if not re.search(r'(?m)^new file mode', part))
-    gone = set(REMOVED.findall(kept))
-    new = {version for version in ADDED.findall(kept) if version not in gone}
+    gone = {padded(v) for v in REMOVED.findall(kept)}
+    new = {version for version in ADDED.findall(kept) if padded(version) not in gone}
     if len(new) == 1:
-        return new.pop()
+        version = new.pop()
+        mine = order(version)
+        others = [order(h) for h in headings if padded(h) != padded(version)]
+        if mine is not None and all(o is None or o < mine for o in others):
+            return version
     if product:
         m = re.fullmatch(re.escape(product) + r' (v?\d\S*)', text)
         if m:
@@ -212,17 +236,22 @@ def released(diff, product, text):
     return None
 
 
-def audit_message(path, diff_path, product):
+def audit_message(path, diff_path, product, state_path):
     s = subject(path)
     with open(diff_path, encoding='utf-8', errors='replace') as f:
-        heading = released(f.read(), product, s)
+        diff = f.read()
+    with open(state_path, encoding='utf-8', errors='replace') as f:
+        headings = [v for _, v in changelog_versions(f.read())]
+    heading = released(diff, product, s, headings)
     if heading is None:
         return 0
     m = re.fullmatch(r'(.+) (\S+)', s)
     value = m.group(2) if m else ''
     name = product or (m.group(1) if m and NAME.fullmatch(m.group(1)) else '<Product>')
     if not m or (product and m.group(1) != product) or not (product or NAME.fullmatch(m.group(1))):
-        print(f'check-version: a release commit\'s subject is "{name} X.Y.Z" and nothing else, not "{s}" ({RULE}).')
+        hint = '' if product else ', or set VERSION_PRODUCT to the product\'s name'
+        print(f'check-version: a release commit\'s subject is "{name} X.Y.Z" and nothing else, not "{s}": '
+              f'write it so{hint} ({RULE}).')
         return 1
     if value[:1] in 'vV' and SEMVER.fullmatch(value[1:]):
         print(f'check-version: a release commit\'s subject is "<Product> X.Y.Z", without the v: "{name} {value[1:]}" ({RULE}).')
@@ -263,8 +292,8 @@ def main(argv):
         for path, n, value in found(paths_of(argv[2])):
             print(f'{path}:{n}\t{value}\t{"semver" if SEMVER.fullmatch(value) else fix(value)}')
         return 0
-    if mode == 'message' and len(argv) == 5:
-        return audit_message(argv[2], argv[3], argv[4])
+    if mode == 'message' and len(argv) == 6:
+        return audit_message(argv[2], argv[3], argv[4], argv[5])
     if mode == 'tag' and len(argv) == 3:
         return audit_tag(argv[2])
     print(__doc__, file=sys.stderr)
