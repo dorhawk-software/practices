@@ -74,7 +74,7 @@ jobs:
           fi
           for c in $(git rev-list "$range"); do
             git log -1 --format=%B "$c" >"$RUNNER_TEMP/msg"
-            scripts/check-commit-msg "$RUNNER_TEMP/msg" || { echo "in $c"; exit 1; }
+            PRACTICES_VERSION_COMMIT=$c scripts/check-commit-msg "$RUNNER_TEMP/msg" || { echo "in $c"; exit 1; }
           done
 
   example:

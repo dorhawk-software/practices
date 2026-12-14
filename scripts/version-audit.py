@@ -20,10 +20,13 @@ SEMVER = re.compile(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-' + IDENT + r'
 MARK = re.compile(r'practices-allow version:\s*\S+(?:\s+\S+){2,}')
 # A value that names another (a build setting, a variable, the workspace's) is not a version written here.
 NAMED = re.compile(r'[$@{%]|^workspace$')
-# A release commit turns the changelog's Unreleased section into a version's: its staged diff removes the one heading
-# and adds the other.
-UNRELEASED = re.compile(r'^-#{1,3}\s+\[?unreleased\b', re.I | re.M)
-HEADING = re.compile(r'^\+#{1,3}\s+\[?v?(\d[^\s\])]*)', re.M)
+# A release commit adds one version's section to a changelog that was there: Unreleased turned into it, or (keep a
+# changelog) a "## [1.0.0] - date" added below a kept "## [Unreleased]". A heading only rewritten (its date) adds no
+# version; a changelog added whole (a project's first commit, an import) or several sections at once is no release.
+ADDED = re.compile(r'^\+#{1,3}\s+\[?v?(\d[^\s\])]*)', re.M)
+REMOVED = re.compile(r'^-#{1,3}\s+\[?v?(\d[^\s\])]*)', re.M)
+# The product's name in a release subject, when VERSION_PRODUCT doesn't give it: capitalised words, nothing else.
+NAME = re.compile(r'[A-Z][\w.-]*(?: [A-Z][\w.-]*)*')
 
 
 def fix(value):
@@ -196,10 +199,12 @@ def subject(path):
 def released(diff, product, text):
     """The version a release commit releases, or None when the commit isn't one: the staged changelog turns its
     Unreleased section into a version's, or the subject is the product's name and what looks like a version."""
-    if UNRELEASED.search(diff):
-        m = HEADING.search(diff)
-        if m:
-            return m.group(1)
+    kept = '\n'.join(part for part in re.split(r'(?m)^(?=diff --git )', diff)
+                     if not re.search(r'(?m)^new file mode', part))
+    gone = set(REMOVED.findall(kept))
+    new = {version for version in ADDED.findall(kept) if version not in gone}
+    if len(new) == 1:
+        return new.pop()
     if product:
         m = re.fullmatch(re.escape(product) + r' (v?\d\S*)', text)
         if m:
@@ -215,8 +220,8 @@ def audit_message(path, diff_path, product):
         return 0
     m = re.fullmatch(r'(.+) (\S+)', s)
     value = m.group(2) if m else ''
-    name = product or (m.group(1) if m else '<Product>')
-    if not m or (product and m.group(1) != product):
+    name = product or (m.group(1) if m and NAME.fullmatch(m.group(1)) else '<Product>')
+    if not m or (product and m.group(1) != product) or not (product or NAME.fullmatch(m.group(1))):
         print(f'check-version: a release commit\'s subject is "{name} X.Y.Z" and nothing else, not "{s}" ({RULE}).')
         return 1
     if value[:1] in 'vV' and SEMVER.fullmatch(value[1:]):

@@ -274,6 +274,16 @@ out=$(ci)
     bad "ci fails on a pushed commit whose message carries a session link, naming the commit" "$out"
 git -C "$p" commit -q --amend --no-verify -m "Add b"
 expect 0 "ci passes a push whose commits, lint and floors are clean" ci
+echo "COPY_LANG=en" >>"$p/.practices/config" # the changelog names no language
+printf '# Changelog\n\n## Unreleased\n\n### New\n\n- b.\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md && git -C "$p" commit -q --no-verify -m "Start a changelog"
+printf '# Changelog\n\n## 0.1.0 (2026-12-14)\n\n### New\n\n- b.\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md && git -C "$p" commit -q --no-verify -m "Acme 1.0"
+out=$(ci)
+[ $? = 1 ] && grep -q 'Commit .* (Acme 1.0):' <<<"$out" && grep -q 'write 1.0.0' <<<"$out" && ok ||
+    bad "ci refuses a pushed release commit named Acme 1.0, read from its own changelog diff" "$out"
+git -C "$p" commit -q --amend --no-verify -m "Acme 0.1.0"
+expect 0 "and passes it as Acme 0.1.0" ci
 out=$(cd "$p" && CI=1 PRACTICES_EVENT=push PRACTICES_BEFORE=0000000000000000000000000000000000000000 PRACTICES_DEFAULT=main "$p/.practices/bin/ci" 2>&1) && ok ||
     bad "ci reads a new branch's commits from the default branch on" "$out"
 out=$(cd "$p" && CI=1 PRACTICES_EVENT=pull_request PRACTICES_PR_BASE=gone "$p/.practices/bin/ci" 2>&1)
@@ -700,6 +710,20 @@ printf 'VERSION_FILES="package.json"\n' >>"$p/.practices/config"
 listed=$("$p/.practices/bin/check-version" --list)
 case $listed in *'Cargo.toml:3'*'0.1.0'*) ok ;; *) bad "--list names each version with where" "$listed" ;; esac
 msg() { printf '%s\n\nThe notes.\n' "$1" >"$work/vm"; (cd "$p" && .practices/bin/check-version --message "$work/vm"); }
+q=$(project)
+printf '# Changelog\n\n## 0.1.0 (2026-12-14)\n' >"$q/CHANGELOG.md"
+git -C "$q" add CHANGELOG.md && git -C "$q" commit -q -m "Acme 1.0" --no-verify
+printf 'Acme 1.0\n' >"$work/vroot"
+expect 0 "a root commit that adds a changelog whole isn't a release, read by its sha as ci reads it" \
+    env PRACTICES_VERSION_COMMIT="$(git -C "$q" rev-parse HEAD)" "$q/.practices/bin/check-version" --message "$work/vroot"
+printf '# Changelog\n\n## 0.2.0 (2026-12-15)\n\n## 0.1.0 (2026-12-14)\n' >"$q/CHANGELOG.md"
+git -C "$q" add CHANGELOG.md && git -C "$q" commit -q -m "Acme 1.0" --no-verify
+expect 1 "the next one that adds a section is, and Acme 1.0 fails" \
+    env PRACTICES_VERSION_COMMIT="$(git -C "$q" rev-parse HEAD)" "$q/.practices/bin/check-version" --message "$work/vroot"
+printf '# Changelog\n\n## 0.4.0 (2026-12-17)\n\n## 0.3.0 (2026-12-16)\n\n## 0.2.0 (2026-12-15)\n\n## 0.1.0 (2026-12-14)\n' >"$q/CHANGELOG.md"
+git -C "$q" add CHANGELOG.md
+printf 'Import the old releases\n' >"$work/vroot"
+expect 0 "two sections added at once (an import) aren't a release" "$q/.practices/bin/check-version" --message "$work/vroot"
 for subject in "Update Node 20" "Upgrade Gradle 8.5" "Use Java 21" "Require Python 3.12" "Bump Swift 6" \
     "Fix CVE 2024" "Merge PR 12" "Acme 1.0" "Bump serde to 1.0"; do
     expect 0 "\"$subject\" isn't a release when the commit releases nothing" msg "$subject"
@@ -716,9 +740,42 @@ expect 0 "a release subject Product X.Y.Z passes" msg "Acme App 0.2.0"
 expect 1 "a release subject with a v fails" msg "Acme v0.2.0"
 expect 1 "a release subject naming another version than its section fails" msg "Acme 0.3.0"
 expect 1 "a release subject that says more fails" msg "Release Acme 0.2.0 to testers"
+expect 1 "a release subject in words, not the product's name, fails" msg "Release notes for 0.2.0"
+for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+    git -C "$p" rev-parse HEAD >"$p/.git/$state"
+    expect 0 "a release brought by $state isn't judged" msg "Merge branch 'main' into feature"
+    rm "$p/.git/$state"
+done
+mkdir -p "$p/.git/rebase-merge"
+expect 0 "nor one replayed by a rebase" msg "Merge branch 'main' into feature"
+rmdir "$p/.git/rebase-merge"
 printf 'Acme 1.0\n' >"$work/vm"
 expect 1 "the commit-msg check refuses a two-part release" sh -c "cd '$p' && .practices/bin/check-commit-msg '$work/vm'"
 git -C "$p" reset -q HEAD CHANGELOG.md && git -C "$p" checkout -q CHANGELOG.md
+# Keep a changelog: "## [Unreleased]" stays, the version's section is added below it.
+printf '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-12\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md && git -C "$p" commit -q -m "Keep a changelog" --no-verify
+base=$(git -C "$p" rev-parse HEAD)
+printf '# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2026-12-14\n\n### Added\n\n- A thing.\n\n## [0.1.0] - 2026-12-12\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md
+expect 1 "a section added below a kept [Unreleased] is a release: Acme 1.0 fails" msg "Acme 1.0"
+expect 0 "and Acme 0.2.0 passes" msg "Acme 0.2.0"
+git -C "$p" commit -q -m "Acme 0.2.0" --no-verify
+printf '# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2026-12-15\n\n### Added\n\n- A thing.\n\n## [0.1.0] - 2026-12-12\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md
+expect 0 "a heading only re-dated releases nothing" msg "Fix 0.2.0's date in the changelog"
+git -C "$p" commit -q -m "Fix 0.2.0's date in the changelog" --no-verify
+released=$(git -C "$p" rev-parse HEAD)
+# A merge brings the release made on main into a feature branch: the commit-msg hook lets it through.
+"$p/.practices/bin/install-hooks" >/dev/null
+git -C "$p" checkout -q -b feature "$base"
+printf 'a note\n' >"$p/NOTE.md" && git -C "$p" add NOTE.md && git -C "$p" commit -q -m "A note" --no-verify
+expect 0 "merging main, with its release, into a feature branch passes the commit-msg hook" \
+    git -C "$p" merge -q --no-ff -m "Merge branch 'main' into feature" "$released"
+printf "Merge branch 'main' into feature\n" >"$work/vmerge"
+expect 0 "a merge commit read by its sha, as ci reads it, isn't judged" \
+    env PRACTICES_VERSION_COMMIT="$(git -C "$p" rev-parse HEAD)" "$p/.practices/bin/check-version" --message "$work/vmerge"
+git -C "$p" config --unset core.hooksPath
 printf 'VERSION_PRODUCT="Acme"\n' >>"$p/.practices/config"
 expect 1 "with VERSION_PRODUCT, \"Acme 1.0\" is a release, and fails" msg "Acme 1.0"
 expect 0 "with VERSION_PRODUCT, \"Acme 1.4.0-rc.1\" passes" msg "Acme 1.4.0-rc.1"

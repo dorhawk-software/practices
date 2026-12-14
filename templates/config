@@ -243,8 +243,8 @@
 #VERSION_FILES='package.json CHANGELOG.md'
 # The product's name, as its release commits start ("Acme 1.4.0"): with
 # it, a subject of the name and a version is a release even when no
-# changelog changes (empty: only a changelog's Unreleased turned into a
-# version marks a release).
+# changelog changes (empty: only a changelog that gains a version's
+# section marks a release, and the name is held to capitalised words).
 #VERSION_PRODUCT='Acme'
 #VERSION_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/Pods/** :(exclude,glob)**/Carthage/** :(exclude,glob)**/vendor/** :(exclude,glob)**/build/** :(exclude,glob)**/target/**'
 

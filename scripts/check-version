@@ -30,11 +30,16 @@
 # newest section). Empty: each version is only held to the form.
 # adopt-practices fills it from --list.
 #
-# A release commit is one whose staged changelog turns its Unreleased
-# section into a version's, or, with VERSION_PRODUCT set, whose subject is
-# that name and something like a version ("Acme 1.0"). Its subject must
-# read "<Product> X.Y.Z", the version its changelog's new section names.
-# Any other subject ("Update Node 20") isn't judged. A tag is judged when it
+# A release commit is one whose changelog gains one version's section
+# (Unreleased turned into it, or "## [1.0.0] - date" added below a kept
+# "## [Unreleased]"; a changelog added whole is no release), or, with VERSION_PRODUCT set, whose subject is that
+# name and something like a version ("Acme 1.0"). Its subject must read
+# "<Product> X.Y.Z": the product's name (VERSION_PRODUCT, or else
+# capitalised words only), then the new section's version. Any other
+# subject ("Update Node 20") isn't judged; nor is a merge, cherry-pick,
+# revert or rebase, which brings a release made elsewhere. The hook reads
+# the staged diff; ci reads each pushed commit's own
+# (PRACTICES_VERSION_COMMIT). A tag is judged when it
 # names a version (a digit, or v and a digit, first): "1.0", "V1.0" and
 # "v1.0" fail, "visual-baseline" isn't a version. A major alias, v1, is a
 # pointer GitHub Actions read, not a version, and passes.
@@ -65,8 +70,26 @@ case ${1:-} in
     msg=${2:?usage: check-version --message FILE}
     diff=$(mktemp)
     trap 'rm -f "$diff"' EXIT
-    # What the commit does to its changelogs: a release turns Unreleased into a version.
-    git -c core.quotePath=false diff --cached -U0 -- CHANGELOG.md '**/CHANGELOG.md' >"$diff" 2>/dev/null || : >"$diff"
+    # What the commit does to its changelogs (a release adds a version's section): the staged diff, or in CI the
+    # pushed commit's own (PRACTICES_VERSION_COMMIT, set by ci). A merge, a cherry-pick, a revert or a rebase
+    # brings a release someone else made; its diff isn't this commit's release, and it isn't judged.
+    commit=${PRACTICES_VERSION_COMMIT:-}
+    if [ -n "$commit" ]; then
+        [ -z "$(git rev-parse -q --verify "$commit^2" 2>/dev/null)" ] || exit 0
+        if parent=$(git rev-parse -q --verify "$commit^" 2>/dev/null); then
+            git -c core.quotePath=false diff -U0 "$parent" "$commit" -- CHANGELOG.md '**/CHANGELOG.md' >"$diff"
+        else
+            git -c core.quotePath=false show --format= -U0 "$commit" -- CHANGELOG.md '**/CHANGELOG.md' >"$diff"
+        fi || { echo "check-version: git couldn't read commit $commit's changelog; its subject is unchecked." >&2; exit 2; }
+    else
+        for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+            git rev-parse -q --verify "$state" >/dev/null 2>&1 && exit 0
+        done
+        for state in rebase-merge rebase-apply; do
+            [ ! -d "$(git rev-parse --git-path "$state")" ] || exit 0
+        done
+        git -c core.quotePath=false diff --cached -U0 -- CHANGELOG.md '**/CHANGELOG.md' >"$diff" 2>/dev/null || : >"$diff"
+    fi
     python3 "$audit" message "$msg" "$diff" "$VERSION_PRODUCT"
     exit ;;
 --tag)

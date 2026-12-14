@@ -58,11 +58,16 @@ the changelog's headings. Each must be X.Y.Z, a pre-release as
 It leaves out `VERSION_EXCLUDE` and a line marked `practices-allow
 version:`. It runs in lint (claude-hook, CI) and on every commit.
 
-A release commit is one whose changelog turns Unreleased into a
-version's section, or whose subject is `VERSION_PRODUCT` and a version.
-The commit-msg hook refuses its subject unless it is `<Product> X.Y.Z`,
-the section's version. "Update Node 20" releases nothing and isn't
-read. The pre-push hook judges each tag by the name the remote gets.
+A release commit is one whose changelog gains one version's section, or
+whose subject is `VERSION_PRODUCT` and a version. The section may
+replace Unreleased, or sit below a kept `## [Unreleased]`. A changelog
+added whole, or several sections at once, is no release. The
+commit-msg hook refuses its subject unless it is `<Product> X.Y.Z`: the
+product's name (`VERSION_PRODUCT`, or else capitalised words), then the
+section's version. "Update Node 20" releases nothing and isn't read. A
+merge, cherry-pick, revert or rebase brings a release made elsewhere,
+and isn't judged. CI reads each pushed commit's own changelog diff
+(`.practices/bin/ci`). The pre-push hook judges each tag by the name the remote gets.
 One that starts with a digit, or v or V and a digit, must be `vX.Y.Z`,
 `vX.Y.Z+N` or a major alias `vN`. A store's record is read by the
 release, not by the kit.
