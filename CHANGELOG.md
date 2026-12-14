@@ -13,16 +13,22 @@ newest first, in the kinds common/changelog.md describes.
   Never "1.0": App Store Connect named an iOS app's first version that
   by itself, while its tags said 0.1.0.
 - **`check-version`** reads every version a project writes: Cargo.toml,
-  pyproject.toml, package.json, plugin.json, Expo's app.json, Xcode's
-  `MARKETING_VERSION`, XcodeGen's project.yml, Info.plist, Gradle's
-  `versionName`, pubspec.yaml and the changelog's headings. Each must be
-  X.Y.Z, a build only as `+N`, and the files in `VERSION_FILES` must
-  agree. It runs in lint and on every commit; `--list` shows each
+  pyproject.toml, package.json, plugin.json, Expo's app.json,
+  `MARKETING_VERSION` (an Xcode project, an .xcconfig), XcodeGen's
+  project.yml, any `*Info.plist`, Gradle's `versionName`, pubspec.yaml
+  and the changelog's headings. Each must be X.Y.Z, a pre-release as
+  `X.Y.Z-rc.1`, a build only as `+N`, and the files in `VERSION_FILES`
+  must agree. `VERSION_EXCLUDE` and `practices-allow version:` leave out
+  what isn't the product's. It runs in lint and on every commit; `--list` shows each
   version with where. After this update a two-part version fails every
   commit until it has three numbers.
-- **A release commit and its tag say X.Y.Z.** The commit-msg hook
-  refuses a release subject such as "Acme 1.0" or "Acme v1.4.0". A new
-  pre-push hook refuses a `v*` tag that isn't `vX.Y.Z` or `vX.Y.Z+N`.
+- **A release commit and its tag say X.Y.Z.** A release commit is one
+  whose changelog turns Unreleased into a version's section, or whose
+  subject is `VERSION_PRODUCT` and a version. The commit-msg hook
+  refuses its subject unless it is `<Product> X.Y.Z`; "Update Node 20"
+  isn't a release. A new pre-push hook refuses a tag that names a
+  version ("1.0", "v1.0", "V1.0.0") unless it is `vX.Y.Z`, `vX.Y.Z+N` or
+  a major alias `vN`.
   It comes with the update: git already reads the kit's hooks folder.
 - **The store's version record says the tag's version**
   (`mobile/releases.md`). Before the upload, the release renames App

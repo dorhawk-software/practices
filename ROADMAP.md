@@ -245,7 +245,8 @@ semver everywhere, it should be 1.0.0 … semver must be used for versioning
 - [x] check-version, in `lint` and on every commit: every version the
   project writes holds X.Y.Z, and `VERSION_FILES` agree; the commit-msg
   hook refuses a release subject that isn't `<Product> X.Y.Z`; a new
-  pre-push hook refuses a `v*` tag that isn't `vX.Y.Z` or `vX.Y.Z+N`.
+  pre-push hook refuses a tag named as a version that isn't `vX.Y.Z`,
+  `vX.Y.Z+N` or a major alias `vN`.
   tests/run plants "1.0" in each kind of file (1.38.0).
 - [x] The store's version record says the tag's version
   (mobile/releases.md): App Store Connect's version in preparation is
@@ -256,7 +257,8 @@ semver everywhere, it should be 1.0.0 … semver must be used for versioning
   the store's record and renames it; until then each app's own release
   script does (ENFORCEMENT.md, todo).
 - [ ] check-version reads a website's and an about screen's version, and
-  a release subject in lower case ("bump to 1.0").
+  knows a release that changes no changelog in a project without
+  `VERSION_PRODUCT`.
 - [x] adopt-practices lists every version the project writes, with where
   (`check-version --list`), and fixes the two-part ones in the same
   commit (1.38.0).

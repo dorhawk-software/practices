@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
 # The version gate (common/releases.md, "Every version is semver"): every
-# version the project writes is MAJOR.MINOR.PATCH (semver.org 2.0.0), a
-# build only as +N; the files that carry the product's own version
-# (VERSION_FILES) agree; a release commit's subject is "<Product> X.Y.Z";
-# a v* tag is vX.Y.Z or vX.Y.Z+N.
+# version the project writes is MAJOR.MINOR.PATCH (semver.org 2.0.0): a
+# pre-release as semver writes it (1.0.0-rc.1), a build only as +N
+# (1.0.0+2), the kit's one use of build metadata; the files that carry the
+# product's own version (VERSION_FILES) agree; a release commit's subject
+# is "<Product> X.Y.Z"; a tag that names a version is vX.Y.Z or vX.Y.Z+N.
 #
 #   .practices/bin/check-version                 # the files (lint, pre-commit)
 #   .practices/bin/check-version --list          # each version found, with where (adoption)
 #   .practices/bin/check-version --message FILE  # a release commit's subject (commit-msg)
-#   .practices/bin/check-version --tag NAME      # a tag being pushed (pre-push)
+#   .practices/bin/check-version --tag NAME      # a tag being pushed, as the remote will name it (pre-push)
 #
 # The files it reads, tracked or new, without EXCLUDE and VERSION_EXCLUDE:
 # Cargo.toml ([package], [workspace.package]), pyproject.toml ([project],
 # [tool.poetry]), package.json, plugin.json, app.json (Expo), an Xcode
-# project's MARKETING_VERSION, XcodeGen's project.yml, Info.plist's
-# CFBundleShortVersionString, Gradle's versionName, pubspec.yaml, and
+# project's and an .xcconfig's MARKETING_VERSION, XcodeGen's project.yml,
+# CFBundleShortVersionString in Info.plist (App-Info.plist too), Gradle's
+# versionName, pubspec.yaml, and
 # CHANGELOG.md's release headings. A value that names another
 # ($(MARKETING_VERSION), ${version}, the workspace's) is no version
 # written there. A dependency's version is never read: it is a range, not
@@ -28,10 +30,14 @@
 # newest section). Empty: each version is only held to the form.
 # adopt-practices fills it from --list.
 #
-# A release commit is one whose subject is one to three capitalised words
-# and a version, and nothing else ("Scops 1.0", "Practices v1.37"); it must
-# read "<Product> X.Y.Z". A subject in lower case ("bump to 1.0") isn't
-# read as one. A major alias tag (v1, which GitHub Actions read) passes.
+# A release commit is one whose staged changelog turns its Unreleased
+# section into a version's, or, with VERSION_PRODUCT set, whose subject is
+# that name and something like a version ("Acme 1.0"). Its subject must
+# read "<Product> X.Y.Z", the version its changelog's new section names.
+# Any other subject ("Update Node 20") isn't judged. A tag is judged when it
+# names a version (a digit, or v and a digit, first): "1.0", "V1.0" and
+# "v1.0" fail, "visual-baseline" isn't a version. A major alias, v1, is a
+# pointer GitHub Actions read, not a version, and passes.
 #
 # Why: on 12 Dec 2026 App Store Connect named an iOS app's first version
 # "1.0" by itself, while its tags and changelog said 0.1.0; a sister app's
@@ -46,6 +52,7 @@
 # The settings (.practices/config may set each; lib.sh has none, so the
 # checks that hash lib.sh keep their benchmarks).
 VERSION_FILES=${VERSION_FILES-}
+VERSION_PRODUCT=${VERSION_PRODUCT-}
 VERSION_EXCLUDE=${VERSION_EXCLUDE-':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/Pods/** :(exclude,glob)**/Carthage/** :(exclude,glob)**/vendor/** :(exclude,glob)**/build/** :(exclude,glob)**/target/**'}
 
 if ! command -v python3 >/dev/null; then
@@ -55,7 +62,13 @@ fi
 audit=$PRACTICES_BIN/version-audit.py
 case ${1:-} in
 --message)
-    exec python3 "$audit" message "${2:?usage: check-version --message FILE}" ;;
+    msg=${2:?usage: check-version --message FILE}
+    diff=$(mktemp)
+    trap 'rm -f "$diff"' EXIT
+    # What the commit does to its changelogs: a release turns Unreleased into a version.
+    git -c core.quotePath=false diff --cached -U0 -- CHANGELOG.md '**/CHANGELOG.md' >"$diff" 2>/dev/null || : >"$diff"
+    python3 "$audit" message "$msg" "$diff" "$VERSION_PRODUCT"
+    exit ;;
 --tag)
     exec python3 "$audit" tag "${2:?usage: check-version --tag NAME}" ;;
 --list | "") ;;
@@ -67,12 +80,17 @@ esac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 read -r -a spec <<<"$VERSION_EXCLUDE $EXCLUDE"
-git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+# A list git couldn't give is no clean result: the check fails.
+if ! git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
     Cargo.toml '**/Cargo.toml' pyproject.toml '**/pyproject.toml' package.json '**/package.json' \
-    plugin.json '**/plugin.json' app.json '**/app.json' '**/project.pbxproj' project.yml '**/project.yml' \
-    project.yaml '**/project.yaml' Info.plist '**/Info.plist' build.gradle '**/build.gradle' \
-    build.gradle.kts '**/build.gradle.kts' pubspec.yaml '**/pubspec.yaml' CHANGELOG.md '**/CHANGELOG.md' \
-    ${spec[@]+"${spec[@]}"} | awk 'NF && !seen[$0]++' >"$work/files"
+    plugin.json '**/plugin.json' app.json '**/app.json' '**/project.pbxproj' '*.xcconfig' '**/*.xcconfig' \
+    project.yml '**/project.yml' project.yaml '**/project.yaml' '*Info.plist' '**/*Info.plist' \
+    build.gradle '**/build.gradle' build.gradle.kts '**/build.gradle.kts' pubspec.yaml '**/pubspec.yaml' \
+    CHANGELOG.md '**/CHANGELOG.md' ${spec[@]+"${spec[@]}"} >"$work/listed"; then
+    echo "check-version: git couldn't list the project's files; the versions are unchecked." >&2
+    exit 2
+fi
+awk 'NF && !seen[$0]++' "$work/listed" >"$work/files"
 if [ "${1:-}" = --list ]; then
     python3 "$audit" list "$work/files"
     exit

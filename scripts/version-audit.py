@@ -4,8 +4,9 @@ standard library only.
 
   version-audit.py files LIST AGREE    LIST: the tracked paths, one a line; AGREE: the paths that must agree
   version-audit.py list LIST           each version found, with where (for adoption)
-  version-audit.py message FILE        a release commit's subject is "<Product> X.Y.Z"
-  version-audit.py tag NAME            a tag is vX.Y.Z or vX.Y.Z+N (or a major alias vN)
+  version-audit.py message FILE DIFF PRODUCT   a release commit's subject is "<Product> X.Y.Z"; DIFF: the staged
+                                               changelogs' diff; PRODUCT: VERSION_PRODUCT, or empty
+  version-audit.py tag NAME            a version tag is vX.Y.Z or vX.Y.Z+N (or a major alias vN)
 """
 import json
 import re
@@ -13,22 +14,31 @@ import sys
 
 sys.dont_write_bytecode = True
 RULE = 'common/releases.md, "Every version is semver"'
-SEMVER = re.compile(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?')
+# semver.org 2.0.0's core and pre-release (1.0.0-rc.1); a build only as +N, the kit's one use of build metadata.
+IDENT = r'(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)'
+SEMVER = re.compile(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-' + IDENT + r'(?:\.' + IDENT + r')*)?(?:\+[1-9]\d*)?')
 MARK = re.compile(r'practices-allow version:\s*\S+(?:\s+\S+){2,}')
 # A value that names another (a build setting, a variable, the workspace's) is not a version written here.
 NAMED = re.compile(r'[$@{%]|^workspace$')
-# A release commit's subject: one to three capitalised words, then what looks like a version, and nothing else.
-RELEASE = re.compile(r'^((?:[A-Z][\w-]*)(?: [A-Z][\w-]*){0,2}) (v?\d[\w.+-]*)$')
+# A release commit turns the changelog's Unreleased section into a version's: its staged diff removes the one heading
+# and adds the other.
+UNRELEASED = re.compile(r'^-#{1,3}\s+\[?unreleased\b', re.I | re.M)
+HEADING = re.compile(r'^\+#{1,3}\s+\[?v?(\d[^\s\])]*)', re.M)
 
 
 def fix(value):
     """What a two-part or one-part version becomes; for anything else, the form."""
     bare = value[1:] if value[:1] in 'vV' else value
     bare, plus, build = bare.partition('+')
+    build = plus + build if re.fullmatch(r'[1-9]\d*', build) else ''
     m = re.fullmatch(r'(\d+)(?:\.(\d+))?', bare)
     if m:
-        return f"write {int(m.group(1))}.{int(m.group(2) or 0)}.0{plus}{build}"
-    return "write MAJOR.MINOR.PATCH, a build only as +N (1.4.0+2)"
+        return f"write {int(m.group(1))}.{int(m.group(2) or 0)}.0{build}"
+    m = re.fullmatch(r'(\d+\.\d+\.\d+)\.?(a|b|rc|alpha|beta|dev)\.?(\d+)', bare)
+    if m:  # Python's own spelling (PEP 440), which semver doesn't read
+        word = {'a': 'alpha', 'b': 'beta'}.get(m.group(2), m.group(2))
+        return f"write {m.group(1)}-{word}.{m.group(3)}{build} (Python's tools read it too)"
+    return "write MAJOR.MINOR.PATCH, a pre-release as 1.4.0-rc.1, a build only as +N (1.4.0+2)"
 
 
 def toml_versions(text, sections):
@@ -105,8 +115,10 @@ def versions(path, text):
         return regex_versions(text, r'\bMARKETING_VERSION\s*=\s*("[^"]*"|[^;]*);')
     if name in ('project.yml', 'project.yaml'):
         return regex_versions(text, r'\b(?:MARKETING_VERSION|CFBundleShortVersionString)\s*:\s*(\S+)')
-    if name == 'Info.plist':
+    if name.endswith('Info.plist'):
         return plist_versions(text)
+    if name.endswith('.xcconfig'):
+        return regex_versions(text, r'^\s*MARKETING_VERSION\s*=\s*([^/\s]+)')
     if name in ('build.gradle', 'build.gradle.kts'):
         return regex_versions(text, r'\bversionName\s*=?\s*("[^"]*"|\'[^\']*\')')
     if name == 'pubspec.yaml':
@@ -181,28 +193,55 @@ def subject(path):
     return ''
 
 
-def audit_message(path):
+def released(diff, product, text):
+    """The version a release commit releases, or None when the commit isn't one: the staged changelog turns its
+    Unreleased section into a version's, or the subject is the product's name and what looks like a version."""
+    if UNRELEASED.search(diff):
+        m = HEADING.search(diff)
+        if m:
+            return m.group(1)
+    if product:
+        m = re.fullmatch(re.escape(product) + r' (v?\d\S*)', text)
+        if m:
+            return ''
+    return None
+
+
+def audit_message(path, diff_path, product):
     s = subject(path)
-    m = RELEASE.match(s)
-    if not m or SEMVER.fullmatch(m.group(2)):
+    with open(diff_path, encoding='utf-8', errors='replace') as f:
+        heading = released(f.read(), product, s)
+    if heading is None:
         return 0
-    value = m.group(2)
-    if value[:1] == 'v' and SEMVER.fullmatch(value[1:]):
-        print(f'check-version: a release commit\'s subject is "<Product> X.Y.Z", without the v: "{m.group(1)} {value[1:]}" ({RULE}).')
-    else:
-        print(f'check-version: the release commit "{s}" names the version "{value}", which isn\'t MAJOR.MINOR.PATCH: {fix(value)} '
-              f'in the subject, the tag and every file ({RULE}).')
-    return 1
+    m = re.fullmatch(r'(.+) (\S+)', s)
+    value = m.group(2) if m else ''
+    name = product or (m.group(1) if m else '<Product>')
+    if not m or (product and m.group(1) != product):
+        print(f'check-version: a release commit\'s subject is "{name} X.Y.Z" and nothing else, not "{s}" ({RULE}).')
+        return 1
+    if value[:1] in 'vV' and SEMVER.fullmatch(value[1:]):
+        print(f'check-version: a release commit\'s subject is "<Product> X.Y.Z", without the v: "{name} {value[1:]}" ({RULE}).')
+        return 1
+    if not SEMVER.fullmatch(value):
+        print(f'check-version: the release commit "{s}" names the version "{value}", which isn\'t MAJOR.MINOR.PATCH: '
+              f'{fix(value)} in the subject, the tag and every file ({RULE}).')
+        return 1
+    if heading and heading != value:
+        print(f'check-version: the release commit "{s}" names {value}, and its changelog\'s new section {heading}: '
+              f'one version in both ({RULE}).')
+        return 1
+    return 0
 
 
 def audit_tag(name):
-    if not name.startswith('v'):
+    """A tag that names a version (it starts with a digit, or v and a digit) is vX.Y.Z or vX.Y.Z+N, or a major alias
+    vN: a pointer GitHub Actions read, not a version. Other tags (visual-baseline) aren't versions."""
+    if not re.match(r'[vV]?\d', name):
         return 0
-    value = name[1:]
-    if SEMVER.fullmatch(value) or re.fullmatch(r'[1-9]\d*|0', value):
+    if name[0] == 'v' and (SEMVER.fullmatch(name[1:]) or re.fullmatch(r'0|[1-9]\d*', name[1:])):
         return 0
-    print(f'check-version: the tag {name} isn\'t vX.Y.Z (or vX.Y.Z+N, another build of it): {fix(value)}, as v… '
-          f'(a major alias vN, which GitHub Actions read, passes; {RULE}).')
+    print(f'check-version: the tag {name} isn\'t vX.Y.Z (or vX.Y.Z+N, another build of it): {fix(name)}, '
+          f'as v… (a major alias vN, which GitHub Actions read, passes; {RULE}).')
     return 1
 
 
@@ -219,8 +258,8 @@ def main(argv):
         for path, n, value in found(paths_of(argv[2])):
             print(f'{path}:{n}\t{value}\t{"semver" if SEMVER.fullmatch(value) else fix(value)}')
         return 0
-    if mode == 'message' and len(argv) == 3:
-        return audit_message(argv[2])
+    if mode == 'message' and len(argv) == 5:
+        return audit_message(argv[2], argv[3], argv[4])
     if mode == 'tag' and len(argv) == 3:
         return audit_tag(argv[2])
     print(__doc__, file=sys.stderr)

@@ -85,7 +85,8 @@ improve:
   what a two-part one becomes ("1.0" → 1.0.0). Show the person the list,
   fix the two-part ones in one commit (a native placeholder becomes
   `0.0.0`), and set `VERSION_FILES` to the files that carry the product's
-  own version. A store's record ("1.0" in App Store Connect) is renamed
+  own version and `VERSION_PRODUCT` to the name its release commits
+  start with. A store's record ("1.0" in App Store Connect) is renamed
   there too (mobile/releases.md). A pushed tag that isn't `vX.Y.Z` stays:
   the pre-push hook judges only the tags being pushed.
 - A stack whose warnings can't fail yet: `WARNINGS_OFF="<stack>: <why>"`

@@ -699,30 +699,69 @@ expect 1 "a VERSION_FILES entry with no version fails" v
 printf 'VERSION_FILES="package.json"\n' >>"$p/.practices/config"
 listed=$("$p/.practices/bin/check-version" --list)
 case $listed in *'Cargo.toml:3'*'0.1.0'*) ok ;; *) bad "--list names each version with where" "$listed" ;; esac
-msg() { printf '%s\n\nThe notes.\n' "$1" >"$work/vm"; "$p/.practices/bin/check-version" --message "$work/vm"; }
-expect 0 "a release subject Product X.Y.Z passes" msg "Acme App 1.4.0"
-expect 0 "another build's subject passes" msg "Acme 1.4.0+2"
-expect 1 "a release subject Product 1.0 fails" msg "Acme 1.0"
-expect 1 "a release subject with a v fails" msg "Acme v1.4.0"
-expect 0 "a sentence that ends in a number isn't a release" msg "Bump serde to 1.0"
+msg() { printf '%s\n\nThe notes.\n' "$1" >"$work/vm"; (cd "$p" && .practices/bin/check-version --message "$work/vm"); }
+for subject in "Update Node 20" "Upgrade Gradle 8.5" "Use Java 21" "Require Python 3.12" "Bump Swift 6" \
+    "Fix CVE 2024" "Merge PR 12" "Acme 1.0" "Bump serde to 1.0"; do
+    expect 0 "\"$subject\" isn't a release when the commit releases nothing" msg "$subject"
+done
+git -C "$p" add -A && git -C "$p" commit -q -m "Start" --no-verify
+printf '# Changelog\n\n## Unreleased\n\n### New\n\n- A thing.\n\n## 0.1.0 (2026-12-12)\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md && git -C "$p" commit -q -m "Unreleased" --no-verify
+printf '# Changelog\n\n## 1.0 (2026-12-14)\n\n### New\n\n- A thing.\n\n## 0.1.0 (2026-12-12)\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md
+expect 1 "a release (Unreleased becomes a heading) named Acme 1.0 fails" msg "Acme 1.0"
+printf '# Changelog\n\n## 0.2.0 (2026-12-14)\n\n### New\n\n- A thing.\n\n## 0.1.0 (2026-12-12)\n' >"$p/CHANGELOG.md"
+git -C "$p" add CHANGELOG.md
+expect 0 "a release subject Product X.Y.Z passes" msg "Acme App 0.2.0"
+expect 1 "a release subject with a v fails" msg "Acme v0.2.0"
+expect 1 "a release subject naming another version than its section fails" msg "Acme 0.3.0"
+expect 1 "a release subject that says more fails" msg "Release Acme 0.2.0 to testers"
 printf 'Acme 1.0\n' >"$work/vm"
-expect 1 "the commit-msg check refuses a two-part release" "$p/.practices/bin/check-commit-msg" "$work/vm"
-for t in v1.4.0 v1.4.0+2 v0.1.0-beta.1 v1; do
+expect 1 "the commit-msg check refuses a two-part release" sh -c "cd '$p' && .practices/bin/check-commit-msg '$work/vm'"
+git -C "$p" reset -q HEAD CHANGELOG.md && git -C "$p" checkout -q CHANGELOG.md
+printf 'VERSION_PRODUCT="Acme"\n' >>"$p/.practices/config"
+expect 1 "with VERSION_PRODUCT, \"Acme 1.0\" is a release, and fails" msg "Acme 1.0"
+expect 0 "with VERSION_PRODUCT, \"Acme 1.4.0-rc.1\" passes" msg "Acme 1.4.0-rc.1"
+expect 0 "with VERSION_PRODUCT, \"Acme gets 1.0 of serde\" isn't a release" msg "Acme gets 1.0 of serde"
+for t in v1.4.0 v1.4.0+2 v0.1.0-beta.1 v1.0.0-rc.1 v1 visual-baseline vendor-sync; do
     expect 0 "the tag $t passes" "$p/.practices/bin/check-version" --tag "$t"
 done
-for t in v1.0 v1.4 v01.4.0 v2026-12-12; do
+for t in v1.0 v1.4 v01.4.0 v2026-12-12 1.0 0.1 1.0.0 V1.0 V1.0.0 v1.0.0+build.5 v1.0.0-01; do
     expect 1 "the tag $t fails" "$p/.practices/bin/check-version" --tag "$t"
 done
+printf '{"name": "app", "version": "1.0.0+build.5"}\n' >"$p/package.json"
+expect 1 "build metadata other than +N fails" v
+printf '{"name": "app", "version": "1.0.0rc1"}\n' >"$p/package.json"
+out=$(v 2>&1)
+case $out in *'write 1.0.0-rc.1'*) ok ;; *) bad "Python's 1.0.0rc1 is told to write 1.0.0-rc.1" "$out" ;; esac
+printf '{"name": "app", "version": "0.1.0"}\n' >"$p/package.json"
+mkdir -p "$p/ios/Config"
+printf '// the app\nMARKETING_VERSION = 1.0 // set by hand\n' >"$p/ios/Config/Base.xcconfig"
+expect 1 "an .xcconfig's MARKETING_VERSION = 1.0 fails" v
+printf 'MARKETING_VERSION = 0.1.0\n' >"$p/ios/Config/Base.xcconfig"
+printf '<key>CFBundleShortVersionString</key>\n<string>1.0</string>\n' >"$p/ios/App/App-Info.plist"
+expect 1 "an App-Info.plist's 1.0 fails" v
+rm "$p/ios/App/App-Info.plist"
+expect 0 "and passes once fixed" v
+cp "$p/.git/index" "$work/index.kept" && printf 'not an index' >"$p/.git/index"
+expect 1 "a file list git can't give fails, never passes" v
+cp "$work/index.kept" "$p/.git/index"
 "$p/.practices/bin/install-hooks" >/dev/null
 git -C "$p" add -A && git -C "$p" commit -q -m "Acme 0.1.0" --no-verify
 git -C "$p" init -q --bare "$work/version-remote.git" && git -C "$p" remote add origin "$work/version-remote.git"
 git -C "$p" tag v1.0
 expect 1 "the pre-push hook refuses the tag v1.0" git -C "$p" push -q origin v1.0
+expect 1 "the pre-push hook judges the remote's name: HEAD pushed as the tag 1.0" git -C "$p" push -q origin HEAD:refs/tags/1.0
 git -C "$p" tag v0.1.0
 expect 0 "and pushes v0.1.0" git -C "$p" push -q origin v0.1.0
-printf '{"name": "app", "version": "1.0"}\n' >"$p/package.json" && git -C "$p" add package.json
-expect 1 "the pre-commit hook refuses a version 1.0" git -C "$p" commit -q -m "Acme 1.0.0"
-printf '{"name": "app", "version": "0.1.0"}\n' >"$p/package.json"
+git -C "$p" tag visual-baseline
+expect 0 "and a tag that names no version" git -C "$p" push -q origin visual-baseline
+# pubspec.yaml alone: no code is staged, so the lint gate (which reads versions too) doesn't run.
+printf 'name: app\nversion: 1.0\n' >"$p/pubspec.yaml" && git -C "$p" add pubspec.yaml
+out=$(git -C "$p" commit -q -m "A pubspec" 2>&1)
+case $out in *'pubspec.yaml:2: the version "1.0"'*) ok ;; *) bad "the pre-commit hook refuses a version 1.0, saying where" "$out" ;; esac
+git -C "$p" reset -q HEAD pubspec.yaml
+printf 'name: app\nversion: 0.1.0+3\n' >"$p/pubspec.yaml"
 out=$(cd "$p" && .practices/bin/lint 2>&1)
 case $out in *"versions failed"*) bad "the lint gate passes clean versions" "$out" ;; *) ok ;; esac
 printf '[package]\nname = "app"\nversion = "1.0"\n' >"$p/Cargo.toml"

@@ -68,14 +68,15 @@ wrote ([common/releases.md](../common/releases.md#every-version-is-semver)).
 **Apply.** With the team's API key:
 ```sh
 # The version in preparation (one per platform), then its new name.
-GET   /v1/apps/{app}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION&filter[platform]=IOS
+GET   /v1/apps/{app}/appStoreVersions?filter[appVersionState]=PREPARE_FOR_SUBMISSION&filter[platform]=IOS
 PATCH /v1/appStoreVersions/{id}
       {"data": {"type": "appStoreVersions", "id": "{id}", "attributes": {"versionString": "X.Y.Z"}}}
 ```
 A record already named X.Y.Z is left alone. With no record in
 preparation, the upload makes none: TestFlight builds don't need one.
-On Google Play, the release's name is the tag's X.Y.Z, set in the
-upload (`releaseName`), never the default the console offers. The
+On Google Play, the release's name is the tag's X.Y.Z: the track
+release's `name` field (`edits.tracks.update`), never the default the
+console offers. The
 rehearsal says what it would rename, and renames nothing.
 
 **Check.** The kit has no release script to hold it yet (phase 2, in

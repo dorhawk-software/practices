@@ -20,7 +20,8 @@ the release notes), then the project's own release notes in
   commit's subject is just the version.
 - Every version is MAJOR.MINOR.PATCH, everywhere: the tag (`vX.Y.Z`,
   `vX.Y.Z+N` for another build), the commit (`<Product> X.Y.Z`), every
-  manifest and the store's record. A store that named its record "1.0"
+  manifest and the store's record. A pre-release is `X.Y.Z-rc.1`; build
+  metadata is only `+N`. A store that named its record "1.0"
   by itself is renamed to the tag's version before the upload
   (`common/releases.md`, "Every version is semver"; `check-version`).
 - Tags and publishing are outward-facing: confirm with the person before

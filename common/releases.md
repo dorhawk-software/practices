@@ -19,8 +19,11 @@ mobile, a library, this kit.
   `versionName`, `CFBundleShortVersionString`, pubspec.yaml) say X.Y.Z.
 - So do the store's version record (App Store Connect, Google Play), the
   website and the about screen.
-- Never "1.0", "v1" or a date. A pre-release is `-beta.1`, as semver
-  writes it.
+- Never "1.0", "1.0.0.1" or a date. A pre-release is written as semver
+  writes it, `1.0.0-rc.1` (Python's `1.0.0rc1` is the same version to
+  pip). Build metadata is only `+N`, a number: the build of a release.
+- A major alias tag, `v1`, which GitHub Actions read, is a pointer the
+  release moves, not a version. It is the one tag of one number.
 
 **Why.** On 12 Dec 2026 App Store Connect named an iOS app's first
 version "1.0" by itself. Its release pipeline made the app's record and
@@ -34,7 +37,11 @@ Two forms of one version can't be compared, sorted or matched to a tag.
   `1.0` or `0.1`. A native placeholder the build overrides is `0.0.0`
   ([mobile/releases.md](../mobile/releases.md#the-version-comes-from-the-tag-native-files-are-never-edited)).
 - Name the files that carry the product's own version in the
-  `VERSION_FILES` setting of check-version; they must agree.
+  `VERSION_FILES` setting of check-version; they must agree. Name the
+  product in `VERSION_PRODUCT`, so "Acme 1.0" is read as a release.
+- A version that isn't the product's (a vendored SDK's record) is left
+  out with `VERSION_EXCLUDE`. One line is marked on it or the line above:
+  `practices-allow version: <a reason of three words or more>`.
 - `.practices/bin/check-version --list` shows every version the project
   writes, with where; adopt-practices fixes the two-part ones.
 - A store fills in its own record: the release names it
@@ -44,14 +51,21 @@ Two forms of one version can't be compared, sorted or matched to a tag.
 
 **Check.** `check-version` reads every version the project writes:
 Cargo.toml, pyproject.toml, package.json, plugin.json, Expo's app.json,
-an Xcode project's `MARKETING_VERSION`, XcodeGen's project.yml,
-Info.plist, Gradle's `versionName`, pubspec.yaml and the changelog's
-headings. Each must be X.Y.Z; the `VERSION_FILES` must agree. It runs in
-lint (claude-hook, CI) and on every commit. The commit-msg hook refuses
-a release subject that isn't `<Product> X.Y.Z`. The pre-push hook
-refuses a `v*` tag that isn't `vX.Y.Z` or `vX.Y.Z+N`. Only a subject of
-capitalised words and a version is read as a release; a store's record
-is read by the release, not by the kit.
+`MARKETING_VERSION` in an Xcode project or an .xcconfig, XcodeGen's
+project.yml, any `*Info.plist`, Gradle's `versionName`, pubspec.yaml and
+the changelog's headings. Each must be X.Y.Z, a pre-release as
+`X.Y.Z-rc.1`, a build only as `+N`. The `VERSION_FILES` must agree.
+It leaves out `VERSION_EXCLUDE` and a line marked `practices-allow
+version:`. It runs in lint (claude-hook, CI) and on every commit.
+
+A release commit is one whose changelog turns Unreleased into a
+version's section, or whose subject is `VERSION_PRODUCT` and a version.
+The commit-msg hook refuses its subject unless it is `<Product> X.Y.Z`,
+the section's version. "Update Node 20" releases nothing and isn't
+read. The pre-push hook judges each tag by the name the remote gets.
+One that starts with a digit, or v or V and a digit, must be `vX.Y.Z`,
+`vX.Y.Z+N` or a major alias `vN`. A store's record is read by the
+release, not by the kit.
 
 ## Only a green main is released
 
