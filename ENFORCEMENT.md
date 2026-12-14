@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 136 partial, 129 todo, 55 review
+Today: 18 gate, 136 partial, 129 todo, 57 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -270,7 +270,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
-| No layout jumps | review | - | Seeing that nothing moves while a screen loads needs a person watching it. |
+| No layout jumps | review | - | Seeing that nothing moves while a screen loads needs a person watching it. A GPUI app's own window tests hold it with the still check (rust/gpui.md); no kit script does. |
 | Text takes its container's width | review | - | Only a walk on the platform that measures text short (Android, for React Native) proves it; a clipped last word needs a person reading the screen. |
 | A control fades as one piece | todo | - | A lint could flag opacity on a React Native container with children lacking needsOffscreenAlphaCompositing; the colour match on each platform stays review. |
 | The largest text size and reduced motion | partial | check-ui-tests: an iOS project's UI test run sets a large text size on an iPhone SE simulator (lint, claude-hook, pre-commit) | Still mechanical and unchecked: render tests at the largest font scale, a lint for fixed height on text containers and for animations not reading useReducedMotion or prefers-reduced-motion, and a 44 pt touch-target check; Android, the web and GPUI aren't read; the walk stays human. |
@@ -474,6 +474,8 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 | Demo, show and appearance switches | todo | - | A kit lint.d/CI step could run the app with each `<APP>_SHOW/_DEMO/_APPEARANCE/_MOTION=nonsense` and require a non-zero exit listing the valid values; not shipped. |
 | Frame timing | todo | - | Only presence is machine-checkable (grep for an `<APP>_BENCH` switch in GPUI projects) and the "faster commit quotes medians" heuristic belongs in check-commit-msg; low value. |
 | A pop watcher in debug builds | review | - | It lives in the app's own code (probes and a watcher); a check could ask a GPUI app for a probe in a module that fades, but whether every part that comes and goes carries one is review. Its comparison is unit-tested in the app. |
+| A still check beside the pop watcher | review | - | It runs with the app's own window tests, on its probes and motion contract; whether each new change's scenario runs under it is review. |
+| Room is measured in the window | review | - | It runs with the app's own window tests, on its probes; whether a new bar or control carries a probe is review. |
 | Window buttons on macOS | todo | - | A grep in lint could fail on any `TitlebarOptions` with `appears_transparent: true` that lacks `traffic_light_position: chrome::traffic_lights()`; the per-window title test is project-written. |
 | Keyboard shortcuts per system | todo | - | A grep in lint could refuse `KeyBinding::new("ctrl-` (use `secondary-`) and modifier names (Ctrl, Cmd, Alt, Option, the symbols) in locale/.ftl files; both checks in the doc are project-written tests. |
 | Rounded corners don't clip | partial | check-gpui-clip in lint, in a GPUI app (claude-hook, pre-commit, CI rust-lint): an element that rounds and clips in one builder chain, a one-parameter closure on the element included; `// practices-allow clip:` with a reason of three words or more | An element built over several statements through a variable, or rounded in a helper and clipped by its caller; whether each corner child carries the parent's radius minus its border is review (the app at 2×). |

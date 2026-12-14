@@ -3,6 +3,18 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **A change moves only what it names** (`ui/behaviour.md`, "No layout
+  jumps"; `rust/gpui.md`, "A still check beside the pop watcher"). In a
+  GPUI app the window tests record every probe's bounds and fail when a
+  change moves a part its motion line doesn't list in `also`.
+- **Room is measured in the window** (`rust/gpui.md`). A window test
+  holds every control in a bar 8 px from its edges and clear of the
+  window buttons.
+
 ## 1.36.0 (2026-12-11)
 
 ### New

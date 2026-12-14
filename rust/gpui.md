@@ -131,6 +131,51 @@ fixed in the watcher. The other 7 were real.
 check-motion's pop rule reads the code for a style switched on a state;
 the watcher finds what code can't show.
 
+## A still check beside the pop watcher
+
+**What.** The window tests fail when a change moves or resizes a part it
+doesn't name. Each scenario records every probe's bounds before the
+change, then in every frame after it. A part of another kind than the one
+watched that shifts an edge by a pixel or more fails the test, unless
+the change's motion line names its kind (`also = ["Other"]`) and its
+note says why.
+
+**Why.** On 14 Dec 2026 a row closing into its one-line note in Jay moved
+every row below it by 4 px. The move was animated, so the pop watcher saw
+nothing wrong; only the owner's walk found it. Its first run then found 8
+of 27 changes moving other parts, each by the design, and each now names
+them.
+
+**Apply.**
+- Reuse the pop watcher's probes and frames: no new drawing code.
+- Compare by part id, so a part keeps its identity as it moves.
+- The motion contract's test refuses an `also` whose note doesn't say
+  why.
+- Prove it once: put the old shift back and see it name the part.
+
+**Check.** It runs with the window tests. Review: does each new change's
+scenario run under it?
+
+## Room is measured in the window
+
+**What.** A window test measures the room around every control a bar
+draws. Each keeps 8 px from the bar's top and bottom edges, and starts
+past the window buttons' room on macOS. It reads the probes'
+bounds, over a terminal and on each page the header changes for.
+
+**Why.** On 14 Dec 2026 a page's way back in Jay stood 36 px tall in a
+40 px header, 2 px from its edges. No check read what the window drew;
+the owner saw it as cramped. The test's first run found a second one:
+a 32 px button 4 px from the edges.
+
+**Apply.**
+- Probe the bar and each control in it (`Part::Header`, `Part::Back`).
+- Leave out what a control holds, such as its label.
+- The room is a step of DESIGN.md's spacing scale, named in the test.
+
+**Check.** It runs with the window tests. Review: does a new bar or
+control carry a probe?
+
 ## Window buttons on macOS
 
 **What.** The practice is [ui/window-buttons.md](../ui/window-buttons.md):
