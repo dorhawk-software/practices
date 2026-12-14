@@ -91,7 +91,7 @@ as a pull request the project's own workflow opens.
 | [Lints are errors](rust/lints.md) | Every rustc and clippy lint denied; deny, machete and unsafe checks; a pinned toolchain. | `.practices/bin/lint` |
 | [Coverage floors](rust/coverage.md) | A floor per crate and OS that only rises; under it, the lines no test ran. | `.practices/bin/check-coverage` |
 | [Code conventions](rust/conventions.md) | One workspace; unsafe in one crate; logs to stderr; config that refuses unknown keys; the C runtime linked in on Windows. | review, `check-unsafe` |
-| [GPUI desktop apps](rust/gpui.md) | Headless window tests, a journey kit, demo switches, frame timing, macOS window buttons, rounded corners GPUI doesn't clip, a patched GPUI kept current. | tests, CI, `check-gpui-clip` |
+| [GPUI desktop apps](rust/gpui.md) | Headless window tests, a journey kit, a pop watcher, a still check, room measured in the window, demo switches, frame timing, macOS window buttons, rounded corners GPUI doesn't clip, a patched GPUI kept current. | tests, CI, `check-gpui-clip` |
 
 ### TypeScript ([typescript/](typescript))
 

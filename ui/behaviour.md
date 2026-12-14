@@ -20,10 +20,9 @@ change keeps the same size.
 
 **Why.** The owner strongly dislikes content that shifts. Reported on
 2026-06-16: a sync spinner changed a row's height and moved its text.
-Obálka's constitution made it a hard rule. On 2026-12-14 a GPUI app's
-row closing into a one-line note moved every row below it by 4 px. The
-shift was animated, so the pop watcher passed it; only the owner's walk
-found it.
+Obálka's constitution made it a hard rule. On 2026-12-14 an animated
+4 px shift passed every check in a GPUI app
+([rust/gpui.md](../rust/gpui.md#a-still-check-beside-the-pop-watcher)).
 
 **Apply.**
 1. Give late elements a fixed-height slot, shown or not.

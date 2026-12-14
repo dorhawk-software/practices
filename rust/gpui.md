@@ -1,6 +1,6 @@
 # Rust: GPUI desktop apps
 
-What applies to apps built on GPUI (directly or through `gpui-kit`): build profiles that keep frames smooth in development, headless window tests, a journey suite that drives the real app shell, a demo mode, window buttons on macOS, rounded corners that GPUI doesn't clip, CI packages, and how to keep a patched GPUI current.
+What applies to apps built on GPUI (directly or through `gpui-kit`): build profiles that keep frames smooth in development, headless window tests, a journey suite that drives the real app shell, a demo mode, window buttons on macOS, a pop watcher, a still check and room measured in the window, rounded corners that GPUI doesn't clip, CI packages, and how to keep a patched GPUI current.
 
 Links point at commits in [Crake](https://github.com/dorhawk-software/crake).
 
@@ -133,24 +133,27 @@ the watcher finds what code can't show.
 
 ## A still check beside the pop watcher
 
-**What.** The window tests fail when a change moves or resizes a part it
-doesn't name. Each scenario records every probe's bounds before the
-change, then in every frame after it. A part of another kind than the one
-watched that shifts an edge by a pixel or more fails the test, unless
-the change's motion line names its kind (`also = ["Other"]`) and its
-note says why.
+**What.** The window tests fail when a change moves a part it doesn't
+name. Each scenario records every probe's bounds before the change. It
+then reads each frame for as long as the change's timing runs. A part of
+another kind than the watched one fails the test if an edge moves a
+pixel or more. The change's motion line can allow it: it names the kind
+in `also`, and its note says why.
 
-**Why.** On 14 Dec 2026 a row closing into its one-line note in Jay moved
-every row below it by 4 px. The move was animated, so the pop watcher saw
-nothing wrong; only the owner's walk found it. Its first run then found 8
-of 27 changes moving other parts, each by the design, and each now names
-them.
+**Why.** On 14 Dec 2026 a row closing into its one-line note moved every
+row below it by 4 px. The move was animated, so the pop watcher saw no
+pop; only the owner's walk found it. At its first run, the still check
+found 8 of the app's 27 scenarios moving other parts. Each move was by
+design, and each line now names it. The app has no public history to
+link to.
 
 **Apply.**
 - Reuse the pop watcher's probes and frames: no new drawing code.
 - Compare by part id, so a part keeps its identity as it moves.
-- The motion contract's test refuses an `also` whose note doesn't say
-  why.
+- Parts that arrive or leave during the change aren't compared; the pop
+  watcher judges those.
+- The contract's own test refuses an `also` whose note lacks the
+  sentence "Moves with it (also): …". Whether the reason holds is review.
 - Prove it once: put the old shift back and see it name the part.
 
 **Check.** It runs with the window tests. Review: does each new change's
@@ -158,23 +161,26 @@ scenario run under it?
 
 ## Room is measured in the window
 
-**What.** A window test measures the room around every control a bar
-draws. Each keeps 8 px from the bar's top and bottom edges, and starts
-past the window buttons' room on macOS. It reads the probes'
-bounds, over a terminal and on each page the header changes for.
+**What.** A window test measures every control in the header. Each
+keeps 8 px above and below it, and on macOS starts past the window
+buttons' room. It reads the probes' bounds over a terminal and on a
+project page.
 
-**Why.** On 14 Dec 2026 a page's way back in Jay stood 36 px tall in a
-40 px header, 2 px from its edges. No check read what the window drew;
-the owner saw it as cramped. The test's first run found a second one:
-a 32 px button 4 px from the edges.
+**Why.** On 14 Dec 2026 a page's way back stood 36 px tall in a 40 px
+header, 2 px from its edges. No check read what the window drew; the
+owner found it cramped. The test's first run found a second one: a
+32 px button 4 px from the edges. The app has no public history to link
+to.
 
 **Apply.**
 - Probe the bar and each control in it (`Part::Header`, `Part::Back`).
 - Leave out what a control holds, such as its label.
-- The room is a step of DESIGN.md's spacing scale, named in the test.
+- The room is a step of DESIGN.md's spacing scale, named beside the
+  constant.
+- A new page or bar needs its own call in the test.
 
-**Check.** It runs with the window tests. Review: does a new bar or
-control carry a probe?
+**Check.** It runs with the window tests. Review: does a new page, bar
+or control get measured?
 
 ## Window buttons on macOS
 

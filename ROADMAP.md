@@ -634,10 +634,10 @@ screen) stays as it is.
   board and compares the frames; rust/gpui.md's debug-build watcher logs
   a GPUI app's.
 - [x] A change moves only what it names, and room is measured in the
-  window (the owner, 14 Dec 2026, after a GPUI app's closing row moved
-  the rows below by 4 px and a header button stood 2 px from its edges:
-  "Yes, after Jay's fixes"): rust/gpui.md's still check and room test,
-  in the app's own window tests.
+  window: rust/gpui.md's still check and room test, in the app's own
+  window tests. A GPUI app's closing row had moved the rows below by
+  4 px, and a header button stood 2 px from its edges. The owner, 14 Dec
+  2026: "Yes, after Jay's fixes".
 - [ ] The still check and the room test for SwiftUI and React Native,
   where their pop watchers land.
 - [ ] A pop watcher for SwiftUI and React Native: a debug build that
