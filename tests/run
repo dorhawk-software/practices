@@ -645,6 +645,90 @@ expect 1 "a changed check without Proven: fails" "$p/.practices/bin/check-commit
 "$p/.practices/bin/install-hooks" >/dev/null
 expect 1 "the commit-msg hook refuses a changed check without Proven:" git -C "$p" commit -q -F "$work/pr0"
 
+# --- check-version: every version is semver (common/releases.md)
+p=$(project)
+v() { "$p/.practices/bin/check-version"; }
+printf '[package]\nname = "app"\nversion = "0.1.0"\n\n[dependencies]\nserde = { version = "1.0" }\nlog = "0.4"\n' >"$p/Cargo.toml"
+printf '{"name": "app", "version": "0.1.0", "dependencies": {"left-pad": "1.0"}}\n' >"$p/package.json"
+printf '# Changelog\n\n## Unreleased\n\n## 0.1.0 (2026-12-12)\n\n### New\n\n- 1.0 of a dependency is no heading.\n' >"$p/CHANGELOG.md"
+mkdir -p "$p/ios/App.xcodeproj" "$p/ios/App" "$p/android/app" "$p/web" "$p/plugin/.claude-plugin"
+# shellcheck disable=SC2016 # build settings Xcode expands, written as they are
+printf 'MARKETING_VERSION = 0.1.0;\nMARKETING_VERSION = "$(inherited)";\n' >"$p/ios/App.xcodeproj/project.pbxproj"
+# shellcheck disable=SC2016 # the same
+printf '<key>CFBundleShortVersionString</key>\n<string>$(MARKETING_VERSION)</string>\n' >"$p/ios/App/Info.plist"
+printf 'settings:\n  MARKETING_VERSION: 0.1.0\n' >"$p/project.yml"
+printf 'android {\n  defaultConfig {\n    versionName "0.1.0"\n  }\n}\n' >"$p/android/app/build.gradle"
+printf 'name: app\nversion: 0.1.0+3\n' >"$p/pubspec.yaml"
+printf '[project]\nname = "tool"\nversion = "0.1.0"\n' >"$p/pyproject.toml"
+printf '{"expo": {"name": "app", "version": "0.1.0"}}\n' >"$p/web/app.json"
+printf '{"name": "kit", "version": "0.1.0"}\n' >"$p/plugin/.claude-plugin/plugin.json"
+expect 0 "three numbers everywhere pass; a dependency's 1.0 and a named value aren't read" v
+plant() { # FILE FROM TO NAME: "1.0" planted in one kind of file fails, and the file is put back
+    local file=$1 from=$2 to=$3 name=$4
+    cp "$p/$file" "$work/kept"
+    python3 -c 'import sys; f, a, b = sys.argv[1:]; t = open(f).read(); open(f, "w").write(t.replace(a, b, 1))' "$p/$file" "$from" "$to"
+    expect 1 "$name" v
+    out=$(v 2>&1)
+    case $out in *"$file"*'write 1.0.0'*) ok ;; *) bad "$name: the finding names the file and its fix" "$out" ;; esac
+    cp "$work/kept" "$p/$file"
+}
+plant Cargo.toml 'version = "0.1.0"' 'version = "1.0"' "Cargo.toml's 1.0 fails"
+plant package.json '"version": "0.1.0"' '"version": "1.0"' "package.json's 1.0 fails"
+plant CHANGELOG.md '## 0.1.0' '## 1.0' "a changelog heading's 1.0 fails"
+plant ios/App.xcodeproj/project.pbxproj 'MARKETING_VERSION = 0.1.0' 'MARKETING_VERSION = 1.0' "Xcode's MARKETING_VERSION = 1.0 fails"
+# shellcheck disable=SC2016 # the same
+plant ios/App/Info.plist '$(MARKETING_VERSION)' '1.0' "Info.plist's CFBundleShortVersionString 1.0 fails"
+plant project.yml 'MARKETING_VERSION: 0.1.0' 'MARKETING_VERSION: "1.0"' "XcodeGen's 1.0 fails"
+plant android/app/build.gradle 'versionName "0.1.0"' 'versionName "1.0"' "Gradle's versionName 1.0 fails"
+plant pubspec.yaml 'version: 0.1.0+3' 'version: 1.0+3' "pubspec's 1.0+3 fails"
+plant pyproject.toml 'version = "0.1.0"' 'version = "1.0"' "pyproject's 1.0 fails"
+plant web/app.json '"version": "0.1.0"' '"version": "1.0"' "Expo's 1.0 fails"
+plant plugin/.claude-plugin/plugin.json '"version": "0.1.0"' '"version": "1"' "a plugin's 1 fails"
+mkdir -p "$p/vendor/sdk" && printf '{"version": "1.0"}\n' >"$p/vendor/sdk/package.json"
+expect 0 "a vendored package's 1.0 isn't the project's" v
+printf '[package]\nname = "app"\n# practices-allow version: the fixture a test reads, never shipped\nversion = "1.0"\n' >"$p/Cargo.toml"
+expect 0 "a marked line with its reason passes" v
+printf '[package]\nname = "app"\nversion = "0.1.0"\n' >"$p/Cargo.toml"
+printf 'VERSION_FILES="package.json Cargo.toml CHANGELOG.md pubspec.yaml"\n' >>"$p/.practices/config"
+expect 0 "the product's own versions agree (a +3 build is the same release)" v
+printf '{"name": "app", "version": "0.2.0"}\n' >"$p/package.json"
+expect 1 "VERSION_FILES that disagree fail" v
+printf '{"name": "app", "version": "0.1.0"}\n' >"$p/package.json"
+printf 'VERSION_FILES="package.json Missing.toml"\n' >>"$p/.practices/config"
+expect 1 "a VERSION_FILES entry with no version fails" v
+printf 'VERSION_FILES="package.json"\n' >>"$p/.practices/config"
+listed=$("$p/.practices/bin/check-version" --list)
+case $listed in *'Cargo.toml:3'*'0.1.0'*) ok ;; *) bad "--list names each version with where" "$listed" ;; esac
+msg() { printf '%s\n\nThe notes.\n' "$1" >"$work/vm"; "$p/.practices/bin/check-version" --message "$work/vm"; }
+expect 0 "a release subject Product X.Y.Z passes" msg "Acme App 1.4.0"
+expect 0 "another build's subject passes" msg "Acme 1.4.0+2"
+expect 1 "a release subject Product 1.0 fails" msg "Acme 1.0"
+expect 1 "a release subject with a v fails" msg "Acme v1.4.0"
+expect 0 "a sentence that ends in a number isn't a release" msg "Bump serde to 1.0"
+printf 'Acme 1.0\n' >"$work/vm"
+expect 1 "the commit-msg check refuses a two-part release" "$p/.practices/bin/check-commit-msg" "$work/vm"
+for t in v1.4.0 v1.4.0+2 v0.1.0-beta.1 v1; do
+    expect 0 "the tag $t passes" "$p/.practices/bin/check-version" --tag "$t"
+done
+for t in v1.0 v1.4 v01.4.0 v2026-12-12; do
+    expect 1 "the tag $t fails" "$p/.practices/bin/check-version" --tag "$t"
+done
+"$p/.practices/bin/install-hooks" >/dev/null
+git -C "$p" add -A && git -C "$p" commit -q -m "Acme 0.1.0" --no-verify
+git -C "$p" init -q --bare "$work/version-remote.git" && git -C "$p" remote add origin "$work/version-remote.git"
+git -C "$p" tag v1.0
+expect 1 "the pre-push hook refuses the tag v1.0" git -C "$p" push -q origin v1.0
+git -C "$p" tag v0.1.0
+expect 0 "and pushes v0.1.0" git -C "$p" push -q origin v0.1.0
+printf '{"name": "app", "version": "1.0"}\n' >"$p/package.json" && git -C "$p" add package.json
+expect 1 "the pre-commit hook refuses a version 1.0" git -C "$p" commit -q -m "Acme 1.0.0"
+printf '{"name": "app", "version": "0.1.0"}\n' >"$p/package.json"
+out=$(cd "$p" && .practices/bin/lint 2>&1)
+case $out in *"versions failed"*) bad "the lint gate passes clean versions" "$out" ;; *) ok ;; esac
+printf '[package]\nname = "app"\nversion = "1.0"\n' >"$p/Cargo.toml"
+out=$(cd "$p" && .practices/bin/lint 2>&1)
+case $out in *"versions failed"*'Cargo.toml'*) ok ;; *) bad "the lint gate reports a 1.0 under versions" "$out" ;; esac
+
 # --- install-hooks
 p=$(project)
 expect 1 "hooks not installed fails the check" "$p/.practices/bin/install-hooks" --check

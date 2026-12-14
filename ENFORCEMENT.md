@@ -12,7 +12,7 @@ to the agent to fix. This is where each rule stands
 - **review**: it needs a person's judgement (taste, wording, whether
   an icon is ugly); reviewers check it.
 
-Today: 18 gate, 136 partial, 129 todo, 57 review
+Today: 18 gate, 137 partial, 130 todo, 57 review
 (audited rule by rule on 2026-11-15, each claim checked against the
 scripts, not the docs). `tests/enforcement` fails when a practice has a
 rule this file doesn't list, or lists one that's gone. The todo and
@@ -217,6 +217,7 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
+| Every version is semver | partial | check-version in lint (claude-hook, CI) and pre-commit: every version in Cargo.toml, pyproject.toml, package.json, plugin.json, app.json, MARKETING_VERSION, project.yml, Info.plist, versionName, pubspec.yaml and the changelog's headings is X.Y.Z, and VERSION_FILES agree; check-commit-msg refuses a release subject that isn't `<Product> X.Y.Z`; the pre-push hook refuses a `v*` tag that isn't vX.Y.Z(+N) | The store's version record, a website and an about screen aren't read; a release subject in lower case isn't read as one; a version file of a kind it doesn't know passes. |
 | Only a green main is released | todo | - | No kit release script/workflow (phase 2): the script and the workflow's first job should require `gh run list --workflow ci.yml --commit $SHA --status success` and tag that SHA. |
 | One command from Unreleased to the tag | todo | - | No shared release.sh: clean tree equal to origin/main, non-empty Unreleased, kinds only, version set everywhere, resumable; all deterministic. |
 | The workflow re-checks, then publishes in safe order | todo | - | No shared release workflow: notes job checks a dated section, version files equal the tag and CI passed; a workflow lint for concurrency release with cancel-in-progress: false. |
@@ -570,8 +571,9 @@ partial rows are the work list; [ROADMAP.md](ROADMAP.md) ranks it.
 
 | Rule | Status | Enforced by | Still to check |
 | --- | --- | --- | --- |
-| The version comes from the tag; native files are never edited | todo | - | No kit check: CI should refuse version edits in ios/*.xcodeproj and android/app/build.gradle (placeholders 1.0/1) and the release workflow should refuse a tag that disagrees with package.json. |
+| The version comes from the tag; native files are never edited | todo | - | No kit check: CI should refuse version edits in ios/*.xcodeproj and android/app/build.gradle (placeholders 0.0.0/1) and the release workflow should refuse a tag that disagrees with package.json. |
 | Another build of the same version: `+N` | todo | - | The release script should check every tag it made is in `git ls-remote --tags origin` before computing +N. |
+| The store's version record says the tag's version | todo | - | The kit has no release script (phase 2): it should read App Store Connect's version in preparation and Play's release name, rename them to the tag's X.Y.Z before the upload, and say so in the rehearsal. |
 | Release uploads are never cancelled | todo | - | A workflow lint should refuse cancel-in-progress: true in the release workflow (one grep). |
 | A store whose secrets are missing is skipped, by name | todo | - | A workflow lint should require `if: steps.ready.outputs.ready == 'true'` on every upload step of each store job. |
 | Signing in a throwaway keychain | todo | - | A workflow lint should require an if: always() cleanup step deleting the keychain/keystore whenever security create-keychain or a keystore decode appears. |

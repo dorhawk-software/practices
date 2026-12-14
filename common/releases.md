@@ -7,6 +7,52 @@ release workflow checks all of it again. The shared release scripts arrive
 in phase 2. Until then, the reference is Crake's `scripts/release.sh` and
 `.github/workflows/release.yml`.
 
+## Every version is semver
+
+**What.** A version is MAJOR.MINOR.PATCH ([semver.org 2.0.0](https://semver.org/spec/v2.0.0.html)),
+in every place it is written, in every kind of product: native, web,
+mobile, a library, this kit.
+- The tag is `vX.Y.Z`; another build of a released version is
+  `vX.Y.Z+N` ([mobile/releases.md](../mobile/releases.md#another-build-of-the-same-version-n)).
+- The changelog's heading, the release commit (`<Product> X.Y.Z`), the
+  manifests (Cargo.toml, package.json, `MARKETING_VERSION`,
+  `versionName`, `CFBundleShortVersionString`, pubspec.yaml) say X.Y.Z.
+- So do the store's version record (App Store Connect, Google Play), the
+  website and the about screen.
+- Never "1.0", "v1" or a date. A pre-release is `-beta.1`, as semver
+  writes it.
+
+**Why.** On 12 Dec 2026 App Store Connect named an iOS app's first
+version "1.0" by itself. Its release pipeline made the app's record and
+left it, while the app, its tags and its changelog said 0.1.0. A sister
+app's first build was "1.0" too, from xcodegen's default in each
+Info.plist. The owner: "we use semver everywhere, it should be 1.0.0".
+Two forms of one version can't be compared, sorted or matched to a tag.
+
+**Apply.**
+- Write three numbers from the start: a new project is `0.1.0`, never
+  `1.0` or `0.1`. A native placeholder the build overrides is `0.0.0`
+  ([mobile/releases.md](../mobile/releases.md#the-version-comes-from-the-tag-native-files-are-never-edited)).
+- Name the files that carry the product's own version in the
+  `VERSION_FILES` setting of check-version; they must agree.
+- `.practices/bin/check-version --list` shows every version the project
+  writes, with where; adopt-practices fixes the two-part ones.
+- A store fills in its own record: the release names it
+  ([mobile/releases.md](../mobile/releases.md#the-stores-version-record-says-the-tags-version)).
+- A tool's default is read, never trusted: Xcode, xcodegen and App Store
+  Connect all start at "1.0".
+
+**Check.** `check-version` reads every version the project writes:
+Cargo.toml, pyproject.toml, package.json, plugin.json, Expo's app.json,
+an Xcode project's `MARKETING_VERSION`, XcodeGen's project.yml,
+Info.plist, Gradle's `versionName`, pubspec.yaml and the changelog's
+headings. Each must be X.Y.Z; the `VERSION_FILES` must agree. It runs in
+lint (claude-hook, CI) and on every commit. The commit-msg hook refuses
+a release subject that isn't `<Product> X.Y.Z`. The pre-push hook
+refuses a `v*` tag that isn't `vX.Y.Z` or `vX.Y.Z+N`. Only a subject of
+capitalised words and a version is read as a release; a store's record
+is read by the release, not by the kit.
+
 ## Only a green main is released
 
 **What.** The release script refuses to start until CI on main's latest

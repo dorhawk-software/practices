@@ -233,6 +233,16 @@
 # reason: check-design's drift and check-views' palette leave them out.
 #PALETTE_EXCLUDE=':(exclude,glob)Website/**' # the website keeps its own palette
 
+# check-version: every version the project writes is MAJOR.MINOR.PATCH
+# (common/releases.md, "Every version is semver"). The files that carry the
+# product's own version, which must agree (a changelog by its newest
+# section; empty: each version is only held to the form), and the paths
+# not read (a vendored SDK's records); a VERSION_EXCLUDE replaces the
+# default below, so copy it whole. check-version --list shows every
+# version it reads, with where.
+#VERSION_FILES='package.json CHANGELOG.md'
+#VERSION_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/Pods/** :(exclude,glob)**/Carthage/** :(exclude,glob)**/vendor/** :(exclude,glob)**/build/** :(exclude,glob)**/target/**'
+
 # check-scale: every spacing and radius is a step of the scale
 # (ui/design-before-build.md). The file whose front matter declares it
 # (spacing: and rounded: maps; empty: DESIGN.md, design/DESIGN.md or

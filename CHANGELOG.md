@@ -3,6 +3,38 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## Unreleased
+
+### New
+
+- **Every version is semver** (`common/releases.md`). A version is
+  MAJOR.MINOR.PATCH in every place it is written: the tag, the
+  changelog, the release commit, every manifest and the store's record.
+  Never "1.0": App Store Connect named an iOS app's first version that
+  by itself, while its tags said 0.1.0.
+- **`check-version`** reads every version a project writes: Cargo.toml,
+  pyproject.toml, package.json, plugin.json, Expo's app.json, Xcode's
+  `MARKETING_VERSION`, XcodeGen's project.yml, Info.plist, Gradle's
+  `versionName`, pubspec.yaml and the changelog's headings. Each must be
+  X.Y.Z, a build only as `+N`, and the files in `VERSION_FILES` must
+  agree. It runs in lint and on every commit; `--list` shows each
+  version with where. After this update a two-part version fails every
+  commit until it has three numbers.
+- **A release commit and its tag say X.Y.Z.** The commit-msg hook
+  refuses a release subject such as "Acme 1.0" or "Acme v1.4.0". A new
+  pre-push hook refuses a `v*` tag that isn't `vX.Y.Z` or `vX.Y.Z+N`.
+  It comes with the update: git already reads the kit's hooks folder.
+- **The store's version record says the tag's version**
+  (`mobile/releases.md`). Before the upload, the release renames App
+  Store Connect's version in preparation to the tag's X.Y.Z, with the
+  API call to do it.
+
+### Changed
+
+- A native project's placeholder version is `0.0.0`, not Xcode's "1.0"
+  (`mobile/releases.md`). adopt-practices lists every version and fixes
+  the two-part ones.
+
 ## 1.37.0 (2026-12-14)
 
 ### New

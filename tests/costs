@@ -3,6 +3,7 @@
 scripts/check-asked	d1496c05b3fcba18	2026-12-02	1124	1.2	1.3	0	0	0	0	0	-	1d5b64a4
 scripts/check-bands	8ddf5d37537f1354	2026-12-01	854	0.1	0.1	0	0	0	0	0	-	75d1fb59
 scripts/check-cold-read	1773f5d554322754	2026-12-08	427	0.0	0.0	0	0	0	0	0	-	8a5c43a0
+scripts/check-commit-msg	34ec4dfc3c7f471d	2026-12-14	1229	0.3	0.1	0	0	0	0	0	-	8d322cfc
 scripts/check-contracts	4a1f778e1b4e1415	2026-12-11	490	30.8	0.6	3	0	13	19080	154873	-	989bee98
 scripts/check-copy	c8907e684e42e2bc	2026-12-08	1412	1.0	1.0	0	0	0	0	0	-	5771f89e
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
@@ -21,6 +22,7 @@ scripts/check-ui	7f5e5846f5275285	2026-12-11	490	122.7	124.1	0	0	0	0	0	the pop c
 scripts/check-ui-tests	7c44458f228a0cfe	2026-12-04	984	0.9	0.9	0	0	0	0	0	-	a870b873
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	39adf7f03c3da767	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	80b84296
+scripts/check-version	57501ea0fb75d54f	2026-12-14	1229	0.1	0.1	0	0	0	0	0	-	65e36e8d
 scripts/check-views	2e4f4a2c872be64e	2026-12-11	1125	0.7	0.7	0	0	0	0	0	-	175dc8e8
 scripts/check-voice	58559e9fc17e8014	2026-12-08	1412	1.0	1.0	0	0	0	0	0	-	f7b9d31e
 scripts/check-warnings	c6b7a976bf8bd4db	2026-12-04	950	0.1	0.1	0	0	0	0	0	-	58f9fb9e
