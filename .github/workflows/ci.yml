@@ -26,14 +26,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest]
+        include:
+          - {os: ubuntu-24.04, half: all}
+          - {os: macos-latest, half: first}
+          - {os: macos-latest, half: second}
     runs-on: ${{ matrix.os }}
-    # macOS took 7.5 to 13.6 min over the ten green runs to 2026-12-06, and its tests alone
-    # 15 min on 2026-12-07 (898 s, 1271 checks; Linux 270 s), which the old 15 cut off.
+    # Run 49527439788: Linux finished in 633 s. macOS reached fold-release
+    # around 1100 s and hit 25 min at check-motion. Keep 25 min per half.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The kit's checks, on throwaway projects
+        env:
+          TESTS_HALF: ${{ matrix.half }}
         run: tests/run
 
   static:

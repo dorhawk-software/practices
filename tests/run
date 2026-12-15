@@ -22,8 +22,14 @@ set -uo pipefail
 # file takes about 90 s on a laptop.
 if [ -z "${TESTS_RUN_HERE:-}" ]; then
     picked=$(mktemp)
-    awk -v words="$*" 'BEGIN { n = split(words, w, " "); on = 1; found = (n == 0) }
+    # Keep the setup and totals in both macOS jobs. Split only at a
+    # self-contained section, so shared helpers stay with their callers.
+    awk -v words="$*" -v half="${TESTS_HALF:-all}" 'BEGIN { n = split(words, w, " "); on = 1; found = 0; part = "first" }
         /^# --- / {
+            if ($0 ~ /^# --- check-ui fold-release:/) part = "second"
+            if (half != "all" && half != part) { on = 0; next }
+            on = 1
+            if (!n) found = 1
             if (n) { on = 0; for (i = 1; i <= n; i++) if (index($0, w[i])) on = 1; if (on) found = 1 }
             if (on) { name = substr($0, 7); gsub(/[^A-Za-z0-9 :,.()-]/, "", name); print; printf "section \"%s\"\n", substr(name, 1, 60); next }
         }
@@ -1789,7 +1795,20 @@ input{width:24px;height:24px;margin:12px 0}
 <section><input type="checkbox" aria-label="Alert" id="alert"></section>
 <script>
 const row=document.querySelector('section');
-document.querySelector('#week').onclick=()=>row.style.height='120px';
+document.querySelector('#week').onclick=()=>{
+  row.style.height='120px';
+  // Drive the real CSS transition by frames. A loaded CI Mac can
+  // otherwise skip the three fully revealed samples before cleanup.
+  const [fold]=row.getAnimations();
+  if(!fold)return;
+  fold.playbackRate=0;
+  function advance(){
+    if(fold.currentTime>=220){fold.playbackRate=1;fold.finish();return}
+    fold.currentTime+=20;
+    requestAnimationFrame(advance);
+  }
+  requestAnimationFrame(advance);
+};
 row.ontransitionend=()=>document.querySelector('#alert').style.translate='0 1px';
 </script>
 HTML
