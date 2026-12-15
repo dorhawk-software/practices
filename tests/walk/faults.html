@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Hidden faults</title>
+<style>
+body{font:16px sans-serif}
+button{font:inherit;background:#eee;color:#222;border:0;padding:8px;margin:12px}
+button:hover{background:#222}
+select{appearance:none}
+</style>
+<select id="theme"><option>Day</option></select>
+<main data-mock="Limits" data-allow="icon: words only for this test">
+<details><summary>Limits</summary><select id="short"><option>All</option><option>Project</option></select></details>
+<template><template><select id="nested"></select></template></template>
+<button id="open" onclick="this.insertAdjacentHTML('afterend','<select id=late hidden></select>');document.querySelector('#shift').style.transform='translateX(1px)'">Expand</button>
+<button id="shift">Launch</button>
+<div style="height:0;overflow:hidden"><div id="frozen">Still folded</div></div>
+<svg width="200" height="80" viewBox="0 0 100 80" preserveAspectRatio="none">
+  <circle id="stretch" cx="30" cy="40" r="6" data-dot/>
+</svg>
+<svg width="200" height="80">
+  <path id="route" d="M0 40H200" stroke="black"/>
+  <circle id="offset" cx="40" cy="50" r="6" data-dot="#route"/>
+  <circle id="covered" cx="80" cy="40" r="6" data-dot="#route"/>
+  <path d="M80 0V80" stroke="red" stroke-width="4"/>
+</svg>
+</main>
+<script type="application/json" data-walk>
+[{"click":"#open","expect":"#current","steady":"#shift"},{"hover":"#shift","expect":"#frozen"}]
+</script>

@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Rows</title>
+<style>
+body{background:white;color:#222;font:16px sans-serif}
+main{width:260px;display:grid}
+button{position:relative;display:flex;align-items:center;gap:12px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;transition:background-color .2s ease-out}
+button:hover,button:focus{background:#eee}
+.broken #first:focus span{transform:translateX(6px)}
+.broken #middle:hover::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:#888}
+.broken #last:hover svg{color:#aaa}
+.broken #last:focus{color:#444}
+.fixed main{gap:10px}
+@media(prefers-color-scheme:dark){
+ .broken #middle:hover{background:#222!important}
+}
+</style>
+<body class="broken">
+<main role="listbox" data-mock="Rows" data-allow="gap: list rows share edges; stack: list rows share edges">
+<button id="first" role="option"><svg width="16" height="16" fill="currentColor"><circle cx="8" cy="8" r="7"/></svg><span>First</span></button>
+<button id="middle" role="option" aria-selected="true" style="background-color:#eee"><svg width="16" height="16" fill="currentColor"><circle cx="8" cy="8" r="7"/></svg><span>Middle</span></button>
+<button id="last" role="option"><svg width="16" height="16" fill="currentColor"><circle cx="8" cy="8" r="7"/></svg><span>Last</span></button>
+</main>

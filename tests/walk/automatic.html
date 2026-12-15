@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>No annotations</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{background:#eee;color:#222;border:0;margin:16px;padding:8px 12px;font:inherit}
+button:hover{background:#222;transform:translateY(2px)}
+#old{background:#ddd;height:60px}
+</style>
+<button id="shift">Publish</button>
+<div id="old">Previous row <input type="checkbox" id="alert"> <input type="checkbox" id="still"></div>
+<script>
+function fold() {
+  const row = document.querySelector('#old');
+  const motion = row.animate([{height:'60px'},{height:'30px'}],{duration:200,fill:'forwards'});
+  motion.onfinish=()=>{
+    row.style.height='30px';
+    row.style.backgroundColor='transparent';
+    row.style.transform='translateY(3px)';
+    document.querySelector('#alert').style.transform='translateX(1px)';
+    motion.cancel();
+  };
+}
+</script>
+<script>
+for (let i=0; i<17; i++) {
+  const b=document.createElement('button');
+  b.textContent='Other '+i;
+  document.body.append(b);
+}
+</script>
+<button id="weekly" aria-expanded="false" onclick="fold()">Weekly</button>
+<script>document.querySelector('#weekly').inert = innerWidth < 600;</script>
+<section>
+  <button id="week" style="display:block" aria-expanded="true" aria-controls="limits">First plan</button>
+  <button style="display:block" aria-expanded="false" aria-controls="next">Second plan</button>
+  <div id="limits">First plan settings</div><div hidden id="next"></div>
+</section>

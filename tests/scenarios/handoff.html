@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Rejected code</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{font:inherit;padding:8px 12px;margin:8px 0}
+section{display:flex;gap:12px}
+#signal{height:12px;width:12px;background:#125;border-radius:6px}
+</style>
+<section data-allow="icon: short text labels only"><input id="code" aria-label="Code"><button disabled id="submit">Continue</button></section>
+<div id="signal"></div><div id="break" hidden>Disconnected</div><p id="retry" hidden>Try again</p>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+const code=$('#code'), submit=$('#submit');
+code.oninput=()=>submit.disabled=code.value.length!==6;
+code.onkeydown=e=>{
+  if(e.key!=='Enter'||submit.disabled)return;
+  if(!$('#retry').hidden){document.body.appendChild(document.createElement('div')).className='approval';return}
+  $('#retry').hidden=false;
+  if(broken){$('#signal').animate([{transform:'translateX(10px)'},{transform:'none'}],{iterations:Infinity,duration:500});return}
+  $('#break').hidden=false;code.value='';submit.disabled=true;
+};
+</script>

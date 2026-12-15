@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Find a terminal</title>
+<style>
+body{font:16px sans-serif;background:white;color:#111}
+section,nav{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+button,input{display:flex;align-items:center;gap:8px;font:inherit;color:inherit;padding:8px 12px;border:0;background:#eee}
+#picker{justify-content:space-between;width:240px}
+svg{fill:currentColor}
+.broken #picker path{transform:translateX(-8px)}
+.broken #reply svg,.broken #next svg{filter:opacity(.15)}
+.broken #back svg{transform:translateX(-10px)}
+.broken #done svg,.broken #reopen svg{transform:translateX(10px)}
+@media(prefers-color-scheme:dark){
+ body{background:#121212;color:white}
+ button,input{background:#222}
+}
+</style>
+<body class="broken">
+<nav role="toolbar" data-allow="pop: immediate sample toolbar mode">
+<button id="back"><svg width="16" height="16"><rect width="16" height="16"/></svg>Back</button>
+<button id="done">Done<svg width="16" height="16"><rect width="16" height="16"/></svg></button>
+<button id="reopen" hidden>Reopen<svg width="16" height="16"><rect width="16" height="16"/></svg></button>
+</nav>
+<button id="picker" aria-haspopup="listbox">Longest environment<svg width="16" height="16"><path d="M1 4L15 4L8 12Z"/></svg></button>
+<section><input id="draft" aria-label="Reply">
+<button id="reply" disabled><svg width="16" height="16"><path d="M1 1L15 8L1 15Z"/></svg>Send</button>
+<button id="next" disabled><svg width="16" height="16"><circle cx="8" cy="8" r="7"/></svg>Next</button></section>
+<script>
+const $=s=>document.querySelector(s);
+$('#draft').oninput=e=>{$('#reply').disabled=$('#next').disabled=!e.target.value};
+$('#done').onclick=()=>{$('#done').hidden=true;$('#reopen').hidden=false};
+</script>
+<script type="application/json" data-walk>
+[
+  {"fill":"#draft","value":"Yes"},
+  {"hover":"#reply"},
+  {"pointer":"#reply"},
+  {"fill":"#draft","value":"","disabled":"#reply"},
+  {"pointer":"#done","expect":"#reopen"}
+]
+</script>

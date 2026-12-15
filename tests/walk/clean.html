@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Linked views</title>
+<style>
+body{font:16px sans-serif;background:white;color:#222;margin:24px}
+button{font:inherit;background:#eee;color:#222;border:0;padding:8px 12px;margin:12px;transition:background-color .16s ease-out,color .16s ease-out}
+button:hover{background:#ddd;color:#111}
+</style>
+<button id="theme" style="transition:none" aria-label="Theme"></button>
+<select id="theme-selector" hidden><option>Day</option></select>
+<main data-mock="Limits" data-allow="icon: words only for this test">
+<template><select data-allow="picker: platform calendar in this view"></select></template>
+<button id="open" aria-pressed="false" onclick="this.ariaPressed='true';document.querySelector('aside').setAttribute('aria-current','page')">Weekly</button>
+<button id="choice" aria-haspopup="menu">Add a limit</button>
+<aside>Weekly plan</aside>
+<svg width="200" height="80">
+  <g transform="translate(12 0)"><path id="route" d="M0 40H180" stroke="black"/></g>
+  <circle cx="80" cy="40" r="6" data-dot="#route" pointer-events="none"/>
+</svg>
+</main>
+<script type="application/json" data-walk>
+[{"click":"#open","expect":"aside[aria-current=page]","steady":"#choice"},{"hover":"#choice"},{"focus":"#choice"}]
+</script>

@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Journey</title>
+<style>
+body{font:16px sans-serif;color:#222;background:white}
+button,input{font:inherit;margin:8px 0;padding:8px 12px}
+#copy{width:160px}
+main{display:flex;flex-direction:column;align-items:start;gap:12px}
+#list{height:44px;overflow:auto}#list div{height:50px}
+</style>
+<main data-allow="icon: actions use plain text; stack: independent stages of fixture">
+<input id="draft" aria-label="Draft"><div id="list"><div id="a">First</div><div id="b">Second</div></div>
+<button id="leave">Return</button>
+<div id="answer" data-id="C">Answer</div><div id="receipt" data-id="C">Receipt</div>
+<button id="switcher" aria-pressed="false">Change view</button>
+<div id="picture" data-id="A">Alpha</div>
+<input id="code" value="1234" aria-label="Code"><button id="submit">Continue</button>
+<div id="preview">This selection</div><button id="copy">Copy text</button>
+</main>
+<script>
+const broken=true;
+const $=s=>document.querySelector(s);
+$('#leave').onclick=()=>{
+  $('#draft').focus();
+  if(!broken)return;
+  $('#draft').value='lost'; $('#leave').focus();
+  $('#answer').style.position='absolute';$('#answer').style.top='2000px';
+  $('#receipt').dataset.id='A';
+  $('#list').prepend($('#b'));$('#list').scrollTop=0;
+};
+$('#switcher').onclick=()=>{
+  const b=$('#switcher'), on=b.ariaPressed!=='true';
+  b.ariaPressed=String(on);
+  $('#picture').dataset.id=on||broken?'B':'A';
+  $('#picture').textContent=on||broken?'Beta':'Alpha';
+};
+$('#code').onkeydown=e=>{
+  if(e.key!=='Enter')return;
+  if(!broken){$('#code').value='';$('#submit').disabled=true}
+  else {$('#preview').animate([{opacity:1},{opacity:.9}],{duration:500,iterations:Infinity});$('#list').append(document.createElement('div'))}
+};
+$('#copy').onclick=async()=>{
+  const b=$('#copy');if(!broken){b.disabled=true;b.textContent='Copying'}
+  try {await navigator.clipboard.writeText(broken?'Wrong':$('#preview').innerText);b.textContent='Copied'}
+  catch {b.textContent='Use shortcut'}
+  finally {b.disabled=false}
+};
+</script>
+<script type="application/json" data-walk>
+[
+ {"scroll":"#list","to":"end"},
+ {"fill":"#draft","value":"Keep this","caret":2,"remember":{"draft":"#draft","scroll":"#list","order":"#list"}},
+ {"click":"#leave","restore":["draft","scroll","order"],"inView":"#answer","same":["#answer","#receipt"]},
+ {"rapid":["#switcher","#switcher"],"text":{"#picture":"Alpha"},"expect":"#picture[data-id=A]"},
+ {"key":"Enter","target":"#code","values":{"#code":""},"disabled":"#submit","count":{"#list > div":2},"stopped":"#preview"},
+ {"copy":"#copy","source":"#preview","success":"Copied","outcome":"resolve"},
+ {"copy":"#copy","source":"#preview","success":"Copied","outcome":"reject","text":{"#copy":"Use shortcut"}}
+]
+</script>

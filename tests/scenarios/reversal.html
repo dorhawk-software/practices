@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Activity</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{font:inherit;margin:8px 0;padding:8px;border:0}
+section{display:grid;grid-template-columns:repeat(4,80px);gap:12px;position:relative}
+#track{position:absolute;background:#126;height:3px;width:80px;bottom:0;left:92px;transition:left .24s linear}
+@media(prefers-reduced-motion:reduce){#track{transition:none}}
+#list{overflow:hidden;line-height:24px}
+#label{display:inline-block}
+#bar{margin-left:12px;font-family:monospace}
+@media(max-width:480px){section{grid-template-columns:repeat(2,80px)}#track{bottom:50%}}
+</style>
+<main data-allow="icon: short text labels only; pop: instant sample values; clip: fold deliberately clips the moving list">
+<section><button id="short">One</button><button id="long">All</button><button id="attempts">Attempts</button><button id="send">Apply</button><i id="track"></i></section>
+<input id="query" aria-label="Search"><span id="queryResult"></span>
+<button id="bar" class="chart" data-id="event15">15:00</button><span id="detail"></span>
+<div id="choice">All</div><div id="receipt">Waiting</div>
+<div id="list"></div><div id="below"><span id="label">Earlier</span></div>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s),list=$('#list');
+function rows(n){
+  list.replaceChildren(...Array.from({length:n},(_,i)=>{
+    const row=document.createElement('div');row.textContent='Event '+(i+1);return row;
+  }));
+}
+rows(15);
+let value='All';
+$('#query').oninput=e=>{if(!broken||!list.getAnimations().length)$('#queryResult').textContent=e.target.value};
+$('#bar').onpointerenter=()=>{if(!broken||!list.getAnimations().length)$('#detail').dataset.id='event15'};
+function choose(n){
+  if(!broken)$('#track').style.left=n===1?'0px':'92px';
+  const start=list.getBoundingClientRect().height;
+  for(const a of list.getAnimations())a.cancel();
+  rows(n);
+  const next=n===1?'One':n===3?'Attempts':'All';
+  $('#choice').textContent=next;
+  if(!broken)value=next;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){value=next;return}
+  const from=broken?(n===1?360:24):start;
+  const fold=list.animate([{height:from+'px'},{height:n*24+'px'}],240);
+  if(broken){
+    $('#label').animate([{transform:'scaleY(1)'},{transform:'scaleY(1.5)'},{transform:'scaleY(1)'}],240);
+    fold.onfinish=()=>{$('#choice').textContent='Stale';$('#send').focus()};
+  }
+}
+$('#short').onclick=()=>choose(1);
+$('#long').onclick=()=>choose(15);
+$('#attempts').onclick=()=>choose(3);
+$('#send').onclick=()=>$('#receipt').textContent=value;
+</script>

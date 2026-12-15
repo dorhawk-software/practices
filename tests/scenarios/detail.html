@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Activity</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{font:inherit;padding:8px;border:0}
+nav,section{display:flex;gap:12px}
+section{flex-direction:column;align-items:flex-start;transform-origin:top left;transform:scale(.75)}
+aside{margin:12px 0}
+</style>
+<main data-allow="icon: short text labels only; pop: immediate sample records">
+<nav><button id="actual">Actual size</button><button id="longest">Long list</button><button id="sort">Sort</button></nav>
+<aside id="details">Choose an event</aside><section id="records" data-allow="stack: individual history records in a list"></section>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s),records=$('#records');
+function show(n){
+  records.replaceChildren(...Array.from({length:n},(_,i)=>{
+    const b=document.createElement('button');
+    b.className='record';
+    b.dataset.id=i+1;b.textContent='Event '+(i+1);
+    b.onclick=()=>{
+      const detail=$('#details');
+      detail.dataset.id=broken?1:b.dataset.id;
+      detail.textContent='Opened event '+detail.dataset.id;
+      if(broken)records.after(detail);
+    };
+    return b;
+  }));
+}
+show(2);
+$('#actual').onclick=()=>{if(!broken)records.style.transform='none'};
+$('#longest').onclick=()=>show(30);
+$('#sort').onclick=()=>records.replaceChildren(...[...records.children].reverse());
+</script>

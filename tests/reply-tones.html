@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Reply</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{font:inherit;margin:8px 0;padding:8px 12px;border:0}
+button{background:color-mix(in srgb, white 95%,black);color:#111}
+section{display:flex;gap:12px}
+svg{vertical-align:middle;fill:currentColor}
+#next{background:rgb(0 0 0 / 5%)}
+#third{background:#eee}
+.broken #send svg{color:#ddd}
+.broken #next svg{opacity:.12}
+.broken #third path{fill-opacity:.1}
+button:disabled svg{opacity:.1}
+@media(prefers-color-scheme:dark){
+ body{background:#111;color:white}
+ button{background:color-mix(in srgb, black 95%,white);color:white}
+ #next{background:rgb(255 255 255 / 5%)}
+ #third{background:#222}
+ .broken #send svg{color:#222}
+}
+</style>
+<body class="broken">
+<input id="reply" aria-label="Reply">
+<section>
+<button id="send" disabled><svg width="16" height="16"><path d="M1 1L15 8L1 15Z"/></svg> Send</button>
+<button id="next" disabled><svg width="16" height="16"><path d="M1 1L15 8L1 15Z"/></svg> Next</button>
+<button id="third" disabled><svg width="16" height="16"><path d="M1 1L15 8L1 15Z"/></svg> Later</button>
+<button><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#eee"/><circle cx="8" cy="8" r="4" fill="#333"/></svg> Profile</button>
+</section>
+<script>
+document.querySelector('#reply').oninput=e=>{
+  for(const button of document.querySelectorAll('button[id]'))button.disabled=!e.target.value;
+};
+</script>
+<script type="application/json" data-walk>
+[
+  {"fill":"#reply","value":"Yes","expect":"#send:enabled"},
+  {"hover":"#send"},
+  {"click":"#send"},
+  {"fill":"#reply","value":"","disabled":"#send"}
+]
+</script>

@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Activity</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+main{width:280px;height:176px;overflow:auto;scrollbar-width:none}
+button{font:inherit;border:0;padding:8px 12px}
+[data-row]{isolation:isolate;position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;background:transparent;outline:0}
+[data-row]::before{content:"";position:absolute;inset:4px 12px 4px 0;z-index:-1;border-radius:8px}
+[data-row]:is(:focus,:hover,[aria-selected=true])::before{background:#dae6f5}
+[data-row] i{position:absolute;height:1px;left:8px;right:8px}
+.broken [data-row]::before{inset:0}
+.broken #first i{bottom:0;background:#667}
+.broken #last i{top:0;background:#667}
+.broken #middle span,.broken #linked span{transform:translateY(-19px)}
+#trigger{margin-top:16px}
+</style>
+<body class="broken">
+<main data-allow="gap: adjoining row hit boxes; icon: short text labels only" data-row-gap="8" data-row-inset="6" data-scroll-clearance="12">
+<button id="first" data-row>First<i></i></button>
+<button id="middle" data-row aria-selected="true"><span>Middle</span></button>
+<button id="last" data-row>Last<i></i></button>
+<div style="height:100px"></div>
+</main>
+<button id="trigger" class="inspect" data-allow="icon: short text labels only">Inspect event</button>
+<div style="width:280px" data-row-inset="6"><div id="linked" data-row><span>Attempt</span></div></div>
+<script>document.querySelector('#trigger').onclick=()=>document.querySelector('#linked').ariaSelected='true'</script>
+<script type="application/json" data-walk>[{"click":"#trigger","steady":"#linked"}]</script>

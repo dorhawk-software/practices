@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Editor</title>
+<style>
+body{font:16px sans-serif;background:white;color:#111}
+button,input{font:inherit;margin:8px 0;padding:8px 12px}
+section{display:flex;gap:12px;flex-wrap:wrap}#copy{width:128px}
+</style>
+<main data-allow="icon: short text labels only; pop: immediate sample device status">
+<section><button id="shared">Shared</button><button id="worktree">Worktree</button><button id="missing">Missing</button><button id="unknown">Unknown</button></section>
+<div id="application">Editor</div><span id="icon" data-app="editor">E</span><div id="path">/repo</div>
+<section><button id="copy">Copy path</button><button id="open">Open</button></section>
+<div id="launch">Waiting</div>
+<section><button id="a" aria-current="page">A</button><button id="b">B</button><button id="c">C</button></section>
+<div id="active">A</div><div id="others">B, C</div>
+<input id="draft" aria-label="Draft">
+<section><button id="collapse">Fold group</button><button id="switchC">Switch to C</button><button id="back">Go back</button></section></main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+let path='/repo';
+const drafts={},stack=[],ids=['A','B','C'];
+let active='A';
+function activate(id,remember=true){
+  if(remember)stack.push(active);
+  drafts[active]=$('#draft').value;
+  active=id;
+  $('#draft').value=drafts[broken?'A':id]||'';
+  $('#active').textContent=id;
+  $('#others').textContent=ids.filter(key=>key!==id).join(', ');
+  for(const key of ids)$('#'+key.toLowerCase()).ariaCurrent=key===id?'page':'false';
+  if(!broken)$('#c').hidden=false;
+}
+for(const id of ids)$('#'+id.toLowerCase()).onclick=()=>activate(id);
+$('#collapse').onclick=()=>$('#c').hidden=true;
+$('#switchC').onclick=()=>activate('C');
+$('#back').onclick=()=>activate(stack.pop(),false);
+function choose(folder,app){
+  path=folder;
+  $('#path').textContent=broken&&folder==='/repo'?'/trees/topic':folder;
+  $('#application').textContent=broken?'Editor':app;
+  $('#icon').dataset.app=broken?'other':'editor';
+  $('#icon').hidden=$('#open').disabled=!broken&&app!=='Editor';
+}
+$('#shared').onclick=()=>choose('/repo','Editor');
+$('#worktree').onclick=()=>choose('/trees/topic','Editor');
+$('#missing').onclick=()=>choose(path,'Not installed');
+$('#unknown').onclick=()=>choose(path,'Choose editor');
+$('#copy').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;
+  await navigator.clipboard.writeText(broken?'/repo':path);
+  b.disabled=false;b.textContent='Copied';
+};
+$('#open').onclick=()=>{
+  const launch=$('#launch');
+  launch.dataset.path=broken?'/repo':path;
+  launch.dataset.app='editor';
+  launch.textContent='Opened '+launch.dataset.path;
+};
+</script>

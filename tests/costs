@@ -9,20 +9,20 @@ scripts/check-copy	c8907e684e42e2bc	2026-12-08	1412	1.0	1.0	0	0	0	0	0	-	5771f89e
 scripts/check-cost	ecefe892a8419573	2026-12-01	339	0.2	0.3	0	0	0	0	0	-	afd28bec
 scripts/check-coverage	0f752264ddd5d1e2	2026-12-04	950	0.0	0.0	0	0	0	0	0	-	2de00a04
 scripts/check-cutoff	ff38c1b3f51e1cbd	2026-12-04	382	0.4	0.4	0	0	0	0	0	-	4397eefe
-scripts/check-design	cb6a6ad5950c2e88	2026-12-11	1125	0.2	0.2	0	0	0	0	0	-	1ca73e17
+scripts/check-design	b6f51b29075043d7	2026-12-14	549	0.2	0.1	0	0	0	0	0	-	a169b89f
 scripts/check-english	f669c504d85f5de9	2026-12-08	1412	0.2	0.2	0	0	0	0	0	-	b1e0f2a0
-scripts/check-motion	275b4f4ba624cb7f	2026-12-11	491	0.1	0.1	0	0	0	0	0	-	dbd6766f
-scripts/check-page	668e8ed14f7ff9ce	2026-12-08	1412	3.5	3.5	0	0	0	0	0	-	ce0d07e8
+scripts/check-motion	ae16ce13ccd164a2	2026-12-14	549	0.2	0.2	0	0	0	0	0	-	a0450737
+scripts/check-page	2f3a1206e88e5a81	2026-12-15	549	9.1	8.9	0	0	0	0	0	Jay has 69 proposal and change pages at two widths. Review feedback now selects tasks for the controls on each mock.	4c9d3d3d
 scripts/check-permission-words	74d835bdd8e661f4	2026-12-08	1412	1.7	1.7	0	0	0	0	0	-	b09346e5
 scripts/check-scale	5f0a04703df3828e	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	0475a8a5
 scripts/check-shots	ca7dcd35d95eec1e	2026-12-04	382	0.0	0.0	0	0	0	0	0	-	82f17472
 scripts/check-size	27deb84330214939	2026-12-04	950	0.6	0.6	0	0	0	0	0	-	27e18ef4
 scripts/check-surface	8d20c8289628f996	2026-12-04	976	0.1	0.1	0	0	0	0	0	-	fe259285
-scripts/check-ui	7f5e5846f5275285	2026-12-11	490	122.7	124.1	0	0	0	0	0	the pop check presses each control on every board with motion allowed: Jay's 53 boards took 58 s without it, 123 s with it (11 Dec 2026)	6d881636
+scripts/check-ui	59fd13bb9f7fb276	2026-12-15	549	249.8	251.2	0	0	0	0	0	Jay has 69 responsive boards. Compare list heading and label positions alongside rendered controls and menu interaction states.	ffaf8ad3
 scripts/check-ui-tests	7c44458f228a0cfe	2026-12-04	984	0.9	0.9	0	0	0	0	0	-	a870b873
 scripts/check-unsafe	b03027db883eb13f	2026-12-04	950	0.2	0.2	0	0	0	0	0	-	b072a5c6
 scripts/check-unused	39adf7f03c3da767	2026-12-05	984	0.4	0.4	0	0	0	0	0	-	80b84296
 scripts/check-version	77b603ae3ee09cd1	2026-12-14	1229	0.1	0.1	0	0	0	0	0	-	a4efb678
-scripts/check-views	2e4f4a2c872be64e	2026-12-11	1125	0.7	0.7	0	0	0	0	0	-	175dc8e8
+scripts/check-views	0d0769b330a23815	2026-12-14	549	0.1	0.1	0	0	0	0	0	-	d9114854
 scripts/check-voice	58559e9fc17e8014	2026-12-08	1412	1.0	1.0	0	0	0	0	0	-	f7b9d31e
 scripts/check-warnings	c6b7a976bf8bd4db	2026-12-04	950	0.1	0.1	0	0	0	0	0	-	58f9fb9e

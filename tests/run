@@ -1181,6 +1181,624 @@ else
         bad "check-cutoff fails, never passes, where macOS's text recognition isn't" "$out"
 fi
 
+# --- check-ui search-ring: a keyboard-only ring, an inset shadow and a pointer-only outline
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/search-ring.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/search-ring.html 2>&1)
+for fault in 'keyboard.*Tab' 'pointer.*click' 'shadow.*Tab'; do
+    awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[focus-ring\].*$fault" >/dev/null && ok ||
+        bad "missing inner search outline: $fault" "$out"
+done
+sed 's/class="broken"/class="fixed"/' "$here/tests/search-ring.html" >"$p/design/search-ring.html"
+expect 0 "the outline encloses all three parts of search" "$p/.practices/bin/check-ui" design/search-ring.html
+# --- check-ui reply-tones: enabled arrows on mixed and translucent backgrounds
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/reply-tones.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/reply-tones.html 2>&1)
+for fault in 'send.*icon' 'next.*icon' 'third.*icon'; do
+    grep -E "Step 1 .*button#$fault" <<<"$out" >/dev/null && ok || bad "missing reply fault $fault" "$out"
+done
+sed 's/class="broken"/class="fixed"/' "$here/tests/reply-tones.html" >"$p/design/reply-tones.html"
+expect 0 "readable arrows, multicolour art and disabled send pass" "$p/.practices/bin/check-ui" design/reply-tones.html
+# --- check-ui reply-press: icon covered only during the actual press, after typing
+p=$(project)
+mkdir -p "$p/design"
+sed 's/class="broken"/class="fixed"/;s|</style>|#send:active svg{filter:opacity(.1)}</style>|;s/"click":"#send"/"pointer":"#send"/' "$here/tests/reply-tones.html" >"$p/design/pressed.html"
+out=$("$p/.practices/bin/check-ui" design/pressed.html 2>&1)
+for mode in reduced normal; do
+    grep -Eq "Step 3 $mode.*press.*send.*painted" <<<"$out" && ok || bad "missing reply press in $mode mode" "$out"
+done
+# --- check-ui late-picker: a desktop trigger past the press budget and an action past the twelfth
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/late.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Actions</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{font:inherit;border:0;padding:8px}
+[role=menuitem]{display:block;margin:10px 0}
+@media(max-width:600px){#more{display:none}}
+@media(prefers-color-scheme:dark){#late:hover{color:#222;background:#222}}
+</style>
+<main data-mock="Actions" data-allow="icon: short text labels; stack: list of actions; gap: repeated sample controls">
+<button id="more" aria-haspopup="menu">More</button><div role="menu" hidden></div></main>
+<script>
+const trigger=document.querySelector('#more'), menu=document.querySelector('[role=menu]');
+for(let i=0;i<17;i++)trigger.before(Object.assign(document.createElement('button'),{textContent:'Action '+i}));
+trigger.onclick=()=>{
+  menu.hidden=false;
+  for(let i=0;i<13;i++)menu.append(Object.assign(document.createElement('button'),{role:'menuitem',id:i===12?'late':'item'+i,textContent:'Choice '+i}));
+  menu.animate([{opacity:0},{opacity:1}],160);
+};
+</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/late.html 2>&1)
+grep -Eq 'hover.*#late.*dark' <<<"$out" && ok || bad "missing desktop picker last action in dark" "$(head -15 <<<"$out")"
+# --- check-ui menu-ink: reach a later sibling, include its separate active selector
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/menu.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Open editor</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{font:inherit;color:inherit;background:#eee;display:flex;align-items:center;gap:8px;border:0;padding:8px;margin:12px 0;transition:background-color .2s ease-out}
+button:hover{background:#ddd}
+svg{fill:currentColor}
+.broken #editor:hover{background:#111}
+.broken #path:active svg{filter:opacity(.15)}
+.broken #extra:focus svg{filter:opacity(.15)}
+@media(prefers-color-scheme:dark){
+ body{background:#111;color:white}
+ button{background:#222}
+ button:hover{background:#333}
+ .broken #editor:hover{background:white}
+}
+</style>
+<body class="broken">
+<button id="open" aria-haspopup="menu" data-allow="icon: short text in example">Editors</button>
+<div role="menu" hidden></div>
+<script>
+document.querySelector('#open').onclick=()=>{
+  const menu=document.querySelector('[role=menu]');
+  menu.hidden=false;
+  for(const [id,title] of [['editor','Open editor'],['path','Copy path'],['extra','Other app']]){
+    const b=document.createElement('button');b.id=id;b.role='menuitem';
+    b.innerHTML='<svg width="16" height="16"><rect width="16" height="16"/></svg>'+title;
+    menu.append(b);
+  }
+  menu.animate([{opacity:0},{opacity:1}],160);
+};
+</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/menu.html 2>&1)
+for fault in 'midway.*editor' 'hover.*editor' 'press.*path.*painted' 'focus.*extra.*painted'; do
+    grep -Eq "$fault" <<<"$out" && ok || bad "missing open menu $fault" "$(head -15 <<<"$out")"
+done
+sed 's/class="broken"/class="fixed"/' "$p/design/menu.html" >"$p/design/fixed.html"
+expect 0 "secondary actions remain readable in both themes" "$p/.practices/bin/check-ui" design/fixed.html
+# --- check-ui crossing-ink: compare the actual pixels on a delayed crossing and resize in place
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/crossing.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Routes</title>
+<svg width="240" height="80">
+<path id="line" d="M20 40H220" stroke="#333"/>
+<circle id="signal" r="7" fill="#125" data-dot="#line">
+<animateMotion begin="1s" dur="4s" repeatCount="indefinite"><mpath href="#line"/></animateMotion>
+</circle>
+<rect id="crossing" x="168" y="0" width="4" height="80" fill="red" pointer-events="none"/>
+<path d="M120 0V80" stroke="transparent" stroke-width="4"/>
+</svg>
+<script>
+const initial=innerWidth;
+addEventListener('resize',()=>{if(innerWidth!==initial)document.querySelector('#signal').setAttribute('cy','8')});
+</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/crossing.html 2>&1)
+for fault in 'signal.*covered.*75%' 'signal.*resize.*off'; do
+    grep -Eq "$fault" <<<"$out" && ok || bad "missing dot fault $fault" "$out"
+done
+sed '/id="crossing"/d;/addEventListener/d' "$p/design/crossing.html" >"$p/design/fixed.html"
+expect 0 "an invisible crossing and a delayed start are not faults" "$p/.practices/bin/check-ui" design/fixed.html
+# --- check-ui heading-column: the section title follows a list's text, not its hover surface
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/list.html" <<'HTML'
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Hosts</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+h3{margin:0 0 12px}
+section{display:grid;gap:12px;width:280px}
+button{font:inherit;text-align:start;padding:10px 12px;border:0;background:transparent}
+button[aria-pressed=true]{background:#eee}
+</style>
+<header><h3>Right now</h3></header>
+<section data-allow="stack: repeated host rows; icon: text only destinations">
+<button aria-pressed="true"><span><code>one.example</code></span></button>
+<button aria-pressed="false"><span><code>two.example</code></span></button>
+</section>
+HTML
+out=$("$p/.practices/bin/check-ui" design/list.html 2>&1)
+grep -q 'Right now.*12 px.*row labels' <<<"$out" && ok || bad "missing heading offset from nested text" "$out"
+sed 's/h3{margin/h3{padding-inline-start:12px;margin/' "$p/design/list.html" >"$p/design/aligned.html"
+expect 0 "measure the heading text rather than its box" "$p/.practices/bin/check-ui" design/aligned.html
+# --- check-ui row-ink: a separate child draws the line, a pseudo-element draws the fill
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/row-ink.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/row-ink.html 2>&1)
+for fault in 'divider.*hover.*first' 'divider.*focus.*last' 'highlight.*middle.*ink' 'highlight.*first.*gap' 'highlight.*last.*gap' 'highlight.*scrollbar' 'highlight.*#linked.*ink'; do
+    awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok || bad "missing row ink $fault" "$(head -15 <<<"$out")"
+done
+sed 's/class="broken"/class="fixed"/' "$here/tests/row-ink.html" >"$p/design/fixed.html"
+expect 0 "separate inset fills, clear action and no divider at the highlight" "$p/.practices/bin/check-ui" design/fixed.html
+sed 's/scrollbar-width:none/scrollbar-gutter:stable;overflow-y:scroll/' "$here/tests/row-ink.html" >"$p/design/gutter.html"
+out=$("$p/.practices/bin/check-ui" design/gutter.html 2>&1)
+grep -q 'middle.*scrollbar' <<<"$out" && ok || bad "filled row reserves space beside the scrollbar gutter" "$out"
+sed 's/class="broken"/class="fixed"/' "$p/design/gutter.html" >"$p/design/inset.html"
+expect 0 "reserved gutter with enough clearance" "$p/.practices/bin/check-ui" design/inset.html
+# --- check-ui drawn-ring: a custom focus layer can outline just the input
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/search.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Find</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+div{position:relative;background:#eee;display:flex;align-items:center;gap:12px;padding:8px;width:320px}
+input{font:inherit;background:transparent;padding:4px;outline:none;border:none;flex:1;min-width:0}
+div:focus-within::after{content:"";position:absolute;inset:5px 56px 5px 50px;pointer-events:none;border:2px solid #146;border-radius:6px}
+</style>
+<div role="search"><span>Find</span><input id="query" type="search" aria-label="Project"><span>Clear</span></div>
+HTML
+out=$("$p/.practices/bin/check-ui" design/search.html 2>&1)
+for via in click Tab; do
+    grep -Eq "query.*painted.*$via" <<<"$out" && ok || bad "missing painted inner ring after $via" "$out"
+done
+sed 's/inset:5px 56px 5px 50px/inset:0/' "$p/design/search.html" >"$p/design/fixed.html"
+expect 0 "custom full-width outer ring" "$p/.practices/bin/check-ui" design/fixed.html
+# --- check-ui control-ink: compare rendered icons, arrows and toolbar edges with their own backgrounds
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/control-ink.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/control-ink.html 2>&1)
+for fault in 'icon-tone.*#reply.*painted' 'icon-tone.*#next.*painted' 'picker-inset.*#picker.*painted' 'room.*#back.*left' 'room.*#done.*right' 'room.*#reopen.*right'; do
+    awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok || bad "missing painted $fault" "$(head -15 <<<"$out")"
+done
+sed 's/class="broken"/class="fixed"/' "$here/tests/control-ink.html" >"$p/design/control-ink.html"
+expect 0 "toolbar with even insets, centred arrow and readable replies" "$p/.practices/bin/check-ui" design/control-ink.html
+# --- check-ui split-ink: one moving element can still paint two highlights
+p=$(project)
+mkdir -p "$p/design"
+sed 's/const broken=true/const broken=false/;s/background:#ddd;/background:linear-gradient(to right,#ddd 44%,transparent 44% 56%,#ddd 56%);/' "$here/tests/slide.html" >"$p/design/split.html"
+out=$("$p/.practices/bin/check-ui" design/split.html 2>&1)
+for time in start middle end; do
+    grep -Eq "normal.*fill.*disconnected.*$time" <<<"$out" && ok || bad "missing split highlight at $time" "$(head -10 <<<"$out")"
+done
+sed 's/const broken=true/const broken=false/;s/background:#ddd;/background:#ddd;border-radius:20px;/' "$here/tests/slide.html" >"$p/design/round.html"
+expect 0 "one rounded sliding mark with antialiasing" "$p/.practices/bin/check-ui" design/round.html
+# --- check-ui switching-tone: old fill must move on press, not jump during cleanup
+p=$(project)
+mkdir -p "$p/design"
+src="$here/tests/scenarios/highlight.html"
+walk="$p/.practices/docs/templates/highlight.walk.example"
+cat "$src" "$walk" >"$p/design/highlight.html"
+expect 0 "live fading highlights survive reversals" "$p/.practices/bin/check-ui" design/highlight.html
+sed 's/const broken = false/const broken = true/' "$src" >"$p/design/highlight.html"
+cat "$walk" >>"$p/design/highlight.html"
+out=$("$p/.practices/bin/check-ui" design/highlight.html 2>&1)
+for fault in 'midway.*#a.*fill' 'cleanup.*#a' 'midway.*#b.*fill'; do
+    grep -E "Step 2 normal.*$fault" <<<"$out" >/dev/null && ok || bad "missing highlight fault $fault" "$(head -15 <<<"$out")"
+done
+# --- check-ui interrupt-work: stale evidence, two answers and a clipped line only while changing requests
+p=$(project)
+mkdir -p "$p/design"
+src="$here/tests/scenarios/interrupt.html"
+walk="$p/.practices/docs/templates/interrupt.walk.example"
+cat "$src" "$walk" >"$p/design/interrupt.html"
+expect 0 "interrupt the source panel and answer the exact next request" "$p/.practices/bin/check-ui" design/interrupt.html
+sed 's/const broken = false/const broken = true/' "$src" >"$p/design/interrupt.html"
+cat "$walk" >>"$p/design/interrupt.html"
+out=$("$p/.practices/bin/check-ui" design/interrupt.html 2>&1)
+for fault in 'midway.*wrong text at #evidence' 'midway.*wrong count at .answer' 'midway.*clipped.*#evidence' 'midway.*wrong identity at #recipient'; do
+    grep -E "Step [0-9]+ normal.*$fault" <<<"$out" >/dev/null && ok || bad "missing interruption fault $fault" "$(head -15 <<<"$out")"
+done
+# --- check-ui detail-size: switch from overview to actual size and sort a long history
+p=$(project)
+mkdir -p "$p/design"
+src="$here/tests/scenarios/detail.html"
+walk="$p/.practices/docs/templates/detail.walk.example"
+cat "$src" "$walk" >"$p/design/detail.html"
+expect 0 "inspect the sorted record at actual size" "$p/.practices/bin/check-ui" design/detail.html
+sed 's/const broken = false/const broken = true/' "$src" >"$p/design/detail.html"
+cat "$walk" >>"$p/design/detail.html"
+out=$("$p/.practices/bin/check-ui" design/detail.html 2>&1)
+for fault in 'actual size.*#records' 'wrong identity at #details' 'outside the visible area.*#details'; do
+    grep -Eq "Step [0-9]+ normal.*$fault" <<<"$out" && ok || bad "missing alternate view fault $fault" "$(head -15 <<<"$out")"
+done
+# --- check-ui reverse-fold: reverse twice in flight, then submit before cleanup
+p=$(project)
+mkdir -p "$p/design"
+src="$here/tests/scenarios/reversal.html"
+walk="$p/.practices/docs/templates/reversal.walk.example"
+cat "$src" "$walk" >"$p/design/reverse.html"
+expect 0 "continuous fold by pointer and keyboard" "$p/.practices/bin/check-ui" design/reverse.html
+sed 's/const broken = false/const broken = true/' "$src" >"$p/design/reverse.html"
+cat "$walk" >>"$p/design/reverse.html"
+out=$("$p/.practices/bin/check-ui" design/reverse.html 2>&1)
+for fault in 'pointer.*jump.*#below' 'keyboard.*jump.*#below' 'stretched.*#label' 'wrong text at #receipt' 'wrong text at #choice' 'wrong focus' 'rapid #short.*keyboard.*jump.*#below' 'midway.*wrong text at #queryResult' 'midway.*wrong identity at #detail' 'travel.*#track'; do
+    grep -E "Step [0-9]+ normal.*${fault}" <<<"$out" >/dev/null && ok || bad "missing reversal fault $fault" "$(head -15 <<<"$out")"
+done
+# --- check-ui clipped-gap: ignore scrolled-away rows but keep the part still in reach
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/gap.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Scroll</title>
+<style>
+button{display:block;width:120px;height:40px;margin-bottom:8px;font-size:16px}
+div{overflow:auto;height:56px}
+#pinned{position:relative;top:14px}
+</style>
+<main data-allow="icon: short text labels only"><button id="pinned">Pinned</button>
+<div><button>Gone</button><button>Partial</button><button>Last</button></div></main>
+<script>document.querySelector("div").scrollTop=52</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/gap.html 2>&1)
+grep -q 'Pinned.*Partial.*overlap' <<<"$out" && ! grep -q 'Pinned.*Gone.*overlap' <<<"$out" && ok ||
+    bad "only the visible part can collide with Pinned" "$out"
+# --- check-ui finder-walk: distinguish an inspected match from the first visible result
+p=$(project)
+mkdir -p "$p/design"
+src="$here/tests/scenarios/finder.html"
+walk="$p/.practices/docs/templates/finder.walk.example"
+for state in good bad; do
+    if [ "$state" = good ]; then cat "$src"; else sed 's/const broken = false/const broken = true/' "$src"; fi >"$p/design/finder.html"
+    cat "$walk" >>"$p/design/finder.html"
+    if [ "$state" = good ]; then
+        expect 0 "the selected result stays visible and the range follows the filter" "$p/.practices/bin/check-ui" design/finder.html
+    else
+        out=$("$p/.practices/bin/check-ui" design/finder.html 2>&1)
+        for fault in 'outside.*#selected' 'wrong text at #range' 'wrong identity' 'expected #empty' 'wrong count at #results'; do
+            grep -E "Step [0-9]+ (normal|reduced).*${fault}" <<<"$out" >/dev/null && ok || bad "missing finder fault $fault" "$(head -10 <<<"$out")"
+        done
+    fi
+done
+# --- check-ui chart-walk: a folded list, nearby events and keyboard return
+p=$(project)
+mkdir -p "$p/design"
+src="$here/tests/scenarios/history.html"
+walk="$p/.practices/docs/templates/history.walk.example"
+cat "$src" "$walk" >"$p/design/history.html"
+expect 0 "chart and filtered list agree on event, scope and copy" "$p/.practices/bin/check-ui" design/history.html
+sed 's/const broken = false/const broken = true/' "$src" >"$p/design/history.html"
+cat "$walk" >>"$p/design/history.html"
+out=$("$p/.practices/bin/check-ui" design/history.html 2>&1)
+for fault in 'overlap.*#marks' 'wrong text at #scope' 'wrong text at #entry' 'expected #reveal' 'wrong focus' 'wrong identity' 'expected #shortcut' 'line count.*#attempts' 'exposed.*#preview'; do
+    grep -E "Step [0-9]+ (normal|reduced).*${fault}" <<<"$out" >/dev/null && ok || bad "missing chart fault $fault" "$(head -15 <<<"$out")"
+done
+# --- check-ui late-frame: compare the rendered preview and the submitted value independently
+p=$(project)
+mkdir -p "$p/design"
+for fault in photo save; do
+    sed "s/const broken = false/const broken = '$fault'/" "$here/tests/scenarios/choice.html" >"$p/design/late.html"
+    cat "$p/.practices/docs/templates/choice.walk.example" >>"$p/design/late.html"
+    out=$("$p/.practices/bin/check-ui" design/late.html 2>&1)
+    if [ "$fault" = photo ]; then want='pixels.*#frame'; avoid='wrong text at #receipt'
+    else want='wrong text at #receipt'; avoid='pixels.*#frame'; fi
+    for mode in reduced normal; do
+        grep -E "Step [0-9]+ $mode.*$want" <<<"$out" >/dev/null && ! grep -Eq "$avoid" <<<"$out" && ok ||
+            bad "$mode: catch only late $fault" "$(head -10 <<<"$out")"
+    done
+done
+# --- check-ui input-walk: hit real targets, keep focus, drag and reverse by keyboard
+p=$(project)
+mkdir -p "$p/design"
+for board in priority picker; do
+    src="$here/tests/scenarios/$board.html"
+    walk="$p/.practices/docs/templates/$board.walk.example"
+    dest="$p/design/$board.html"
+    cat "$src" "$walk" >"$dest"
+    expect 0 "working $board with real input" "$p/.practices/bin/check-ui" "design/$board.html"
+    sed 's/const broken = false/const broken = true/' "$src" >"$dest"
+    cat "$walk" >>"$dest"
+    out=$("$p/.practices/bin/check-ui" "design/$board.html" 2>&1)
+    if [ "$board" = priority ]; then
+        faults=('drag.*wrong order' 'wrong text at #winner' 'wrong data-route' 'wrong focus' 'wrong text at #reason' 'expected #details' 'shifted or resized' 'wrong aria-pressed')
+    else
+        faults=('outside.*#menu' 'wrong focus at #trigger' 'expected #menu to be absent' 'wrong text at #choice' 'lost keyboard focus' 'covered.*right')
+    fi
+    for fault in "${faults[@]}"; do
+        grep -E "Step [0-9]+ (normal|reduced).*${fault}" <<<"$out" >/dev/null && ok || bad "$board: missing $fault" "$(head -15 <<<"$out")"
+    done
+done
+# --- check-ui practice-examples: shipped journeys execute after installation, and each detects regressions
+p=$(project)
+mkdir -p "$p/design"
+example() {
+    local name=$1 fixture out fault
+    shift
+    fixture="$p/.practices/docs/templates/$name.walk.example"
+    if [ ! -f "$fixture" ]; then bad "install $name journey" ""; return; fi
+    cat "$here/tests/scenarios/$name.html" "$fixture" >"$p/design/$name.html"
+    expect 0 "$name example passes as installed" "$p/.practices/bin/check-ui" "design/$name.html"
+    sed 's/const broken = false/const broken = true/' "$here/tests/scenarios/$name.html" >"$p/design/$name.html"
+    cat "$fixture" >>"$p/design/$name.html"
+    out=$("$p/.practices/bin/check-ui" "design/$name.html" 2>&1)
+    for fault in "$@"; do
+        grep -E "$fault" <<<"$out" >/dev/null && ok || bad "$name: expected $fault" "$(grep '^  -' <<<"$out" | head -15)"
+    done
+}
+example choice 'wrong text at #picture' 'wrong text at #receipt' 'wrong text at #explanation' 'lost caption' 'wrong focus at #fill'
+example handoff 'wrong value at #code' 'wrong count at .approval' 'not disabled' 'still moving' 'expected #break' 'reduced.*#code' 'normal.*#code'
+example requests 'wrong identity at #question' 'wrong identity at #recipient' 'expected #later' 'wrong text at #count' 'lost draft' 'wrong value at #reply' 'expected #notice' 'wrong data-id at #session' 'wrong scroll on return to #history'
+example navigation 'wrong aria-current at #b' 'wrong aria-expanded at #fold' 'outside.*#selected' 'wrong order at #groups' 'wrong text at #plan'
+example privacy 'exposed.*#preview' 'wrong lines at #preview' 'clipboard differs' 'wrong text at #scope' 'wrong identity at #entry' 'not selected.*#preview' 'wrong text at #fallback' 'panel.*resized' 'reset.*#copy'
+example editor 'wrong text at #application' 'wrong data-app' 'clipboard differs' 'wrong data-path' 'not disabled' 'wrong text at #path' 'wrong value at #draft' 'expected #c'
+example limits 'wrong text at #scheduled' 'wrong value at #draft' 'wrong text at #sent' 'expected #decision' 'wrong text at #reset'
+example recovery 'wrong text at #route' 'wrong text at #reading' 'wrong focus' 'wrong text at #status' 'wrong count at .pending' 'exposed.*#notice' 'expected #notice to be absent' 'expected #tray to be absent'
+# --- check-ui open-menu: audit actions generated by a press without a declared walk
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/menu.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Editor</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{font:inherit;margin:8px 0;padding:8px;border:none;color:#222;background:#eee;transition:background .16s ease-out}
+button:hover{background:#ddd}
+#editor:hover{background:#222}
+</style>
+<main data-mock="Checkout" data-allow="icon: short names for fixture">
+<button id="open" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">Editors</button>
+<div role="menu" id="menu" hidden></div></main>
+<script>
+document.querySelector('#open').onclick=e=>{
+  e.currentTarget.ariaExpanded='true';
+  const m=document.querySelector('#menu');
+  m.hidden=false;
+  m.innerHTML='<button role="menuitem" id="editor">Open editor</button><select hidden id="late"><option>App</option></select>';
+  m.animate([{opacity:0},{opacity:1}],160)
+}
+</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/menu.html 2>&1)
+for fault in 'picker.*late' 'contrast.*editor'; do
+    awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok ||
+        bad "auto press should reveal $fault" "$out"
+done
+# --- check-ui upgraded-board: an existing application gets the row rules at Stop
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/context.html" "$p/design/context.html"
+printf '#!/bin/sh\nexit 0\n' >"$p/.practices/bin/check-ui"
+ui_event() { printf '{"hook_event_name":"%s","tool_name":"Edit","tool_input":{}}' "$1" | "$p/.practices/bin/claude-hook" 2>&1; }
+ui_event PostToolUse >/dev/null
+grep -q 'design/context.html' "$p/.git/practices-ui.hashes" && ok || bad "old board was actually cached" ""
+"$here/bin/install" "$p" >/dev/null
+out=$(ui_event Stop)
+[ $? = 2 ] && grep -q 'button#send.*icon' <<<"$out" && grep -q 'Reserve the same leading slot' <<<"$out" && ok ||
+    bad "upgraded Stop gives the agent a control and a correction on an unchanged screen" "$out"
+# --- check-ui invalid-walk: reject malformed steps instead of silently skipping the proof
+p=$(project)
+mkdir -p "$p/design"
+for step in '{"click":"button","same":[]}' '{"click":"button","paint":"button"}' '{"click":"button","inset":8}' '{"key":"Enter"}' '{"hover":"button","click":"button"}' '{"click":"button","count":{"button":"1"}}' '{"click":"button","to":"end"}' '{"key":"Enter","target":"button","source":"#test"}'; do
+    printf '<!doctype html><button>Open</button><script type="application/json" data-walk>[%s]</script>' "$step" >"$p/design/test.html"
+    out=$("$p/.practices/bin/check-ui" design/test.html 2>&1)
+    [ $? = 2 ] && grep -q 'data-walk step 1' <<<"$out" && ok || bad "diagnose $step at its step" "$out"
+done
+# --- check-ui painted-fold: a mark shifts inside its stationary box; the gap is real
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/painted-fold.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/painted-fold.html 2>&1)
+for fault in 'badge.*1×' 'badge.*2×' 'pinch.*gap' 'opaque.*gap' 'inset.*scroll'; do
+    grep -E "$fault" <<<"$out" >/dev/null && ok || bad "missing painted-fold fault $fault" "$(head -15 <<<"$out")"
+done
+sed 's/class="broken"/class="fixed"/' "$here/tests/painted-fold.html" >"$p/design/painted-fold.html"
+expect 0 "concentric transparent gap, stable mark and padded preview pass" "$p/.practices/bin/check-ui" design/painted-fold.html
+# --- check-ui workflow-matrix: exact request, priority, transfer and recovery under interruption
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/matrix.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/matrix.html 2>&1)
+for fault in 'wrong.*data-path' 'wrong.*aria-current' 'wrong.*order' 'exposed.*preview' 'wrong.*winner' 'wrong.*sent' 'outside.*current' 'wrong.*lines' 'wrong.*confirmation' 'wrong.*next'; do
+    grep -E "$fault" <<<"$out" >/dev/null && ok || bad "missing matrix fault $fault" "$(head -10 <<<"$out")"
+done
+sed 's/const broken=true/const broken=false/' "$here/tests/matrix.html" >"$p/design/matrix.html"
+expect 0 "correct recipient, filtered copy and list position pass" "$p/.practices/bin/check-ui" design/matrix.html
+# --- check-ui midway: text and icon pass at rest but fail in between and under a press
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/mid.html" <<'HTML'
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Action</title>
+<style>
+body{background:white;color:black}
+button{font:16px sans-serif;padding:8px 12px;border:0;background:white;color:black;transition:background-color .2s linear,color .2s linear}
+button:hover{background:black;color:white}
+button:active svg{color:#333}
+</style>
+<button id="editor"><svg width="16" height="16" fill="currentColor"><circle cx="8" cy="8" r="7"/></svg> Open editor</button>
+HTML
+out=$("$p/.practices/bin/check-ui" design/mid.html 2>&1)
+for fault in 'contrast.*midway.*editor' 'icon-tone.*press.*editor'; do
+    awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok ||
+        bad "missing $fault in an action" "$out"
+done
+sed 's/background:black;color:white/background:#eee;color:black/;s/#333/currentColor/' "$p/design/mid.html" >"$p/design/fixed.html"
+expect 0 "secondary action remains readable through hover and press" "$p/.practices/bin/check-ui" design/fixed.html
+# --- check-ui coupled: a disclosure must not navigate, and navigation must not fold
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/coupled.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/coupled.html 2>&1)
+for fault in 'expand.*current' 'open.*fold' 'Weekly.*hidden' 'lost.*selection' 'sheet.*outside'; do
+    grep -E "$fault" <<<"$out" >/dev/null && ok || bad "missing linked action fault $fault" "$(grep '^  -' <<<"$out" | head -10)"
+done
+sed 's/const broken=true/const broken=false/' "$here/tests/coupled.html" >"$p/design/coupled.html"
+expect 0 "separate navigation and disclosure, linked list and current tab pass" "$p/.practices/bin/check-ui" design/coupled.html
+# --- check-ui mixed-tone: do not mistake a color-mix hover for the page underneath
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/mix.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Action</title>
+<style>
+body{background:#121212;color:white}
+button{font:16px sans-serif;background:white;color:black;border:none;padding:8px;transition:background-color .2s ease-out}
+button:hover{background:color-mix(in srgb,white 84%,black)}
+</style>
+<button data-allow="icon: words only for test">Switch to terminal</button>
+HTML
+expect 0 "mixed light fill with black text passes" "$p/.practices/bin/check-ui" design/mix.html
+sed 's/#121212/white/;s/84%/4%/' "$p/design/mix.html" >"$p/design/dark.html"
+out=$("$p/.practices/bin/check-ui" design/dark.html 2>&1)
+[ $? = 1 ] && grep -q '^\[contrast\]' <<<"$out" && ok || bad "mixed dark fill with black text fails" "$out"
+# --- check-ui ink-probes: painted centre, baseline, layered corners and moving dots
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/ink-probes.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/ink-probes.html 2>&1)
+for fault in 'axis.*gap' 'times.*centre' 'sky.*corner' 'traveller.*covered' 'drifting.*off'; do
+    grep -E "$fault" <<<"$out" >/dev/null && ok || bad "missing ink probe $fault" "$(head -16 <<<"$out")"
+done
+sed 's/class="broken"/class="fixed"/;s/M0 30Q50 80 100 30/M0 30H100/;s/stroke="red"/stroke="none"/' "$here/tests/ink-probes.html" >"$p/design/ink-probes.html"
+expect 0 "continuous axis, centred strokes, single mask and on-route movement pass" "$p/.practices/bin/check-ui" design/ink-probes.html
+# --- check-ui row-states: hidden defects surface on hover and keyboard focus
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/rows.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/rows.html 2>&1)
+for fault in 'highlight.*last' 'divider.*middle' 'column.*first' 'icon-tone.*Last' 'contrast.*Middle' 'state.*first' 'pop.*foreground'; do
+    awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok ||
+        bad "missing row state $fault" "$(grep '^  -' <<<"$out" | head -8)"
+done
+sed 's/class="broken"/class="fixed"/' "$here/tests/rows.html" >"$p/design/rows.html"
+expect 0 "separated rows, fixed column and inherited icon pass" "$p/.practices/bin/check-ui" design/rows.html
+# --- check-ui slide-board: one moving fill, no crossfade, no moving labels, no frozen first frame
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/slide.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/slide.html 2>&1)
+for fault in 'two.*fills' 'never travels' 'moved mid' 'paint.*#badge' 'covered.*#panel' 'not aligned' 'fires.*page'; do
+    grep -E "$fault" <<<"$out" >/dev/null && ok || bad "missing slide-board finding $fault" "$(head -10 <<<"$out")"
+done
+sed 's/const broken=true/const broken=false/' "$here/tests/slide.html" >"$p/design/slide.html"
+expect 0 "single slide and independent targets pass in both modes" "$p/.practices/bin/check-ui" design/slide.html
+# --- check-ui journeys: the rendered destination, interrupted choices, drafts and clipboard
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/journey.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/journey.html 2>&1)
+for fault in 'outside.*#answer' 'identity.*#receipt' 'lost.*draft' 'wrong.*focus' 'wrong.*caret' 'wrong.*scroll' 'wrong.*order' 'clipboard.*preview' '2 writes' 'wrong.*value' 'wrong.*count' 'not disabled' 'wrong.*text' 'still moving' 'normal.*#picture' 'reduced.*#picture'; do
+    grep -E "$fault" <<<"$out" >/dev/null && ok || bad "walk should catch $fault" "$(grep '^  -' <<<"$out" | head -6)"
+done
+sed 's/const broken=true/const broken=false/' "$here/tests/journey.html" >"$p/design/journey.html"
+expect 0 "correct return, rapid switch, rejected code and copy pass" "$p/.practices/bin/check-ui" design/journey.html
+# --- check-ui rebuilt-fold: a replaced row may still paint exactly where the old row stood
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/plans.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Weekly</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+div,section{height:48px;line-height:48px}
+main{overflow:hidden}
+</style>
+<button id="week" aria-expanded="false" data-allow="icon: short text labels only">Weekly</button>
+<main><div id="old">Reading</div><div id="lost">Still needed</div></main>
+<script>
+document.querySelector('#week').onclick=e=>{
+  e.currentTarget.classList.add('selected');
+  const m=document.querySelector('main');
+  m.inert=true;
+  m.innerHTML='<section>Reading</section><section></section>';
+  m.animate([{height:'96px'},{height:'0px'}],240).onfinish=()=>m.hidden=true;
+};
+</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/plans.html 2>&1)
+! grep -q 'old.*vanished' <<<"$out" && grep -q 'lost.*vanished' <<<"$out" && ok || bad "report only the lost painted row" "$out"
+# --- check-ui inert-fold: inert disables input but leaves the row painted
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/closing.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Closing</title>
+<button data-allow="icon: words alone in fixture" onclick="closeRow()">Hide details</button>
+<div id="fold" style="overflow:hidden;height:80px"><p id="details">Still painted</p></div>
+<script>
+function closeRow(){
+  details.inert=true;
+  fold.animate([{height:'80px'},{height:'0px'}],200).onfinish=()=>fold.hidden=true
+}
+</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/closing.html 2>&1)
+! grep -q 'Still painted.*vanished' <<<"$out" && grep -q 'check-ui: 1 board' <<<"$out" && ok || bad "inert is not a disappearance" "$out"
+# --- check-ui context-board: problems in existing screens without walkthroughs
+p=$(project)
+mkdir -p "$p/design"
+cp "$here/tests/context.html" "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/context.html 2>&1)
+for fault in 'column.*fallback' 'highlight.*chosen' 'divider.*chosen' 'picker-inset.*project' 'icon-tone.*send' 'linked.*wrong' 'focus-ring.*query' 'names.*Repo' 'disclosure.*frozen'; do
+    awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok ||
+        bad "missing context finding $fault" "$(grep '^  - ' <<<"$out" | head -10)"
+done
+sed 's/<body>/<body class="fixed">/;s/aria-selected="true"/aria-selected="false"/;s/aria-expanded="true"/aria-expanded="false"/' "$here/tests/context.html" >"$p/design/context.html"
+expect 0 "corrected picker, action, list and nested row pass" "$p/.practices/bin/check-ui" design/context.html
+# --- check-ui walkthrough: interactions from Jay and Crake, after install
+p=$(project)
+mkdir -p "$p/design"
+cp "$here"/tests/walk/*.html "$p/design/"
+out=$("$p/.practices/bin/check-ui" design/faults.html 2>&1)
+status=$?
+for fault in 'picker.*short' 'picker.*nested' 'picker.*late' 'contrast.*Launch' 'walk.*current' 'walk.*shift' 'walk.*frozen' 'diagram.*stretch' 'diagram.*offset' 'diagram.*covered'; do
+    [ "$status" = 1 ] && awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok ||
+        { bad "check-ui reports $fault (exit $status)" "$out"; break; }
+done
+expect 0 "custom menu, platform exception, linked highlight and round dot pass" "$p/.practices/bin/check-ui" design/clean.html
+out=$("$p/.practices/bin/check-ui" design/automatic.html 2>&1)
+for fault in 'pop.*hover' 'contrast.*Publish' 'state.*shift' 'pop.*cleanup' 'disclosure.*week' 'pop.*input#alert.*1 px.*cleanup'; do
+    awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok ||
+        { bad "check-ui without annotations reports $fault" "$out"; break; }
+done
+rm "$p/design/faults.html" "$p/design/clean.html"
+board_event() { printf '{"hook_event_name":"%s","tool_name":"Edit","tool_input":{}}' "$1" | "$p/.practices/bin/claude-hook" 2>&1; }
+out=$(board_event PostToolUse)
+status=$?
+[ "$status" = 2 ] && grep -q 'input#alert.*1 px.*cleanup' <<<"$out" && ! grep -q 'input#still.*cleanup' <<<"$out" &&
+    ok || bad "the hook isolates a 1 px checkbox jump from the motion of its row" "$out"
+[ "$status" = 2 ] && grep -q 'button#shift.*on hover' <<<"$out" && grep -q 'Fade the background' <<<"$out" && ok ||
+    bad "the harness returns the control and a fix after editing a board" "$out"
+out=$(board_event Stop)
+[ $? = 2 ] && grep -q 'button#shift.*on hover' <<<"$out" && grep -q 'input#alert.*cleanup' <<<"$out" && ok || bad "the board still blocks Stop" "$out"
+cp "$here/tests/walk/clean.html" "$p/design/automatic.html"
+board_event PostToolUse >/dev/null
+[ ! -e "$p/.git/practices-ui.failing" ] && ok || bad "fixed board clears its failure" ""
+# --- check-ui fold-release: a CSS transition, with no other board faults
+p=$(project)
+fold_event() { printf '{"hook_event_name":"%s","tool_name":"Edit","tool_input":{}}' "$1" | "$p/.practices/bin/claude-hook" 2>&1; }
+mkdir -p "$p/design"
+cat >"$p/design/fold.html" <<'HTML'
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Weekly limit</title>
+<style>
+body{background:white;color:#222;font:16px sans-serif}
+button{background:#eee;color:#222;padding:8px 16px;border:none;font:inherit;margin:16px 0}
+section{overflow:hidden;height:0;transition:height 240ms ease-out}
+input{width:24px;height:24px;margin:12px 0}
+</style>
+<button id="week" data-allow="icon: plain text disclosure">Weekly</button>
+<section><input type="checkbox" aria-label="Alert" id="alert"></section>
+<script>
+const row=document.querySelector('section');
+document.querySelector('#week').onclick=()=>row.style.height='120px';
+row.ontransitionend=()=>document.querySelector('#alert').style.translate='0 1px';
+</script>
+HTML
+out=$(fold_event PostToolUse)
+[ $? = 2 ] && grep -q 'input#alert.*1 px.*cleanup.*Weekly' <<<"$out" && ok ||
+    bad "a CSS fold finishing with a 1 px shift blocks the edit hook" "$out"
+sed 's/0 1px/0 0px/' "$p/design/fold.html" >"$p/fixed"
+mv "$p/fixed" "$p/design/fold.html"
+out=$(fold_event Stop) && ok || bad "keeping the same inset clears Stop with the fold still animated" "$out"
 # --- check-ui: each check catches its planted fault, and only clean boards pass
 # (common/gates.md, "Prove the gate can fail"). Needs Node and Chrome: on a
 # machine without them these fail, as the gate itself does.
@@ -2294,6 +2912,155 @@ for want in '[press] 5 findings. Rule: A press answers in the same frame' 'App/S
 done
 case $out in *Quick.swift* | *'[duration]'*) bad "check-motion press leaves a quick press alone, and says a slow one once" "$out" ;; *) ok ;; esac
 
+# --- check-motion upgrade: an unchanged app gets the new findings after a kit update
+p=$(project)
+cat >"$p/Panel.kt" <<'KT'
+@Composable
+fun Panel(open: Boolean) {
+    if (open) { Text("Details") }
+    Box(Modifier.background(if (busy) hot else cold))
+}
+KT
+cat >"$p/panel.css" <<'CSS'
+.panel { display: none; }
+.panel.open { display: block; }
+.row { background: white; } .row:hover { background-color: #444; }
+.drawer {height:0} .drawer.expanded { height: 100px; transition: opacity .2s ease-out; }
+CSS
+motion_event() { printf '{"hook_event_name":"%s","tool_name":"Edit","tool_input":{}}' "$1" | "$p/.practices/bin/claude-hook" 2>&1; }
+# The fixture uses no colours from the sample design system.
+"$p/.practices/bin/check-design" --write-baseline >/dev/null
+# The previous checker accepted these exact sources. Prime the real hook cache.
+cat >"$p/.practices/bin/check-motion" <<'OLD'
+#!/bin/sh
+if [ "$1" = --files ]; then
+    echo Panel.kt
+    echo panel.css
+elif [ -f .git/practices-motion.hashes ]; then
+    echo "An interrupted first scan would leave a cached pass" >&2
+    exit 1
+fi
+exit 0
+OLD
+out=$(motion_event PostToolUse) && ok || bad "old hook accepts the unchanged app" "$out"
+"$here/bin/install" "$p" >/dev/null
+out=$(motion_event PostToolUse)
+[ $? = 2 ] && grep -q 'check-motion failed' <<<"$out" && ok || bad "new checker reaches cached inputs after install" "$out"
+for want in 'Panel.kt:3' 'Panel.kt:4' 'panel.css:2' 'panel.css:3' 'panel.css:4' 'AnimatedVisibility' 'animateColorAsState' 'transition'; do
+    case $out in *"$want"*) ok ;; *) bad "hook names $want after upgrade" "$out"; break ;; esac
+done
+out=$(motion_event Stop)
+[ $? = 2 ] && grep -q 'panel.css:2' <<<"$out" && ok || bad "Stop returns the unresolved motion findings" "$out"
+cat >"$p/Panel.kt" <<'KT'
+@Composable fun Panel(open: Boolean) {
+    AnimatedVisibility(visible = open) { Text("Details") }
+    Box(Modifier.background(animateColorAsState(if (busy) hot else cold).value))
+    if (selected) { Text("Selected") }
+}
+fun unrelated() { if (open) { Text("Example") } }
+KT
+cat >"$p/panel.css" <<'CSS'
+.row { transition: background-color .16s ease-out; }
+.row:hover { background-color: #444; }
+.panel.open { animation: reveal .2s ease-out; }
+.panel.selected { background: blue; }
+.row:has(>.button[aria-expanded=true]) { background: gray; }
+.row:is(:hover, :focus) { background: gray; }
+@media (prefers-reduced-motion: reduce) { .drawer.expanded {height:100px} }
+CSS
+out=$(motion_event PostToolUse) && ok || bad "fixed app passes without resetting the baseline" "$out"
+# --- check-motion recorded-jump: app-owned evidence also reaches the harness
+p=$(project)
+mkdir -p "$p/docs/design"
+cat >"$p/docs/design/motion.toml" <<'TOML'
+[[change]]
+part = "Caret"
+status = "at-once"
+[[change]]
+part = "Toolbar"
+status = "moves"
+[[change]]
+part = "Row"
+from = "absent"
+to = "listed"
+pattern = "insert"
+reduced = "instant"
+status = "pops"
+TOML
+out=$(printf '{"hook_event_name":"PostToolUse","tool_name":"Edit"}' | "$p/.practices/bin/claude-hook" 2>&1)
+[ $? = 2 ] && grep -q 'motion.toml:13.*Row.*absent.*listed.*insert.*instant' <<<"$out" &&
+    ! grep -Eq 'motion.toml:.*(Caret|Toolbar)' <<<"$out" && ok || bad "hook names the exact recorded jump and recommended pattern" "$out"
+printf '[[change]]\nstatus = "moves"\n' >"$p/docs/design/motion.toml"
+expect 0 "closed contract gaps pass" "$p/.practices/bin/check-motion"
+printf '[[change]]\nstatus = "popz"\n' >"$p/docs/design/motion.toml"
+out=$("$p/.practices/bin/check-motion" 2>&1)
+[ $? = 2 ] && grep -q 'popz' <<<"$out" && ok || bad "unknown status cannot hide an open jump" "$out"
+# --- check-page contextual-review: the hooks return the tasks for this kind of mock
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/review.html" <<'HTML'
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Notice</title>
+<main data-mock="Retry"><nav>Project</nav><div role="alert">New request</div>
+<button aria-expanded="false">More</button><input type="search">
+<svg viewBox="0 0 24 24" width="24" height="24"></svg></main>
+HTML
+out=$("$p/.practices/bin/check-page" design/review.html 2>&1)
+for want in 'first press' 'draft' 'What has already left' 'distinguishing' 'proposal-walk.md.example'; do
+    grep -q "$want" <<<"$out" && ok || bad "missing contextual prompt: $want" "$out"
+done
+for install in fresh updated; do
+    if [ "$install" = updated ]; then
+        printf 'old template\n' >"$p/.practices/docs/templates/proposal-walk.md.example"
+        "$here/bin/install" "$p" >/dev/null
+    fi
+    grep -q 'first press' "$p/.practices/docs/templates/proposal-walk.md.example" &&
+        grep -q 'first press' "$p/.claude/skills/practices-ui-design/SKILL.md" &&
+        grep -q 'grouped details' "$p/.practices/docs/templates/proposal-walk.md.example" &&
+        grep -q 'grouped details' "$p/.claude/skills/practices-ui-design/SKILL.md" &&
+        grep -q 'data-mask-once' "$p/.practices/docs/ui/visual-craft.md" && ok ||
+        bad "$install install should carry the review tasks and pixel declarations" ""
+done
+# --- check-page review-prompts: a missing review gives the agent the actual design tasks
+p=$(project)
+mkdir -p "$p/design"
+printf '<!doctype html><html lang="en"><meta charset="utf-8"><title>Notice</title><body><main data-mock="Retry">Retry</main></body></html>' >"$p/design/retry.html"
+out=$("$p/.practices/bin/check-page" design/retry.html 2>&1)
+[ $? = 1 ] && grep -q 'Who acts next' <<<"$out" && grep -q 'reduced motion' <<<"$out" &&
+    grep -q 'cover the labels' <<<"$out" && ok || bad "the review finding asks for a real interaction and an illustration check" "$out"
+# --- check-ui artwork: compare actual pixels, including a badge on a visible illustration
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/picture.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Notice</title>
+<main data-mock="Notice">
+<div id="bird" style="width:24px;height:24px;background:black;mask-image:linear-gradient(transparent,transparent)"></div>
+<div style="overflow:hidden;height:0"><svg role="img" width="60" height="60"></svg></div>
+<div inert><svg role="img" width="60" height="60"></svg></div>
+<svg role="img" width="64" height="64" aria-label="Connected">
+  <rect width="64" height="64" fill="navy"/>
+  <circle data-art="warning" cx="48" cy="48" r="8" fill="navy"/>
+</svg>
+</main>
+HTML
+out=$("$p/.practices/bin/check-ui" design/picture.html 2>&1)
+[ $? = 1 ] && grep -q '^\[artwork\]' <<<"$out" && grep -q 'bird.*pixel' <<<"$out" &&
+    grep -q 'warning.*pixel' <<<"$out" && ok || bad "the masked bird and the missing badge each fail" "$out"
+sed 's/transparent,transparent/black,black/;s/r="8" fill="navy"/r="8" fill="white"/' "$p/design/picture.html" >"$p/design/visible.html"
+expect 0 "the visible mask and contrasting warning badge pass" "$p/.practices/bin/check-ui" design/visible.html
+# --- check-motion hovertone: native GPUI rows from Crake, plus timed and unrelated closures
+p=$(project)
+cat >"$p/crates/app/src/row.rs" <<'RS'
+use gpui::Styled;
+fn row() {
+    div().hover(move |s| s.bg(surface).text_color(danger))
+        .group_hover("chart", |s| s.opacity(1.))
+        .hover(|s| s.cursor_pointer())
+        .hover(|s| s.bg(tone.value(now)));
+}
+RS
+out=$("$p/.practices/bin/check-motion" 2>&1)
+[ $? = 1 ] && grep -q 'row.rs:3 .hover' <<<"$out" && grep -q 'row.rs:4 .group_hover' <<<"$out" &&
+    ! grep -Eq 'row.rs:[56] ' <<<"$out" && ok || bad "GPUI hover and group_hover need a tone tween, cursor and animated fills pass" "$out"
 # --- check-motion pop: a change you can see moves (ui/behaviour.md), in Rust with GPUI, SwiftUI, React Native and React
 p=$(project)
 mkdir -p "$p/ui/src" "$p/App" "$p/mobile"

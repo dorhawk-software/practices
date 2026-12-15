@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Action matrix</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,select{font:inherit;padding:8px 12px;border:0;margin:8px 0;width:160px}
+main{display:grid;gap:12px}
+#events{overflow:auto;height:56px}
+#events div{height:48px}
+#preview{min-height:44px}
+</style>
+<main data-allow="icon: short text labels only; stack: separate examples in fixture; pop: test results change as live values">
+<select id="sort" aria-label="Mode"><option value="order">First</option><option value="speed">Faster</option></select>
+<div id="options"><div data-id="a">Alpha 54 ms</div><div data-id="b">Beta 31 ms</div></div>
+<button id="swap">Move up</button><div id="winner">Alpha</div>
+<button id="notice">Request C</button><div id="next">A</div><div id="sent">Waiting</div>
+<button id="launch" data-path="/main" aria-current="false">Open editor</button>
+<div id="events"><div>Event A</div><div id="current">Event C</div></div>
+<button id="search">Return to event</button>
+<div id="preview">Private example</div><button id="close">Close preview</button>
+<button id="copy">Copy details</button><button id="change">Change sources</button>
+</main>
+<script>
+const broken=true;
+const $=s=>document.querySelector(s);
+$('#swap').onclick=()=>{
+  if(!broken)$('#options').prepend($('#options').lastElementChild);
+  $('#winner').textContent=broken?'Alpha':'Beta';
+};
+$('#sort').onchange=()=>$('#winner').textContent=broken?'Alpha':'Beta';
+$('#notice').onclick=()=>{
+  $('#next').textContent=broken?'A':'C';$('#sent').textContent=broken?'Sent twice':'Sent once';
+  if(!broken){$('#launch').dataset.path='/worktree';$('#launch').ariaCurrent='page'}
+};
+$('#search').onclick=()=>$('#events').scrollTop=broken?0:48;
+$('#close').onclick=()=>$('#preview').innerText=broken?'Private example':'First\nSecond';
+$('#change').onclick=()=>$('#preview').innerText='Changed';
+$('#copy').onclick=async()=>{
+  const b=$('#copy'), text=$('#preview').innerText;
+  b.disabled=true;
+  await navigator.clipboard.writeText(text);
+  b.disabled=false;
+  if(broken||text===$('#preview').innerText)b.innerText='Copied';
+};
+</script>
+<script type="application/json" data-walk>
+[
+ {"click":"#swap","order":{"#options":["b","a"]},"text":{"#winner":"Beta"}},
+ {"select":"#sort","value":"speed","text":{"#winner":"Beta"}},
+ {"click":"#notice","attributes":{"#launch":{"data-path":"/worktree","aria-current":"page"}},"text":{"#next":"C","#sent":"Sent once"}},
+ {"click":"#search","inView":"#current"},
+ {"click":"#close","exclude":{"#preview":["Private"]},"lines":{"#preview":2}},
+ {"copy":"#copy","source":"#preview","change":"#change","outcome":"resolve","success":"Copied"}
+]
+</script>

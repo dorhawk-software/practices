@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Incoming requests</title>
+<style>
+body{font:16px sans-serif;color:#111;background:white}
+button,input{font:inherit;margin:8px 0;padding:8px 12px}
+section{display:flex;flex-wrap:wrap;gap:12px}
+#history{height:48px;overflow:auto;line-height:24px}
+</style>
+<main data-allow="icon: labels for independent examples; pop: immediate live message values">
+<div id="session" data-id="second">Second session</div>
+<div id="history">Earlier<br>More<br>Recent<br>Latest</div>
+<input id="draft" aria-label="Session"><div id="count">3 waiting</div>
+<section><button id="notice" data-id="C">Inspect C</button><button id="next">Inspect A</button>
+<button id="deliver">Receive D</button><button id="reorder">Reverse order</button></section>
+<div id="question">Question</div><div id="excerpt">Excerpt</div><div id="recipient">Recipient</div>
+<input id="reply" aria-label="Reply">
+<section><button id="later">Later</button><button id="answer">Send reply</button></section>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+const replies={}, items=['A','B','C'];let current;
+const count=()=>$('#count').textContent=items.length+' waiting';
+function openItem(id){
+  current=id;
+  $('#session').dataset.id=id;
+  for(const key of ['question','excerpt','recipient'])$('#'+key).dataset.id=id;
+  $('#reply').value=replies[id]||'';
+  $('#later').hidden=false;
+}
+$('#notice').onclick=()=>openItem(broken?'A':'C');
+$('#next').onclick=()=>openItem('A');
+$('#deliver').onclick=()=>{
+  items.push('D');
+  if(broken){$('#later').hidden=true;$('#draft').value='';$('#history').scrollTop=0}else count();
+};
+$('#later').onclick=()=>{
+  replies[current]=$('#reply').value;
+  $('#session').dataset.id=broken?'first':'second';
+  if(broken)$('#draft').value='';
+  $('#draft').focus();
+};
+$('#reorder').onclick=()=>items.reverse();
+$('#answer').onclick=()=>{
+  items.splice(items.indexOf(current),1);count();
+  if(!broken)$('#notice').hidden=true;
+};
+</script>

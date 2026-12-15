@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three small decisions · Design review</title>
+<style>
+:root{color-scheme:light dark;--paper:#f6f5f0;--surface:#fff;--ink:#202a33;--muted:#52606b;--line:#d5d9d9;--soft:#e9eeef;--blue:#214caa;--wash:#e6eeff;--signal:#ad4a17}
+@media(prefers-color-scheme:dark){
+ :root{--paper:#161b20;--surface:#21282f;--ink:#f3f5f7;--muted:#b7c3cf;--line:#46515b;--soft:#303a45;--blue:#a4c4ff;--wash:#273e60;--signal:#ffb891}
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 32px 48px}
+header,nav,.line,.switch,.folders,.bottom{display:flex;align-items:center;gap:12px}
+header,.line,.bottom{justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+header strong{letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px;padding:8px 14px;border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:600;transition:background-color .16s,color .16s}
+button:hover{background:var(--soft)}
+button[aria-current],button[aria-pressed=true]{color:var(--blue);background:var(--wash)}
+button:disabled{cursor:default;opacity:.5}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.primary{background:var(--blue);color:var(--surface)}
+button.primary:hover{filter:brightness(.92)}
+h1,h2,p{margin:0}
+h1{font:normal clamp(30px,4vw,44px)/1.15 Georgia,serif;letter-spacing:-.025em;margin:28px 0 10px}
+h2{font-size:19px;line-height:1.3}
+p{max-width:65ch}
+small,.muted,footer{color:var(--muted);font-size:14px}
+.exercise{margin:24px 0;display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:36px}
+.surface{background:var(--surface);padding:24px;border-radius:16px;box-shadow:0 4px 16px #1323330a;min-width:0}
+.switch{gap:4px;padding:4px;border-radius:12px;background:var(--soft)}
+.switch button{flex:1;transition:none}
+.switch button[aria-pressed=true]{background:var(--blue);color:var(--surface)}
+.switch button:hover{text-decoration:underline;text-underline-offset:3px}
+.controls{display:grid;gap:16px;min-width:0}
+.answer{display:grid;gap:10px;font-weight:600}
+textarea{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;resize:vertical;background:var(--surface);font-size:15px;font-weight:400}
+.bottom{padding-top:18px;border-top:1px solid var(--line)}
+footer{margin-top:24px}
+#print{background:white;aspect-ratio:1;overflow:hidden;position:relative;box-shadow:0 2px 6px #0002}
+#print img{display:block;position:absolute;top:50%;left:50%;width:100%;height:auto;transform:translate(-50%,-50%);transition:width .24s ease-out,left .24s ease-out,top .24s ease-out;user-select:none;pointer-events:none}
+#print.fill{touch-action:none;cursor:grab}
+#print.fill img{width:var(--width);left:var(--x);top:var(--y)}
+#print.direct img{transition:none}
+#print.drag{cursor:grabbing}
+.adjust{display:grid;gap:8px}
+.adjust input{width:100%;margin:0;min-height:24px;accent-color:var(--blue)}
+.adjust output{font-variant-numeric:tabular-nums}
+#center{color:var(--blue);padding-inline:8px}
+.photo{background:var(--soft);padding:24px}
+.photo .line{margin-top:16px}
+.queue{display:grid;gap:16px}
+.queue ol{min-height:114px}
+.queue .line{justify-content:center;gap:8px}
+.queue .line button{padding-inline:6px}
+.queue .line small{font-size:12px}
+.queue[data-state="3"] .now::before{color:var(--blue)}
+.queue svg{width:100%;max-height:176px;color:var(--ink);display:block}
+.queue ol{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.queue li{display:flex;gap:10px;color:var(--muted)}
+.queue li::before{content:'○';width:18px;text-align:center}
+.queue li.done::before{content:'✓';color:var(--blue)}
+.queue li.now{color:var(--ink);font-weight:600}
+.queue li.now::before{content:'●';color:var(--signal)}
+.queue[data-state="0"] .paper,.queue[data-state="2"] .paper{opacity:0}
+.queue[data-state="1"] .warning,.queue[data-state="3"] .warning{display:none}
+.queue[data-state="1"] .paper{transform:translateY(-28px)}
+.queue[data-state="3"] .paper{transform:translateY(12px)}
+.queue .paper{transition:transform .28s ease-out,opacity .18s}
+.mail{display:grid;grid-template-columns:182px 1fr;min-height:270px;padding:0;margin:24px 0}
+.mail aside{background:var(--soft);padding:16px 10px;border-radius:16px 0 0 16px}
+.mail aside button{text-align:start}
+.mail aside :is(#inbox,#children button):not([aria-current]):hover{background:var(--surface)}
+.folders{gap:0;margin:6px 0;border-radius:8px;transition:background-color .16s}
+.folders:hover,.folders:focus-within{background:var(--surface)}
+.folders button:is(:hover,:focus-visible){background:transparent;color:var(--blue)}
+#clients:hover{text-decoration:underline;text-underline-offset:3px}
+#disclose:hover path{stroke-width:2.5}
+.folders:has([aria-current]){background:var(--wash)}
+#disclose{width:40px;padding:8px;display:grid;place-items:center}
+#disclose svg{transition:transform .18s}
+#disclose[aria-expanded=true] svg{transform:rotate(90deg)}
+#clients{flex:1;padding-inline:8px}
+#inbox{width:100%;padding-left:48px}
+#children{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s ease-out}
+#children.open{grid-template-rows:1fr}
+#children>div{overflow:hidden;padding-left:40px}
+#children button{position:relative;width:100%;font-weight:400;padding-inline:24px 4px;display:flex;align-items:center;gap:6px}
+#children button::before{content:"";position:absolute;left:8px;top:-20px;height:40px;width:10px;border:solid var(--muted);border-width:0 0 1px 1px;border-bottom-left-radius:5px}
+#children button:first-child::before{top:0;height:20px}
+#children svg{flex:none;color:var(--muted)}
+#children button:focus-visible{outline-offset:-2px}
+article{padding:24px;min-width:0}
+article h2{margin:16px 0 8px}
+.mailtask{display:grid;gap:12px}
+.mail~.answer{margin:16px 0 24px}
+summary{cursor:pointer;font-weight:600}
+#report{min-height:280px;margin:16px 0}
+@media(max-width:720px){
+ main{padding:16px}
+ nav{width:100%;gap:8px}
+ nav button{flex:1;padding-inline:6px}
+ .exercise{grid-template-columns:1fr;gap:20px;margin:18px 0}
+ .surface:not(.mail){padding:16px}
+ .mail{grid-template-columns:148px 1fr}
+ .mail aside{padding:12px 4px}
+ #inbox{padding-inline:36px 2px}
+ #children>div{padding-left:28px}
+ #clients{padding:6px 4px}
+ #disclose{width:32px}
+ article{padding:16px 10px}
+ article p{font-size:14px}
+ .bottom{gap:10px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main data-allow="icon: short text labels for review tasks">
+  <header><strong>Design review</strong>
+    <nav aria-label="Exercises">
+      <button data-page="0" aria-current="step">1 · Photo</button>
+      <button data-page="1">2 · Print</button>
+      <button data-page="2">3 · Mail</button>
+    </nav>
+  </header>
+  <section data-mock="Square print" data-reviewed="GPT 2026-12-15 1b12d03b" data-allow="pop: direct navigation between independent review exercises">
+    <h1 tabindex="-1">A square print</h1>
+    <p>You’re ordering a print for the group. Try both settings, then leave the one you’d order selected.</p>
+    <div class="exercise">
+      <div class="surface photo">
+        <div id="print" data-allow="clip: square print intentionally crops the photo">
+          <!-- Source: https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1080&q=85&fit=max -->
+          <img src="outing.jpg" alt="Eight friends sitting together by the water" draggable="false">
+        </div>
+        <div class="line"><small>Square · 20 × 20 cm</small><small>Photo: Unsplash</small></div>
+      </div>
+      <div class="controls">
+        <div class="switch" role="group" aria-label="Photo placement" data-allow="gap: adjoining placement segments">
+          <button id="fit" aria-pressed="true">Fit</button><button id="fill" aria-pressed="false">Fill</button>
+        </div>
+        <div class="adjust">
+          <div class="line"><label for="zoom">Zoom</label><output id="magnification" for="zoom">100%</output></div>
+          <input id="zoom" type="range" min="100" max="300" value="100" disabled>
+          <div class="line"><label for="position">Horizontal position</label><button id="center" disabled>Reset crop</button></div>
+          <input id="position" type="range" min="0" max="100" value="50" disabled>
+          <label for="vertical">Vertical position</label>
+          <input id="vertical" type="range" min="0" max="100" value="50" disabled>
+        </div>
+        <p class="muted">In Fill, scroll or pinch over the photo to zoom. Drag to move it.</p>
+        <label class="answer">Which detail helped you choose?
+          <textarea id="photo-note" rows="3"></textarea>
+        </label>
+      </div>
+    </div>
+    <div class="bottom"><small>Preview only. Nothing gets ordered.</small><button class="primary" data-page="1">Next: print queue →</button></div>
+  </section>
+  <section hidden data-mock="Printer" data-reviewed="GPT 2026-12-15 aa833c34" data-allow="pop: direct navigation between independent review exercises">
+    <h1 tabindex="-1">A shared printer</h1>
+    <p>You sent a report from your desk. Read the queue first, then compare the illustrated version at the same step.</p>
+    <div class="exercise">
+      <div class="surface queue" data-state="0">
+        <div class="switch" role="group" aria-label="Queue version" data-allow="gap: adjoining preview segments">
+          <button id="plain" aria-pressed="true">Text only</button><button id="drawing" aria-pressed="false">Illustrated</button>
+        </div>
+        <div><h2>Quarterly report.pdf</h2><p class="muted">Cedar · Floor 2, beside the lifts</p></div>
+        <svg hidden viewBox="0 0 340 166" aria-label="Printer status" role="img">
+          <g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="var(--surface)">
+            <path d="M75 143H265" stroke="var(--line)"/>
+            <path d="M112 65V29h116v36" fill="var(--soft)"/>
+            <g class="paper"><path d="M126 64V35h88v29"/><path d="M139 46h58m-58 9h36" stroke="var(--blue)"/></g>
+            <rect x="85" y="58" width="170" height="70" rx="12" fill="var(--soft)"/>
+            <path d="M102 80h14m-14-6h14"/><circle cx="235" cy="76" r="4" fill="var(--blue)"/>
+            <path d="M111 128V96h118v32" fill="var(--surface)"/>
+            <path d="M107 128h126l9 15H98z" fill="var(--soft)"/>
+            <g id="output" hidden><path d="M125 105h90l8 32H117z"/><path d="M138 113h64m-66 8h46" stroke="var(--blue)"/></g>
+            <g class="warning" stroke="var(--signal)">
+              <path d="M251 12l18 31h-36z"/><path d="M251 23v8m0 5v.5"/>
+              <path id="empty" d="M196 24h-52v26h52z" stroke-dasharray="4 5"/>
+            </g>
+            <g id="jam" hidden stroke="var(--signal)"><path d="M121 106h97l-9 7 11 8-11 7h-88l9-8-10-6z"/></g>
+          </g>
+        </svg>
+        <ol><li class="done">Document received</li><li class="done">Document processed</li><li class="now" id="status" aria-live="polite">Waiting for paper</li><li id="last">Printing</li></ol>
+        <div class="line"><button id="prev" disabled>← Back</button><small id="step">Scenario 1 of 4</small><button id="next">Next →</button></div>
+      </div>
+      <div class="controls">
+        <label class="answer">Who acts next, and where?
+          <textarea id="queue-note" rows="2"></textarea>
+        </label>
+        <label class="answer">Step through the queue. What, if anything, does the drawing help you decide?
+          <textarea id="drawing-note" rows="3"></textarea>
+        </label>
+      </div>
+    </div>
+    <div class="bottom"><small>Sample queue · No connection to a printer</small><button class="primary" data-page="2">Next: mail →</button></div>
+  </section>
+  <section hidden data-mock="Mailbox" data-reviewed="GPT 2026-12-15 208f2818" data-allow="pop: direct navigation between independent review exercises">
+    <h1 tabindex="-1">Your mailbox</h1>
+    <div class="mailtask"><p id="task" aria-live="polite">Show the folders inside Clients while keeping the message you’re reading open.</p></div>
+    <div class="mail surface">
+      <aside aria-label="Folders" data-allow="gap: adjoining folder navigation targets; stack: rows in a mailbox tree">
+        <button id="inbox" aria-current="page">Inbox</button>
+        <div class="folders">
+          <button id="disclose" aria-label="Show folders inside Clients" aria-expanded="false" aria-controls="children">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="clients">Clients</button>
+        </div>
+        <div id="children" role="group" aria-labelledby="clients" inert><div>
+          <button id="acme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path id="folder" d="M1.5 4a1 1 0 0 1 1-1H6l1.5 2h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"/></svg>ACME</button>
+          <button id="globex"><svg width="16" height="16" aria-hidden="true"><use href="#folder"/></svg>Globex</button>
+        </div></div>
+      </aside>
+      <article aria-live="polite"><small>Inbox</small><h2>Friday’s review</h2><p>The meeting is at ten. Please bring the latest prints.</p></article>
+    </div>
+    <div class="line"><small id="progress" role="status">Task 1 of 2</small><button class="primary" id="advance">Try second task →</button></div>
+    <label class="answer">What did you expect your first click to do? Was anything surprising?
+      <textarea id="mail-note" rows="2"></textarea>
+    </label>
+    <div class="bottom" id="finish" hidden><small>Review your answers before sharing.</small><button class="primary" id="review">Review answers →</button></div>
+  </section>
+  <section hidden>
+    <h1 tabindex="-1">Your observations</h1>
+    <p>Copy these notes into the chat. Use the tabs above to revisit any exercise.</p>
+    <textarea id="report" aria-label="Review notes" readonly></textarea>
+    <div class="line"><span id="copied" role="status"></span><button class="primary" id="copy">Copy answers</button></div>
+  </section>
+  <footer>Answers stay in this tab. Copy them before refreshing or closing the page.</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const pages=[...document.querySelectorAll('main>section')];
+function show(n){
+  pages.forEach((p,i)=>p.hidden=i!==n);
+  for(const b of document.querySelectorAll('nav button')){
+    if(+b.dataset.page===n)b.setAttribute('aria-current','step');
+    else b.removeAttribute('aria-current');
+  }
+  pages[n].querySelector('h1').focus({preventScroll:true});
+  scrollTo(0,0);
+}
+for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>show(+b.dataset.page);
+function toggle(a,b,on){
+  $(a).setAttribute('aria-pressed',String(!on));
+  $(b).setAttribute('aria-pressed',String(on));
+}
+const printBox=$('#print'),slider=$('#position'),vertical=$('#vertical'),zoom=$('#zoom');
+const pointers=new Map();
+// Position is the image centre relative to the frame, in frame widths.
+let scale=1,x=0,y=0;
+const clamp=(v,bound)=>Math.max(-bound,Math.min(bound,v));
+function ratio(){
+  const image=printBox.querySelector('img');
+  return image.naturalWidth/image.naturalHeight || 1080/608;
+}
+function crop(){
+  const w=ratio()*scale;
+  x=clamp(x,(w-1)/2);
+  y=clamp(y,(scale-1)/2);
+  printBox.style.setProperty('--width',`${100*w}%`);
+  printBox.style.setProperty('--x',`${50+100*x}%`);
+  printBox.style.setProperty('--y',`${50+100*y}%`);
+  slider.value=50-100*x/(w-1);
+  vertical.value=scale>1?50-100*y/(scale-1):50;
+  zoom.value=scale*100;
+  $('#magnification').value=slider.disabled?'—':zoom.value+'%';
+  vertical.disabled=slider.disabled||scale===1;
+}
+function magnify(next,anchor,move={x:0,y:0}){
+  next=Math.max(1,Math.min(3,next));
+  const factor=next/scale;
+  x=anchor.x+(x-anchor.x)*factor+move.x;
+  y=anchor.y+(y-anchor.y)*factor+move.y;
+  scale=next;
+  printBox.classList.add('direct');
+  crop();
+}
+function placement(fill){
+  toggle('#fit','#fill',fill);
+  printBox.classList.remove('direct');
+  printBox.classList.toggle('fill',fill);
+  slider.disabled=zoom.disabled=$('#center').disabled=!fill;
+  crop();
+}
+placement(false);
+$('#fit').onclick=()=>placement(false);
+$('#fill').onclick=()=>placement(true);
+$('#center').onclick=()=>{scale=1;x=y=0;printBox.classList.remove('direct');crop()};
+zoom.oninput=()=>magnify(zoom.value/100,{x:0,y:0});
+slider.oninput=()=>{x=(.5-slider.value/100)*(ratio()*scale-1);crop()};
+vertical.oninput=()=>{y=(.5-vertical.value/100)*(scale-1);crop()};
+function point(e){
+  const r=printBox.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width-.5,y:(e.clientY-r.top)/r.height-.5};
+}
+printBox.addEventListener('wheel',e=>{
+  if(slider.disabled)return;
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?printBox.clientHeight:1);
+  if(!delta||(!e.ctrlKey&&((scale===1&&delta>0)||(scale===3&&delta<0))))return;
+  e.preventDefault();
+  magnify(scale*Math.exp(-delta*(e.ctrlKey ? .01 : .002)),point(e));
+},{passive:false});
+function gesture(){
+  const [a,b]=pointers.values();
+  if(!b)return {...a,distance:0};
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(a.x-b.x,a.y-b.y)};
+}
+printBox.onpointerdown=e=>{
+  if(slider.disabled||e.button!==0||pointers.size>=2)return;
+  pointers.set(e.pointerId,point(e));
+  printBox.setPointerCapture(e.pointerId);
+  printBox.classList.add('drag');
+};
+printBox.onpointermove=e=>{
+  if(!pointers.has(e.pointerId))return;
+  const before=gesture();
+  pointers.set(e.pointerId,point(e));
+  const after=gesture();
+  magnify(before.distance?scale*after.distance/before.distance:scale,before,{x:after.x-before.x,y:after.y-before.y});
+};
+printBox.onlostpointercapture=e=>{
+  pointers.delete(e.pointerId);
+  if(!pointers.size)printBox.classList.remove('drag');
+};
+
+const states=['Waiting for paper','Printing page 1 of 2','Paper jam','Ready to collect'];
+let step=0;
+const queue=$('.queue'),picture=$('.queue svg');
+function change(n){
+  step=n;
+  queue.dataset.state=n;
+  $('#status').textContent=states[n];
+  $('#last').hidden=n!==0;
+  $('#prev').disabled=n===0;
+  $('#next').disabled=n===states.length-1;
+  $('#step').textContent=`Scenario ${n+1} of ${states.length}`;
+  picture.setAttribute('aria-label',states[n]);
+  $('#output').toggleAttribute('hidden',n!==3);
+  $('#empty').toggleAttribute('hidden',n!==0);
+  $('#jam').toggleAttribute('hidden',n!==2);
+}
+$('#prev').onclick=()=>change(step-1);
+$('#next').onclick=()=>change(step+1);
+function illustrate(on){
+  toggle('#plain','#drawing',on);
+  picture.toggleAttribute('hidden',!on);
+}
+$('#plain').onclick=()=>illustrate(false);
+$('#drawing').onclick=()=>illustrate(true);
+
+const messages={
+  inbox:['Inbox','Friday’s review','The meeting is at ten. Please bring the latest prints.'],
+  clients:['Clients','Overview','Two folders, four conversations.'],
+  acme:['ACME','Print order','Please confirm the quantity.'],
+  globex:['Globex','Final proof','The proofs are ready.']
+};
+const paths=[[],[]],solved=[false,false];
+let task=0,current='inbox',expanded=false;
+function navigate(id){
+  current=id;
+  for(const b of document.querySelectorAll('aside button:not(#disclose)')){
+    if(b.id===id)b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  }
+  [...$('article').children].forEach((e,i)=>e.textContent=messages[id][i]);
+}
+function fold(open){
+  expanded=open;
+  $('#children').classList.toggle('open',open);
+  $('#children').inert=!open;
+  $('#disclose').setAttribute('aria-expanded',String(open));
+  $('#disclose').setAttribute('aria-label',`${open?'Hide':'Show'} folders inside Clients`);
+}
+for(const b of document.querySelectorAll('aside button'))b.onclick=()=>{
+  if(!solved[task])paths[task].push(b.id==='disclose'?'Arrow':b.textContent);
+  if(b.id==='disclose')fold(!expanded);
+  else navigate(b.id);
+  solved[task] ||= task===0?expanded&&current==='inbox':!expanded&&current==='clients';
+  if(solved[task])$('#progress').textContent=`Task ${task+1} of 2 · Reached`;
+};
+$('#advance').onclick=()=>{
+  task=1;
+  navigate('inbox');
+  fold(false);
+  $('#task').textContent='Open the Clients overview without revealing its folders.';
+  $('#progress').textContent='Task 2 of 2';
+  $('#advance').hidden=true;
+  $('#finish').hidden=false;
+  $('#inbox').focus();
+};
+function note(id){return $(id).value.trim()||'No note'}
+$('#review').onclick=()=>{
+  $('#report').value=[
+    `Photo: ${slider.disabled?'Fit':`Fill, zoom ${zoom.value}%, horizontal ${slider.value}%, vertical ${vertical.value}%`}. ${note('#photo-note')}`,
+    `Print queue: ${note('#queue-note')}`,
+    `Drawing: ${note('#drawing-note')}`,
+    ...paths.map((path,i)=>`Mail ${i+1}: ${path.join(' → ')||'Not attempted'} (${solved[i]?'reached':'not reached'})`),
+    `Mail feedback: ${note('#mail-note')}`
+  ].join('\n\n');
+  $('#copied').textContent='';
+  show(3);
+};
+$('#copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('#report').value);
+    $('#copied').textContent='Copied';
+  }catch{
+    $('#report').select();
+    $('#copied').textContent='Selected. Press ⌘C or Ctrl+C.';
+  }
+};
+</script>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Existing controls</title>
+<style>
+body{background:white;color:#222;font:16px sans-serif;margin:24px}
+main{width:360px;display:grid;gap:16px}
+button,input{font:inherit;color:inherit;padding:8px 12px;border:0;background:#eee}
+[role=option],button{display:flex;align-items:center;gap:8px}
+[role=option]{padding:10px 12px;background:#eee;border-radius:8px}
+[role=option] i{width:20px}
+#chosen{border-bottom:1px solid #444}
+#fallback i{margin-left:auto}
+#project{justify-content:space-between;padding-right:2px}
+#send{background:#fff}#send svg{color:#aaa}
+[role=search]{border:1px solid #444;padding:6px}
+input:focus{outline:2px solid blue}
+nav{display:flex;gap:12px}
+nav span{display:block;width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fixed [role=listbox]{display:grid;gap:10px}
+.fixed #chosen{border-color:transparent}
+.fixed #fallback i{margin-left:0}
+.fixed #project{padding-right:12px}
+.fixed #send svg{color:inherit}
+.fixed input:focus{outline:none}
+.fixed [role=search]:focus-within{outline:2px solid blue}
+.fixed nav span{width:auto}
+</style><body>
+<main data-mock="Projects" data-allow="icon: some actions use words alone; gap: list options share their edges">
+<div role="listbox">
+<div role="option" id="chosen" aria-selected="true"><i>A</i><span>Alpha</span></div>
+<div role="option" id="fallback"><i>B</i><span>Beta</span></div>
+<div role="option"><i></i><span>Gamma</span></div>
+<div role="option" aria-level="2" style="padding-left:32px"><i>D</i><span>Delta</span></div>
+</div>
+<button id="project" aria-haspopup="listbox"><span>Project</span><svg width="16" height="16"><path d="M1 4L8 12L15 4" stroke="currentColor" fill="none"/></svg></button>
+<button id="send"><svg width="16" height="16" fill="currentColor"><rect width="16" height="16"/></svg>Send</button>
+<div role="search"><span>Find</span><input id="query" type="search" aria-label="Find"></div>
+<nav><span>Repository East</span><span>Repository West</span></nav>
+<div role="tablist"><button role="tab" id="wrong" aria-selected="true" aria-controls="hidden" onclick="this.ariaSelected='true';document.getElementById('hidden').hidden=false">Sessions</button></div>
+<button id="frozen" aria-expanded="true" aria-controls="hidden">Details</button><div hidden id="hidden">Details</div>
+</main>

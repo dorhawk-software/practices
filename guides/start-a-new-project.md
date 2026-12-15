@@ -88,7 +88,7 @@ The kit's language-neutral part guards every commit, in any language:
 
 ```sh
 git clone https://github.com/dorhawk-software/practices ~/src/practices
-~/src/practices/bin/install .
+~/src/practices/bin/install --templates .
 .practices/bin/install-hooks
 ```
 
@@ -98,8 +98,8 @@ git clone https://github.com/dorhawk-software/practices ~/src/practices
 - **commit-msg:** no session IDs or session links, and no private names, in
   the message (`check-commit-msg`;
   [common/commits.md](../common/commits.md)).
-- Neither runs a compiler or needs more than git and bash. Pre-commit
-  also runs the checks of the files committed (boards, copy, code), and
+- Install the project’s language toolchain, Python 3 for source checks,
+  and Node and Chrome for boards. Pre-commit runs the checks of the files committed (boards, copy, code), and
   the lint gate when code is: the Rust gate for Rust files, the JS/TS gate
   and the tests for JavaScript or TypeScript (step 7), and the gate for
   Swift, Kotlin, Java, Go, Python or Dart.

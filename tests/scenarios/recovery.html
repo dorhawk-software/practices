@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Notice</title>
+<style>
+body{font:16px sans-serif;background:white;color:#111}
+button{font:inherit;padding:8px;margin:8px 0}
+section{display:flex;gap:12px;flex-wrap:wrap}
+</style>
+<main data-allow="icon: words only in fixture; pop: instant sample service values">
+<section><button id="discreet">Discreet</button><button id="dismiss">Hide notice</button><button id="defer">Later</button><button id="return">Resume</button></section>
+<div id="notice" data-id="C">ACME</div><button id="tray" data-id="C" class="pending">Retry connection</button>
+<div id="route">Previous tunnel</div><div id="status">Ready</div><div id="reading">Connected</div>
+<section><button id="retry">Retry</button><button id="cancel" hidden>Cancel retry</button><button id="late">Late success</button><button id="disconnect">Disconnect</button></section>
+<section><button id="noButtons">No buttons</button><button id="off">Notifications off</button><button id="enabled">New notice</button></section></main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+let waiting=false;
+$('#discreet').onclick=()=>{
+  $('#notice').innerHTML='<span>Check connection</span>';
+  $('#notice span').title=broken?'wiki.example':'';
+};
+$('#dismiss').onclick=()=>$('#notice').hidden=true;
+$('#defer').onclick=()=>$('#tray').hidden=true;
+$('#return').onclick=()=>$('#tray').hidden=false;
+$('#tray').onclick=e=>{
+  if(!broken){e.target.classList.remove('pending');$('#notice').hidden=true}
+  $('#status').textContent='Refused';
+};
+function deliver(id,visible,actions){
+  const notice=$('#notice'),tray=$('#tray');
+  tray.dataset.id=notice.dataset.id=id;
+  tray.hidden=false;tray.classList.add('pending');
+  notice.hidden=!visible;
+  notice.textContent='Review connection';
+  if(actions){
+    const button=document.createElement('button');
+    button.textContent='Retry connection';
+    button.onclick=()=>{
+      if(!broken){tray.hidden=true;tray.classList.remove('pending')}
+      notice.hidden=true;$('#status').textContent='Answered';
+    };
+    notice.append(button);
+  }
+}
+$('#noButtons').onclick=()=>deliver('D',true,false);
+$('#off').onclick=()=>deliver('E',broken,false);
+$('#enabled').onclick=()=>deliver('F',true,true);
+$('#retry').onclick=()=>{waiting=true;$('#cancel').hidden=false;$('#cancel').focus()};
+$('#cancel').onclick=()=>{
+  waiting=false;$('#cancel').hidden=true;$('#status').textContent='Cancelled';
+  if(!broken)$('#retry').focus();
+};
+$('#late').onclick=()=>{
+  if(waiting||broken){$('#route').textContent='New tunnel';$('#status').textContent='Connected'}
+};
+$('#disconnect').onclick=()=>{
+  $('#status').textContent='Cannot check traffic';
+  if(!broken)$('#reading').textContent='Unavailable';
+};
+</script>

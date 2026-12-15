@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Switch</title>
+<style>
+body{background:white;color:#222;font:16px sans-serif}
+button{font:inherit;border:none;background:transparent;color:inherit;width:100px;height:40px;padding:8px}
+.track{position:relative;display:flex;gap:8px;margin-bottom:16px}
+.fill{position:absolute;background:#ddd;width:100px;height:40px;z-index:-1}
+#badge{height:20px;width:20px;background:#224}
+#panel{position:relative;width:200px;height:32px}
+#below{width:200px}
+.covered:after{content:"";position:absolute;inset:0;background:white}
+#extra{display:none}
+</style>
+<main data-allow="icon: short text labels only; align: simulated row of segments">
+<div class="track"><div class="fill" id="pill"></div><div class="fill" id="extra"></div><button id="one" aria-pressed="true">First</button><button id="two" aria-pressed="false">Second</button></div>
+<div id="panel">List</div><div id="badge" hidden></div>
+<div class="track"><button id="fold" aria-expanded="false">Expand</button><button id="page" aria-current="false">Open</button></div>
+<div id="below">More</div>
+</main>
+<script>
+const broken=true;
+const $=s=>document.querySelector(s);
+$('#two').onclick=()=>{
+  $('#one').ariaPressed='false';$('#two').ariaPressed='true';
+  $('#badge').hidden=false;
+  if(broken){
+    $('#badge').style.background='white';$('#panel').className='covered';$('#below').style.marginLeft='15px';
+  }
+  $('#pill').style.transform='translateX(108px)';
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(broken) {
+    $('#extra').style.display='block';
+    $('#extra').animate([{opacity:1},{opacity:0}],240).onfinish=()=>$('#extra').style.display='none';
+    $('#pill').animate([{opacity:0},{opacity:1}],240);
+    $('#two').animate([{translate:'0px'},{translate:'6px'},{translate:'0px'}],240);
+  } else $('#pill').animate([{transform:'translateX(0px)'},{transform:'translateX(108px)'}],240);
+};
+$('#fold').onclick=()=>{$('#fold').ariaExpanded='true';if(broken)$('#page').ariaCurrent='page'};
+</script>
+<script type="application/json" data-walk>
+[
+ {"click":"#two","slide":".fill","steady":"#two","paint":["#badge","#panel"],"align":["#panel","#below"]},
+ {"click":"#fold","independent":"#page"}
+]
+</script>

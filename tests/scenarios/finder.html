@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Find a project</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{font:inherit;border:none;padding:8px;line-height:20px}
+section{display:flex;gap:12px;margin:12px 0}
+#results{height:220px;max-width:320px;overflow:auto;scrollbar-width:none}
+#results button{display:block;width:100%;text-align:left;margin-bottom:8px}
+#selected{background:#ace}#range{font-family:monospace}
+</style>
+<main data-allow="icon: short text labels only; pop: instant sample list changes">
+<section><button id="task">Task</button><button id="all">All projects</button></section>
+<input id="filter" type="search" aria-label="Project">
+<section><button id="earlier">Earlier</button><button id="later">Later</button></section>
+<div id="range"></div><div id="results"></div>
+<div id="empty" hidden>No matches</div><div id="inspector">Project 17</div>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+const results=$('#results'), projects=Array.from({length:20},(_,i)=>i+1);
+let all=false,selected=17;
+function range(){
+  const start=Math.round(results.scrollTop/44),total=results.childElementCount;
+  $('#range').textContent=total>1?`${start+1}–${Math.min(start+5,total)} of ${total}`:total?'1 of 1':'No results';
+}
+function draw(){
+  const ids=(all?projects:[selected]).filter(n=>`Project ${n}`.includes($('#filter').value));
+  if(broken&&!ids.length)ids.push(selected);
+  results.replaceChildren();
+  for(const id of ids){
+    const b=document.createElement('button');
+    b.textContent=`Project ${id}`;b.dataset.id=id;
+    if(id===selected){b.id='selected';b.ariaCurrent='true'}
+    b.onclick=()=>{selected=id;draw()};
+    results.append(b);
+  }
+  $('#inspector').hidden=!ids.includes(selected);
+  $('#inspector').textContent=`Project ${selected}`;
+  $('#inspector').dataset.id=broken?ids[0]:selected;
+  $('#empty').hidden=ids.length!==0;
+  results.scrollTop=broken?0:Math.floor(ids.indexOf(selected)/5)*220;
+  range();
+}
+$('#task').onclick=()=>{all=false;draw()};
+$('#all').onclick=()=>{all=true;draw()};
+$('#earlier').onclick=()=>{results.scrollTop-=220;range()};
+$('#later').onclick=()=>{results.scrollTop+=220;range()};
+$('#filter').oninput=draw;
+draw();
+</script>

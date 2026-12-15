@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Find a project</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+div{display:flex;width:320px;background:#eee;align-items:center;padding:8px;gap:12px;margin-bottom:16px}
+input{font:inherit;background:transparent;border:none;outline:none}
+div:focus-within{outline:2px solid #146}
+.broken #keyboard.tabbed:focus,.broken #pointer.clicked:focus{outline:2px solid #146}
+.broken #shadow.tabbed:focus{box-shadow:inset 0 0 0 2px #146}
+</style>
+<body class="broken">
+<div><span>Find</span><input id="keyboard" type="search" aria-label="Project"><span>Clear</span></div>
+<div><span>Find</span><input id="pointer" type="search" aria-label="Folder"><span>Clear</span></div>
+<div><span>Find</span><input id="shadow" type="search" aria-label="File"><span>Clear</span></div>
+<script>
+document.addEventListener('keydown',e=>{if(e.key==='Tab')document.querySelectorAll('input').forEach(n=>n.className='tabbed')});
+document.addEventListener('pointerdown',e=>e.target.className='clicked');
+</script>

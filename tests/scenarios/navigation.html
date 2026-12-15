@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>History and plans</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{font:inherit;margin:8px 0;padding:8px 12px}
+section,nav{display:flex;gap:12px}
+nav{flex-direction:row-reverse}
+#list{height:100px;overflow:auto}#list div{height:28px}
+#list header,#list footer{position:sticky;background:white;height:20px;padding-inline:8px}
+#list header{top:0}#list footer{bottom:0}
+</style>
+<main data-allow="icon: short text labels only; pop: individual live sample values">
+<section><button id="fold" aria-expanded="false">Details</button><nav id="groups">
+<button id="a" aria-current="page">Plan A</button><button id="b" aria-current="false">Plan B</button></nav></section>
+<section><button id="jump">Jump to event</button><input id="search" aria-label="Search"></section>
+<div id="list" hidden><header>History</header><div data-id="event-1">Event 1</div><div data-id="event-2">Event 2</div><div data-id="event-3">Event 3</div><div data-id="event-4">Event 4</div><div data-id="event-5">Event 5</div><footer>Waiting</footer></div>
+<div id="plan">A</div><section><button id="weeklyA">Weekly</button><button id="weeklyB">Weekly</button></section>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+function select(id){
+  $('#a').ariaCurrent=id==='a'?'page':'false';$('#b').ariaCurrent=id==='b'?'page':'false';
+  $('#plan').textContent=id.toUpperCase();
+}
+$('#a').onclick=()=>select('a');
+$('#b').onclick=()=>{select('b');if(broken)$('#fold').ariaExpanded='false'};
+$('#fold').onclick=e=>{
+  e.target.ariaExpanded=String(e.target.ariaExpanded!=='true');
+  $('#list').hidden=e.target.ariaExpanded!=='true';
+  if(broken)select('b');
+};
+$('#jump').onclick=()=>{
+  $('#fold').ariaExpanded='true';$('#list').hidden=false;
+  const old=$('#selected'),next=old?.dataset.id==='event-5'?2:5;
+  if(old)old.removeAttribute('id');
+  const row=$(`[data-id="event-${next}"]`);
+  row.id='selected';
+  $('#list').scrollTop+=row.getBoundingClientRect().top-$('#list').getBoundingClientRect().top-36;
+};
+let offset;
+$('#search').oninput=()=>{
+  offset=$('#list').scrollTop;
+  $('#list').scrollTop=0;
+};
+$('#search').onkeydown=e=>{
+  if(e.key==='Escape'){
+    e.target.value='';
+    $('#list').scrollTop=offset;
+    if(broken){$('#list').scrollTop=0;$('#groups').prepend($('#b'))}
+  }
+};
+for(const id of ['A','B'])$('#weekly'+id).onclick=()=>{
+  if(!broken){select(id.toLowerCase());$('#plan').textContent=id+' weekly'}
+};
+</script>

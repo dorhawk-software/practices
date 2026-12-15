@@ -452,10 +452,11 @@ simplest thing: it cut.
 - An instant change on purpose (a caret, a jump you asked for) is marked
   `// practices-allow pop: <the reason>`.
 
-**Check.** `check-motion` (pop) reads three stacks. In Rust with GPUI (a
+**Check.** `check-motion` (pop) reads source files. In Rust with GPUI (a
 `.rs` file with a `gpui::` path): a style switched by `if` or `match`, or
 set in `.when(cond, …)`, and a child shown by `.when`, unless its value
-comes from a tween. In SwiftUI: a view shown by `if` on a Bool `@State`
+comes from a tween. It also checks direct styles in `.hover` and
+`.group_hover`. In SwiftUI: a view shown by `if` on a Bool `@State`
 or `@Binding` with no `.transition`, and a look switched by `flag ? a :
 b`, unless the flag is animated where it's set (in any file) or followed
 by `.animation(_:value:)`. In React Native and React: an element shown by
@@ -464,21 +465,124 @@ animates its own entry or the file uses `LayoutAnimation` or
 `AnimatePresence`. A selection, a press, the theme and a bare call (the
 platform's) are left alone. A change made by the drawing's structure (an
 element drawn in another layer, a list that drops a row) can't be read
-in code; it shows in the frames:
-- `check-ui` (pop) presses each control on a board with motion allowed,
-  up to 16, and compares every element before the press, two frames
+in code; it shows in the frames.
+
+In Compose, `if (open) { Text(...) }` cuts straight to the new state.
+Use `AnimatedVisibility(visible = open)` and drive a conditional
+background with `animateColorAsState`. In CSS, give `.row` a
+`transition: background-color 160ms ease-out` for `.row:hover`.
+The checker pairs common state classes with their resting selectors
+in the same file. Review inherited transitions and complex selectors.
+Lint, the agent hook and pre-commit run `check-motion`.
+
+When `docs/design/motion.toml` exists, Python 3.11 or newer reads
+its `[[change]]` entries. `status = "pops"` reports the part, change,
+intended pattern and reduced form. `moves` and `at-once` pass.
+Use window tests to verify those claims. A changed label cannot prove
+the view actually moved. Jay’s Rust alone missed seven recorded jumps.
+
+- `check-ui` (pop) presses up to 16 controls with motion allowed.
+  When the widest layout offers more disclosures than the phone preview,
+  it tries up to four more there. It compares every element before the press, two frames
   after it and once it settles. An element that already looks final two
   frames in, with nothing animating it or anything around it, appeared,
-  vanished or changed its look in one frame. It doesn't press a
-  selection (a tab, a radio, anything `aria-selected` or `aria-pressed`),
-  a field, or a link that leaves the page. The look of the pressed
+  vanished or changed its look in one frame. It skips fields, selections and links that leave the page in this sample.
+  It also tries eligible menu triggers beyond the limit. Separately, it
+  checks up to four linked actions: inactive tabs with `aria-controls`
+  and `aria-current` controls beside a disclosure. The look of the pressed
   control, and of everything that holds it, is left alone. A deliberate one is marked `data-allow="pop: <reason>"`.
+- Watch the outgoing row too. Jay kept its old fill until cleanup.
+  Fade that fill as the new row opens. The browser check catches a large
+  alpha change on a moving element without a background tween. It also
+  points at up to six visible hover styles per sampled layout in both
+  themes. A foreground or background that cuts, a moving target or
+  newly unreadable text fails. Check inside the open menu too.
+- Watch the controls inside the fold. In Jay, a checkbox could jump
+  when the folding class came off even though its label stayed still.
+  `check-ui` samples controls inside height, max-height, block-size and
+  grid row animations. It measures each box relative to its moving row.
+  After three stable samples inside the row, a lasting shift or resize
+  over half a CSS pixel at cleanup fails. Keep the final padding and
+  alignment during the fold. Remove only the temporary clipping.
+  Review the painted marks at 1× and 2×: the box can stay still while
+  the drawing changes.
 - A GPUI app logs its pops in a debug build
   ([rust/gpui.md](../rust/gpui.md#a-pop-watcher-in-debug-builds)).
 - SwiftUI and React Native have no watcher yet
-  ([ROADMAP.md](../ROADMAP.md)). Compose and CSS files aren't read yet.
+  ([ROADMAP.md](../ROADMAP.md)).
 
 Whether the motion fits is review.
+
+## A proposal is tried in use
+
+**What.** Replay the interaction that proves two views agree. Name the
+visible result and the control that must stay still.
+
+**Why.** Jay’s Claude settings appeared beneath another plan. Crake
+reported an open panel while its picture still showed it folded.
+
+**Apply.** Start in the middle of a task. Open a row. Check the
+details directly beneath it and the matching sidebar highlight.
+Switch to an identically named row in another group. Go back. Preserve
+the draft, focus and scroll. Try an incoming request during that walk.
+Check the notice opens that exact request and answering retires it everywhere.
+
+**Check.** `check-ui` (disclosure) catches an expanded `aria-controls`
+panel below another sibling disclosure. It excludes popovers and tabs.
+`linked` checks selected tabs, offscreen answers and separate sibling
+controls for opening a group versus navigating to it. An inert panel
+still paints while closing. Do not equate loss of input with disappearance.
+If a disclosure removes a node, `pop` replays the press when its old
+box fits the viewport. It compares that box before and at the start
+of the fold. A new node with identical pixels can replace it.
+`check-ui` runs [declared steps](../guides/how-it-works.md#try-a-board-in-use)
+in both motion modes after edits, at Stop and before commit.
+Use `same` for the event ID, `remember` and `restore` for the return,
+`inView` for the reached result and `paint` for the actual picture.
+Try pointer and keyboard,
+reverse a fold midway and compare the last two frames at 1× and 2×.
+Watch the ± buttons and checkboxes, not just the labels. Whether the
+placement explains ownership stays a review question.
+
+For a long list, [reverse twice](../templates/reversal.walk.example)
+by pointer and keyboard. Measure the next row at the interruption
+and immediately after the new press. Keep the text at its natural
+height while the list closes. Submit before cleanup and check the
+receipt again once settled. In a [chart](../templates/history.walk.example),
+keep the pointer over one mark while stepping to another by keyboard.
+The selected event owns the details until the pointer moves again.
+
+For [switching highlights](../templates/highlight.walk.example), compare
+the selection and the fading fills independently. Check the old fill
+starts changing immediately and the last tone survives cleanup.
+For an [interrupted answer](../templates/interrupt.walk.example), check
+the evidence, recipient and number of enabled replies after each press.
+A correct final state can hide a clipped line or the previous question.
+
+## The answer follows the request
+
+**What.** A reply, preview or later completion affects only the item
+it belonged to. Keep the person's place until they choose to leave.
+
+**Why.** Jay announced C but opened A. Working code in Crake's reduced
+motion mock left the rejected digits and Continue enabled. A helpdesk
+preview remembered a previous request to reveal private names
+(owner reviews, 14 Dec 2026).
+
+**Apply.** Deliver C while two questions wait. Inspect its evidence
+before answering. Deliver D during the reply. Count both surfaces and
+check Later stays available. Park two drafts, reorder and return.
+Simulate failed delivery, expiry, retry, cancellation and late success.
+One decision retires the question everywhere. Dismissal alone doesn't.
+For a rejected code, clear the field and disable Continue before retry.
+Test a second Return. Clear stale readings without implying zero traffic.
+
+**Check.** `check-ui` (walk, after edits, at Stop and before commit)
+replays [declared journeys](../guides/how-it-works.md#try-a-board-in-use).
+Compare identity, focus, order, submitted values, counts and exclusions.
+Test clipboard success, rejection and a changed preview during the write.
+Use synthetic accounts and a sample clock. A native integration test
+must prove the actual recipient, platform action and time policy.
 
 ## Motion starts fast and lands soft
 

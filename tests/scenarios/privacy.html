@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>History</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{font:inherit;padding:8px 12px;margin:8px 0}
+section{display:flex;gap:12px}
+#copy{width:128px}#preview{min-height:64px}#entry{font-family:monospace}
+</style>
+<main data-allow="icon: short text labels only; pop: instant changes to sample records">
+<input id="filter" aria-label="Filter">
+<div id="scope">All events</div><div id="matches"><div>One group</div><div hidden>Second</div><div hidden>Third</div></div>
+<section><button id="signal" data-id="first">3 attempts</button><button id="reveal">Reveal</button></section>
+<div id="entry">13:02</div><div id="panel"><div id="preview">First<br>Second<br>Third</div>
+<section><button id="names">Show names</button><button id="close">Close</button><button id="show">Preview</button><button id="copy">Copy text</button></section>
+</div><div id="fallback"></div><button id="advance">Advance clock</button></main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+const preview=$('#preview');
+$('#filter').oninput=()=>{if(broken)$('#scope').textContent='Filtered events'};
+$('#signal').onclick=()=>{
+  $('#entry').dataset.id=broken?'last':'first';
+  if(!broken)$('#entry').textContent='12:59'
+};
+$('#reveal').onclick=()=>$('#entry').scrollIntoView({block:'nearest'});
+$('#names').onclick=()=>preview.innerText='ACME\nwiki.example\n192.0.2.1';
+$('#close').onclick=()=>preview.hidden=true;
+$('#show').onclick=()=>{
+  preview.hidden=false;
+  preview.innerText=broken?'ACME':'First\nSecond\nThird';
+};
+$('#copy').onclick=async e=>{
+  const b=e.currentTarget;
+  b.disabled=true;
+  try {
+    await navigator.clipboard.writeText(broken?'Wrong':preview.innerText);
+    b.textContent='Copied';
+    if(broken)$('#panel').style.paddingBottom='8px';
+  } catch {
+    if(!broken){
+      window.getSelection().selectAllChildren(preview);
+      $('#fallback').textContent='Press Command-C';
+    }
+  } finally {b.disabled=false}
+};
+$('#advance').onclick=()=>{if(!broken)$('#copy').textContent='Copy text'};
+</script>

@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>Answer</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{font:inherit;margin:8px 0;padding:8px;border:0}
+section{display:flex;gap:12px;flex-wrap:wrap}
+#panel{overflow:hidden;height:32px}
+#evidence{line-height:24px;white-space:nowrap}
+</style>
+<main data-allow="icon: short text labels only; pop: individual request values">
+<section><button id="source">Show source</button><button id="later">Later</button><button id="resume" data-id="C">Resume</button></section>
+<div id="panel"><div id="evidence">Ready</div></div>
+<div id="recipient" data-id="C">Question</div><input id="reply" aria-label="Reply">
+<section><button id="answer" class="answer">Send</button><button id="next" data-id="D">Next</button><button id="old" class="answer" disabled>Previous</button></section>
+<div id="receipt">Waiting</div></main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s),panel=$('#panel');
+function change(label,id,active){
+  panel.getAnimations().forEach(a=>a.cancel());
+  function draw(){
+    $('#evidence').textContent=label;
+    $('#recipient').dataset.id=id;
+    $('#answer').disabled=!active;
+    $('#old').disabled=true;
+  }
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){draw();return}
+  const animation=panel.animate([{height:'32px'},{height:broken?'12px':'28px'},{height:'32px'}],240);
+  if(!broken)draw();else {$('#old').disabled=false;animation.onfinish=draw}
+}
+$('#source').onclick=()=>change('Source C','C',true);
+$('#later').onclick=()=>change('Deferred','C',false);
+$('#resume').onclick=()=>change('Source C','C',true);
+$('#answer').onclick=()=>{
+  $('#receipt').textContent=$('#recipient').dataset.id+': '+$('#reply').value;
+  change('Sent C','C',false);
+};
+$('#next').onclick=()=>change('Source D','D',true);
+</script>

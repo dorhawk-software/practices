@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Control pixels</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{font:inherit;padding:8px 12px;border:0;margin:8px 0}
+.bar{position:relative;display:flex;width:180px;height:12px;margin-bottom:12px}
+.bar i,.bar b{background:#345;width:84px;height:100%}
+.bar i{margin-right:-6px;mask-image:radial-gradient(circle at right center,transparent 8.5px,black 9.5px)}
+.bar b{position:relative;background:#999;border-radius:6px}
+.broken #pinch i{mask-image:radial-gradient(circle at right center,transparent 5.5px,black 6.5px)}
+.broken #opaque b{box-shadow:0 0 0 3px white}
+#fold{overflow:hidden;height:100px}
+#badge{display:block;width:24px;height:24px;padding:4px;box-sizing:border-box}
+#badge i{display:block;background:#222;height:12px;width:12px}
+.broken #fold.done i{transform:translateX(1px)}
+#scroll{height:60px;overflow:auto;line-height:20px}
+.fixed #scroll{border-block:10px solid white}
+</style><body class="broken">
+<div class="bar" id="pinch" data-cap-gap="3"><i></i><b></b></div>
+<div class="bar" id="opaque" data-cap-gap="3"><i></i><b></b></div>
+<button id="open" data-allow="icon: short text in example">Open</button>
+<div id="fold"><div id="badge"><i></i></div></div>
+<div id="scroll">First<br>Second<br>Third<br>Fourth<br>Fifth<br>Sixth</div>
+<script>
+document.querySelector('#open').onclick=()=>{
+  const fold=document.querySelector('#fold');
+  fold.animate([{height:'60px'},{height:'100px'}],240).onfinish=()=>fold.classList.add('done')
+};
+</script>
+<script type="application/json" data-walk>
+[{"click":"#open","still":"#badge"},{"scroll":"#scroll","to":"start","inset":6},{"scroll":"#scroll","to":"middle","inset":6},{"scroll":"#scroll","to":"end","inset":6}]
+</script>

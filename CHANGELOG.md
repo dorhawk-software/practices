@@ -3,6 +3,55 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## [Unreleased]
+
+### New
+
+- **The checker tries the controls people actually use.** It checks
+  linked tabs, overlapping row highlights, label columns, search
+  outlines, picker spacing and muted icons. The agent sees relevant
+  review tasks when a proposal needs a fresh critique.
+- **Proposals can prove what happens after an interruption.** Replay
+  a switch, a draft, keyboard input or a clipboard failure with motion
+  on and off. Sixteen [installed examples](guides/how-it-works.md#installed-scenarios)
+  show how to assert the exact destination and visible result.
+- **Try the edges and reverse a fold in progress.** Boards can replay
+  pointer presses, drags and keyboard input, compare a returning picture
+  and check what gets submitted before motion ends.
+- **A drawing can fail even when its box is right.** Mark a centre,
+  axis, mask or curved gap for pixel checks at 1× and 2×. Moving SVG
+  dots get checked along their path, at crossings and after resize.
+- **Look inside the control.** The checker compares painted row fills,
+  search rings, button icons and picker arrows. Walks can catch a
+  split highlight or a stale answer before a fold finishes.
+- **An update checks existing screens again.** The next edit or Stop
+  brings new findings to the agent even when the app hasn't changed.
+- **Known jumps reach the agent.** `check-motion` reads unresolved
+  changes in `docs/design/motion.toml` and suggests the intended motion.
+  It also flags abrupt GPUI hover styles, Compose branches and CSS state changes.
+- **Boards get tried in use.** `check-ui` samples pointer hovers and flags
+  system dropdowns and details that open beneath the wrong row. Boards can declare
+  [steps to replay](guides/how-it-works.md#try-a-board-in-use) and mark
+  the path a diagram dot follows.
+- **An empty picture can fail the check.** `check-ui` compares visible
+  artwork with the pixels underneath. Mark an essential badge with
+  `data-art` to check it separately.
+
+### Fixed
+
+- **Scrolled-away rows no longer collide with the toolbar.** The gap
+  check still catches overlaps where a row remains partly visible.
+- **Mixed colours count towards contrast.** The checker now reads
+  `color-mix()` instead of measuring against the layer underneath.
+- **A closing panel can stop accepting input while still visible.**
+  Making it inert no longer counts as disappearing in a frame. A
+  replacement row that paints the same pixels can pass too.
+- **A checkbox that jumps when a row finishes opening can fail the check.**
+  The agent sees which control moved, by how much and after which press.
+  The checker also tries desktop disclosures unavailable in the phone preview.
+- **Board presses now run with the animation clock ticking.** A row’s
+  background disappearing abruptly when a fold finishes can fail the gate.
+
 ## 1.38.0 (2026-12-14)
 
 ### New

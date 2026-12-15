@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Priority</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{font:inherit;line-height:20px;margin:8px 0;padding:8px;border:0}
+section{display:flex;gap:12px;flex-wrap:wrap}
+#winner,#routes{font-family:monospace}
+</style>
+<main data-allow="icon: short text labels only; pop: immediate sample calculation">
+<section><button id="first">First in order</button><button id="faster">Faster</button></section>
+<div id="routes">
+<section data-id="a"><button id="slow">ACME 54 ms</button></section>
+<section data-id="b"><button id="fast">Globex 31 ms</button><button id="move">Move</button><button id="expand">Details</button><div id="details" hidden>Globex</div></section>
+</div>
+<button id="explain">Explain priority</button><div id="info" hidden>Compare the times</div>
+<section><button id="example" aria-pressed="true">Example ACME</button><button id="live" aria-pressed="true">Actual ACME</button></section>
+<div id="path"><span id="winner"></span> · <span id="reason"></span></div>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+const routes=$('#routes'),move=$('#move'),off=new Set();
+let speed=false,start;
+function draw(){
+  const ids=[...routes.children].map(e=>e.dataset.id).filter(id=>!off.has(id));
+  const id=speed&&ids.includes('b')?'b':ids[0];
+  $('#winner').textContent=id?(id==='a'?'ACME 54 ms':'Globex 31 ms'):'None';
+  $('#reason').textContent=ids.length===0?'Both off':ids.length===1?'Only available':speed?'Faster':'First in order';
+  if(id)$('#path').dataset.route=broken?'a':id;else delete $('#path').dataset.route;
+}
+function swap(){
+  routes.prepend(routes.lastElementChild);
+  if(!broken)move.focus();
+  draw();
+}
+move.onpointerdown=e=>{start=e.clientY;move.setPointerCapture(e.pointerId)};
+move.onpointerup=e=>{
+  if(!e.isTrusted)return;
+  if(!broken||Math.abs(e.clientY-start)<8)swap();
+};
+move.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();swap()}};
+$('#first').onclick=()=>{speed=false;draw()};
+$('#faster').onclick=()=>{speed=true;draw()};
+$('#expand').onclick=()=>$('#details').hidden=false;
+$('#explain').onclick=()=>{
+  $('#info').hidden=false;
+  if(broken){$('#details').hidden=true;$('#explain').style.marginLeft='10px'}
+};
+$('#example').onclick=()=>$(broken?'#live':'#example').ariaPressed='false';
+$('#fast').onclick=()=>{if(!broken)off.add('b');draw()};
+$('#slow').onclick=()=>{off.add('a');draw()};
+draw();
+</script>

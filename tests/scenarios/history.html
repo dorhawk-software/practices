@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>History</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{font:inherit;line-height:20px;margin:8px 0;padding:8px;border:0}
+section{display:flex;gap:12px;flex-wrap:wrap}
+[hidden]{display:none}
+#entry,#attempts,#preview{font-family:monospace}
+#copy{width:128px}
+</style>
+<main data-allow="icon: short text labels only; pop: immediate sample records">
+<input id="filter" aria-label="Filter">
+<div id="scope">All events</div>
+<section><button id="day">Previous day</button><button id="ring">3 attempts</button></section>
+<section id="marks" hidden>
+<button id="first" data-id="a">First</button><button id="middle" data-id="b">Second</button><button id="last" data-id="c">Third</button>
+</section>
+<div id="explanation" hidden>Outside filter</div>
+<section><button id="reveal" hidden>Show event</button><button id="shortcut" hidden>Use route</button></section>
+<div id="entry">13:02</div><button id="unfold">All attempts</button>
+<section id="attempts" hidden>
+<button data-id="a">12:59</button><button data-id="b">13:00</button><button data-id="c">13:02</button>
+</section>
+<section><button id="names">Show names</button><button id="close">Close preview</button><button id="show">Preview</button><button id="copy">Copy</button></section>
+<div id="preview">Details</div>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+const marks=[...$('#marks').children], attempts=[...$('#attempts').children];
+function choose(i){
+  const active=broken?2:i;
+  for(const rows of [marks,attempts])rows.forEach((row,n)=>row.ariaCurrent=String(n===active));
+  $('#entry').dataset.id=attempts[active].dataset.id;
+  $('#entry').textContent=attempts[active].textContent;
+  $('#explanation').hidden=$('#reveal').hidden=!$('#filter').value;
+  $('#shortcut').hidden=!broken;
+}
+$('#day').onclick=()=>{if(broken)$('#scope').textContent='Filtered events'};
+$('#ring').onclick=()=>{
+  $('#marks').hidden=false;
+  if(broken)$('#middle').style.transform='translateX(-18px)';
+};
+marks.forEach((m,i)=>{
+  m.onclick=attempts[i].onclick=()=>choose(i);
+  m.onkeydown=e=>{
+    if(broken||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    const n=(i+(e.key==='ArrowRight'?1:-1)+marks.length)%marks.length;
+    marks[n].focus();choose(n);
+  };
+});
+$('#first').onpointerleave=()=>{if(broken)$('#reveal').hidden=true};
+$('#reveal').onclick=()=>{$('#filter').value='';$('#explanation').hidden=true};
+$('#unfold').onclick=()=>$('#attempts').hidden=!$('#attempts').hidden;
+const preview=$('#preview');
+$('#names').onclick=()=>preview.innerText='ACME\nwiki.example\nRetry 192.0.2.1';
+$('#close').onclick=()=>preview.hidden=true;
+$('#show').onclick=()=>{
+  preview.hidden=false;
+  preview.innerText=broken?'Retry 192.0.2.1':attempts.map(row=>row.textContent).join('\n');
+};
+$('#copy').onclick=async e=>{
+  const button=e.currentTarget;
+  button.disabled=true;
+  await navigator.clipboard.writeText(preview.innerText);
+  button.disabled=false;button.textContent='Copied';
+};
+</script>

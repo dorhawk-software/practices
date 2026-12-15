@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Two limits</title>
+<style>
+body{font:16px sans-serif;background:white;color:#111}
+button,input{font:inherit;padding:8px;margin:8px 0}
+section{display:flex;gap:12px}#reset{font-family:monospace}
+</style>
+<main data-allow="icon: short text labels only; pop: instant sample clock values">
+<input id="draft" aria-label="Draft">
+<div id="decision" hidden><div id="reset"></div><section><button id="schedule">Schedule</button><button id="once">Send once</button></section></div>
+<div id="scheduled">None</div><div id="sent">Waiting</div>
+<section><button id="other">Other plan</button><button id="early">First reset</button><button id="late">Last reset</button></section></main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+const sent=[],draft=$('#draft'),decision=$('#decision'),resets=[13,17];
+const due=broken?Math.min(...resets):Math.max(...resets);
+let limited=true,queued;
+function send(value){sent.push(value);$('#sent').textContent=sent.join(', ')}
+draft.onkeydown=e=>{
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  if(!limited){send(draft.value);return}
+  decision.hidden=false;$('#reset').textContent='After '+due+':00';
+  $('#schedule').focus();
+  if(broken)$('#scheduled').textContent=draft.value;
+};
+$('#schedule').onkeydown=e=>{
+  if(e.key==='Escape'){decision.hidden=true;if(broken)draft.value='';draft.focus()}
+};
+$('#once').onclick=()=>{send(draft.value);decision.hidden=true;if(broken)limited=false};
+$('#schedule').onclick=()=>{queued=draft.value;$('#scheduled').textContent=queued;decision.hidden=true};
+$('#other').onclick=()=>limited=false;
+function advance(hour){
+  if(queued&&hour>=due){send(queued);queued=null;$('#scheduled').textContent='None'}
+}
+$('#early').onclick=()=>advance(13);
+$('#late').onclick=()=>advance(17);
+</script>

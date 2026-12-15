@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fit and fill</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{font:inherit;margin:8px 0;padding:8px 12px}
+section{display:flex;gap:12px}
+button[aria-pressed=true]{background:#263e55;color:white}
+#frame{width:128px;height:80px;background:#eee;overflow:hidden}
+#photo{display:block;height:80px;width:128px;transition:transform .16s ease-out}
+#frame.fill #photo{transform:scale(1.6)}
+@media(prefers-reduced-motion:reduce){#photo{transition:none}}
+</style>
+<main data-allow="icon: short text labels only">
+<input id="caption" aria-label="Caption">
+<section><button id="fit" aria-pressed="true">Fit</button><button id="fill" aria-pressed="false">Fill</button></section>
+<div id="frame" data-allow="clip: Fill crops the photograph"><svg id="photo" viewBox="0 0 128 80"><rect x="24" width="80" height="80" fill="#abc"/><path d="M24 80L64 22L104 80Z" fill="#354"/></svg></div>
+<div id="picture">Margins</div><div id="explanation">All edges visible</div>
+<section><button id="save" data-mode="fit">Save</button><button id="back">Back</button></section>
+<div id="receipt" data-allow="pop: immediate live save result">Not saved</div>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+for(const id of ['fit','fill'])$('#'+id).onclick=()=>{
+  const fill=id==='fill';
+  $('#fill').ariaPressed=String(fill);
+  $('#fit').ariaPressed=String(!fill);
+  $('#frame').classList.toggle('fill',fill);
+  $('#picture').textContent=fill?'Cropped':'Margins';
+  $('#explanation').textContent=fill?'Edges cropped':'All edges visible';
+  $('#save').dataset.mode=id;
+  if(broken===true)$('#save').focus();
+  if(broken&&fill)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(broken!=='save')$('#frame').classList.add('fill');
+    if(broken!=='photo')$('#save').dataset.mode='fill';
+    if(broken===true){$('#picture').textContent='Cropped';$('#explanation').textContent='Edges cropped'}
+  }));
+};
+$('#save').onclick=()=>$('#receipt').textContent='Saved '+$('#save').dataset.mode;
+$('#back').onclick=()=>{
+  if(broken===true)$('#caption').value='';
+  $('#caption').focus();
+};
+</script>

@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>Weekly</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button{font:inherit;padding:8px 12px;border:0;background:white;transition:background-color .24s ease-out}
+button[aria-expanded=true],#other:hover{background:#ace}
+section{display:flex;gap:12px}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+<section data-allow="icon: short text labels only; pop: measured by the reversal steps">
+<button id="a" aria-expanded="true">First</button><button id="b" aria-expanded="false">Second</button><button id="other">Other</button>
+</section><div id="fold">Weekly</div>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+for(const id of ['a','b'])$('#'+id).onclick=()=>{
+  const buttons=[$('#a'),$('#b')];
+  const delayed=broken&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const button of buttons){
+    if(delayed){button.style.transition='none';button.style.backgroundColor=getComputedStyle(button).backgroundColor}
+    button.ariaExpanded=String(button.id===id);
+  }
+  const fold=$('#fold');
+  fold.getAnimations().forEach(a=>a.cancel());
+  fold.animate([{height:'24px'},{height:'48px'}],240).onfinish=()=>{
+    if(delayed)buttons.forEach(b=>b.style.backgroundColor='');
+  };
+};
+</script>

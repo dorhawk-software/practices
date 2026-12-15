@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Duration</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+section{display:flex;gap:12px;position:fixed;bottom:12px;left:8px}
+button{font:inherit;padding:8px;border:none}
+#menu{position:absolute;bottom:48px;left:0;background:white}
+#menu button{display:block;width:144px;margin:8px 0}
+#sibling{position:relative}
+</style>
+<main data-allow="icon: words only in example; pop: immediate sample choice">
+<button id="outside">Outside</button><div id="choice">Daily</div>
+<section><button id="trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">Choose period</button>
+<button id="sibling">Other</button>
+<div id="menu" role="menu" hidden><button id="one" role="menuitem">Daily</button><button id="two" role="menuitem" disabled>Monthly</button><button id="three" role="menuitem">Weekly</button></div></section>
+</main>
+<script>
+const broken = false;
+const $=s=>document.querySelector(s);
+const trigger=$('#trigger'),menu=$('#menu');
+if(broken){
+  menu.style.bottom='-18px';
+  const cover=document.createElement('span');
+  cover.style.cssText='position:absolute;right:0;top:0;width:5px;height:100%';
+  $('section').append(cover);
+}
+trigger.onpointerdown=e=>{
+  e.preventDefault();menu.hidden=false;trigger.ariaExpanded='true';$('#one').focus();
+};
+function close(){
+  menu.hidden=true;trigger.ariaExpanded='false';
+  if(!broken)trigger.focus();
+}
+menu.onkeydown=e=>{
+  if(e.key==='ArrowDown'&&!broken)$('#three').focus();
+  if(e.key==='Escape')close();
+};
+$('#three').onclick=()=>{$('#choice').textContent='Weekly';close()};
+$('#sibling').onclick=()=>$('#choice').textContent='Other';
+$('#outside').onpointerdown=()=>{if(!broken)close()};
+</script>
