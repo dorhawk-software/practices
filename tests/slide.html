@@ -34,7 +34,10 @@ $('#two').onclick=()=>{
     $('#two').animate([{translate:'0px'},{translate:'6px'},{translate:'0px'}],240);
   } else $('#pill').animate([{transform:'translateX(0px)'},{transform:'translateX(108px)'}],240);
 };
-$('#fold').onclick=()=>{$('#fold').ariaExpanded='true';if(broken)$('#page').ariaCurrent='page'};
+$('#fold').onclick=()=>{
+  $('#fold').ariaExpanded=String($('#fold').ariaExpanded!=='true');
+  if(broken)$('#page').ariaCurrent='page';
+};
 </script>
 <script type="application/json" data-walk>
 [

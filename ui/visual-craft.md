@@ -400,6 +400,9 @@ Mark a small but essential part separately, for example
 each layer in the initial viewport. It checks `data-art` and, inside
 mockups, images, CSS masks, SVG images and viewBox drawings at least
 20 px on both axes. It skips clipped, hidden and inert content.
+Automatic slider checks remove marks together when names and bounds
+match and an ancestor uses a clip path. Explicit `paint` steps check
+individual targets. Move the slider to each end to check both versions.
 Runs on edit, Stop and pre-commit. An omitted element needs a walk
 expectation. Open the delivered file in both themes. Cover the words,
 then the picture. Ask what changed and who acts next each time.

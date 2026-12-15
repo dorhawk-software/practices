@@ -455,7 +455,14 @@ simplest thing: it cut.
 **Check.** `check-motion` (pop) reads source files. In Rust with GPUI (a
 `.rs` file with a `gpui::` path): a style switched by `if` or `match`, or
 set in `.when(cond, …)`, and a child shown by `.when`, unless its value
-comes from a tween. It also checks direct styles in `.hover` and
+comes from a tween. It recognises braced `.when` bodies for common
+disclosure and switch flags, and directional SVG swaps in `.path()`
+or a local passed to it. Try opening, closing and reversing the fold.
+Keep the content mounted until closed. Rotate one arrow with the fold.
+Press the row and its switch separately. A spring in source cannot
+prove which action fired or where the knob landed. Check those in the
+running window, with normal and reduced motion.
+It also checks direct styles in `.hover` and
 `.group_hover`. In SwiftUI: a view shown by `if` on a Bool `@State`
 or `@Binding` with no `.transition`, and a look switched by `flag ? a :
 b`, unless the flag is animated where it's set (in any file) or followed
@@ -491,6 +498,21 @@ the view actually moved. Jay’s Rust alone missed seven recorded jumps.
   checks up to four linked actions: inactive tabs with `aria-controls`
   and `aria-current` controls beside a disclosure. The look of the pressed
   control, and of everything that holds it, is left alone. A deliberate one is marked `data-allow="pop: <reason>"`.
+- `check-ui` (lifecycle) samples switches, checkboxes, `summary` and
+  `aria-expanded` controls without `aria-haspopup`, independently of those 16 presses.
+  The edit hook, Stop and pre-commit run it. It tries a family once
+  per board, grouped by role, tag, class, ID, handler and data keys.
+  It interrupts at half time, then completes both directions with
+  normal and reduced motion. It checks recognised knob offsets, track
+  fills, row selection and fold heights. It presses a separate row
+  target where it can identify one. A label can toggle its own input.
+  A document transition can cover the switch. When the root covers
+  its unchanged position halfway through, the checker presses again.
+  A click received by the root fails. Keep the live control reachable.
+  A deliberate exception needs `data-allow="lifecycle: <reason>"`.
+  Completed means exercised, not passed. Read the findings too.
+  Add walks for missing states, asynchronous decisions and custom
+  drawings. A native window still needs its own test.
 - Watch the outgoing row too. Jay kept its old fill until cleanup.
   Fade that fill as the new row opens. The browser check catches a large
   alpha change on a moving element without a background tween. It also

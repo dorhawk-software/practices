@@ -3,7 +3,9 @@
 body{background:white;color:#111;font:16px sans-serif}
 button{font:inherit;padding:8px 12px;border:0;margin:8px 0}
 @keyframes reveal{from{opacity:0}to{opacity:1}}
-#group:not([hidden]),#sheet:not([hidden]){animation:reveal .16s ease-out}
+#group,#sheet{height:24px;overflow:hidden;transition:height .16s ease-out}
+#group[hidden],#sheet[hidden]{display:block;height:0}
+@media(prefers-reduced-motion:reduce){#group,#sheet{transition:none}}
 nav,div[role=tablist]{display:flex;gap:12px}
 </style>
 <main data-allow="icon: short text labels only; stack: separate examples in fixture">
@@ -19,7 +21,7 @@ nav,div[role=tablist]{display:flex;gap:12px}
 <script>
 const broken=true;
 const $=s=>document.querySelector(s);
-function expand(){ $('#expand').ariaExpanded='true'; $('#group').hidden=false }
+function expand(){ $('#group').hidden=!$('#group').hidden; $('#expand').ariaExpanded=String(!$('#group').hidden) }
 $('#expand').onclick=()=>{expand();if(broken)$('#open').ariaCurrent='page'};
 $('#open').onclick=()=>{$('#open').ariaCurrent='page';if(broken)expand()};
 $('#weekly').onclick=()=>{
@@ -27,7 +29,7 @@ $('#weekly').onclick=()=>{
   if(!broken){$('#weekly').ariaSelected='true';$('#second').hidden=false}
 };
 $('#show').onclick=()=>{
-  $('#show').ariaExpanded='true';$('#sheet').hidden=false;
+  $('#sheet').hidden=!$('#sheet').hidden;$('#show').ariaExpanded=String(!$('#sheet').hidden);
   if(broken)$('#sheet').style.marginTop='1500px'
 };
 </script>

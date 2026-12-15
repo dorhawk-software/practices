@@ -35,6 +35,7 @@ import { resolve } from "node:path";
 import { missingText, startChrome, unsupplied } from "./ui-chrome.mjs";
 import { serve } from "./ui-serve.mjs";
 import { loadRules } from "./copy-audit.mjs";
+import { illustrationReview, reviewIllustrations } from "./ui-artwork.mjs";
 
 const opts = { chrome: "", widths: "375 390", lang: "", "copy-rules": "", root: "", supplied: "" };
 const files = [];
@@ -55,6 +56,7 @@ try { ({ langs } = await loadRules(opts["copy-rules"])); } catch (err) { die(`a 
 const tie = Object.entries(langs).filter(([, l]) => l.rules.some((r) => r.id === "one-letter-end")).map(([k]) => k);
 
 const RULE = {
+  illustration: [...illustrationReview, illustrationReview[0]],
   missing: ["a page is measured with its style, scripts and fonts",
     "link it so it loads from here: relatively (app.css), or from the site's root with UI_ROOT=<the folder the site is served from> in .practices/config."],
   sideways: ["nothing scrolls sideways on a phone",
@@ -188,6 +190,7 @@ try {
       const r = await s("Runtime.evaluate", { expression: PROBE(W, tie, opts.lang), returnByValue: true });
       if (r.exceptionDetails) die(`${page} couldn't be measured: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
       for (const f of r.result.value) add(f.rule, f.text, W);
+      for (const f of await reviewIllustrations(s)) add(f.rule, f.text, W);
       if (W !== widths[0]) continue;
       const v = await s("Runtime.evaluate", { expression: REVIEWS, returnByValue: true, awaitPromise: true });
       if (v.exceptionDetails) die(`${page}'s mocks couldn't be read: ${v.exceptionDetails.exception?.description || v.exceptionDetails.text}`);

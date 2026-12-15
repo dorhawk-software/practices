@@ -6,6 +6,55 @@ practice has two users before it's called shared. Crake (public,
 [github.com/dorhawk-software/crake](https://github.com/dorhawk-software/crake))
 is the source of everything Rust here; its commit links are in each doc.
 
+## Target 1.41.0: close interaction review gaps (owner, 15 Dec 2026)
+
+- [ ] Share a native GPUI interaction harness. Let each app open its
+  windows with sample data. Discover testable controls, drive a clock
+  and compare bounds, clipping, opacity and colour through reversal.
+  Prove it against Jay's Done fold and Crake's tunnel switch.
+- [ ] Explore browser controls as they appear. Record pointer, keyboard,
+  disabled and interrupted states. Show why samples are equivalent.
+  Fail on lost coverage. Run changed journeys in hooks and a full sweep
+  before release. Start with Jay's 43 incomplete samples.
+- [ ] Try visual critique on screenshots and motion sequences. Compare
+  hierarchy, proportions, identity, illustrations and motion across
+  related controls. Cache by rendered content and measure model costs.
+  Return concrete observations to the agent. Leave taste to the owner.
+- [ ] Turn owner findings into regressions. Record why each escaped,
+  choose a source check, journey, visual critique or owner review,
+  and demonstrate the gap with a failing example where measurable.
+
+## 1.40.0: what the 1.39.0 upgrade missed (15 Dec 2026)
+
+- [x] Surface text-only states for illustration review on existing
+  boards and pages. `tests/run illustration-review` checks five prompts,
+  a hidden state, an existing picture and a reason to keep words alone.
+- [x] Recognise GPUI disclosure blocks and arrow swaps. `tests/run
+  native-fold` checks both arrow forms, a jumping knob and a spring.
+  Crake went from 25 hover findings to 29 motion candidates, including
+  Traffic's address rows and IPsec's Advanced section.
+- [x] Prove one native case in each project. Crake's `switch_frames`
+  tests check a press beside the switch, one request, knob bounds and
+  track fill. Jay's `pops::reversal` tests measure Done's height.
+  Both exercise reversal, resting frames and reduced motion.
+- [x] Sample switch, checkbox and disclosure families outside the press
+  budget. `tests/run lifecycle` plants a stuck checkbox, coupled row,
+  snapping track and knob, and a fold that cannot reverse.
+- [x] Count completed cycles, reduced-only cycles and row presses.
+  Report skipped and incomplete samples even on a passing audit.
+- [x] Wait for the paused hover to paint before taking paired crops.
+  `tests/run control-ink` checks both the moving ground and a bad inset.
+- [x] Recheck Crake's boards. Its tray mock jumps the knob and track,
+  despite the native panel passing. The sign-in error merits an
+  illustration review. Seven system pickers remain in the proposals.
+- [x] Confirm a swallowed second press during a document transition.
+  At 375 px in Crake's tray proposal, the first press reaches the
+  switch. The second hits the document root. Reduced motion works.
+  `tests/run lifecycle` plants this. Other incomplete cycles need walks.
+- [x] Check the visible composite in a comparison slider. The ten
+  artwork warnings on Jay's round 21 came from matching copies.
+  `tests/run artwork:` keeps the masked bird and missing badge failing.
+
 ## Phase 1: the gate (built)
 
 - [x] Common docs: [commits](common/commits.md), [privacy](common/privacy-public-repos.md),

@@ -507,7 +507,7 @@ export async function hoverAudit(s, audit, menuOnly = false, openingState = null
       if (action === "hover") await move(x, y);
       if (
         action === "hover" &&
-        (await run((sel) => {
+        (await run(async (sel) => {
           const e = document.querySelector(sel);
           if (!e) return false;
           const transitions = e
@@ -520,6 +520,9 @@ export async function hoverAudit(s, audit, menuOnly = false, openingState = null
             const { delay, duration } = a.effect.getComputedTiming();
             a.currentTime = delay + duration / 2;
           }
+          // A pending pause can still advance between the ink and blank crops.
+          await Promise.allSettled(transitions.map(a => a.ready));
+          if (transitions.length) await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           return transitions.length > 0;
         }, selector))
       )
@@ -564,7 +567,7 @@ export async function hoverAudit(s, audit, menuOnly = false, openingState = null
   }
   const search = await searchAudit(s, run);
   findings.push(...search.findings);
-  return { findings, tried: !!targets.length || search.tried };
+  return { findings, tried: !!targets.length || search.tried, samples: targets.length };
 }
 
 export async function walkAudit(s, result, audit, reload) {
@@ -594,6 +597,7 @@ export async function walkAudit(s, result, audit, reload) {
       await reload("reduce");
     }
   }
+  result.walkSteps = steps.length;
   if (!steps.length) return;
   const seen = new Set(result.findings.map((f) => f.rule + "|" + f.key));
   for (const mode of ["reduced", "normal"]) {

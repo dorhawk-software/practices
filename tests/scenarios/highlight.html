@@ -14,10 +14,11 @@ const broken = false;
 const $=s=>document.querySelector(s);
 for(const id of ['a','b'])$('#'+id).onclick=()=>{
   const buttons=[$('#a'),$('#b')];
+  const opening=$('#'+id).ariaExpanded!=='true';
   const delayed=broken&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(const button of buttons){
     if(delayed){button.style.transition='none';button.style.backgroundColor=getComputedStyle(button).backgroundColor}
-    button.ariaExpanded=String(button.id===id);
+    button.ariaExpanded=String(opening && button.id===id);
   }
   const fold=$('#fold');
   fold.getAnimations().forEach(a=>a.cancel());

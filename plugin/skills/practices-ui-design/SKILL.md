@@ -131,6 +131,17 @@ sometimes edits it.
   A shared printer's paper warning may need its name and location.
   Ask separately what the drawing explains and what makes the product
   feel familiar or personal. A person can value one without the other.
+  For an `illustration` prompt, try words alone and a product-specific
+  picture at the same size. Record what each adds. Keep words alone
+  when the drawing adds neither clarity nor identity. Both gates fail
+  until the state has artwork or `data-allow="illustration: <reason>"`
+  with a reason of at least three words.
+  On native switches, press the row and the switch separately. Verify
+  the action fires once. Reverse the fold while moving, check the last
+  two frames and repeat with reduced motion. A spring is not proof.
+  Read `check-ui`'s interaction coverage. Replay incomplete samples
+  with a walk, including any confirmation. Name untested controls.
+  A completed cycle can still have findings.
   Type into search and hover a chart mark while the list folds. Check
   their responses in that frame. Open the longest alternative at
   `actualSize`, sort it, then check `same` and `inView` on the result.

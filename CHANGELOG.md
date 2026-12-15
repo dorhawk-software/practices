@@ -3,6 +3,28 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## [Unreleased]
+
+### New
+
+- **Try switches, checkboxes and folds beyond the press sample.**
+  `check-ui` reverses a press halfway, then goes both ways in normal
+  and reduced motion. It reports completed cycles, omissions and
+  controls that need a separate walk.
+- **Review text-only states before adding a picture.** Boards and
+  proposal pages ask what a drawing could explain or make distinctive.
+  To keep words alone, record why in at least three words on the state.
+- **Look inside GPUI folds.** The motion check now catches more
+  conditional rows and disclosure arrows that swap instead of turning.
+
+### Fixed
+
+- **Measure picker spacing on one hover frame.** A moving background
+  could make the arrow appear to overlap a correctly spaced label.
+- **Read the visible half of comparison sliders.** Automatic checks
+  group marks with identical names and bounds under a clipping layer.
+  Explicit paint checks still test individual targets.
+
 ## 1.39.0 (2026-12-15)
 
 ### New

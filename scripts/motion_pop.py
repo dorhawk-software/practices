@@ -51,7 +51,8 @@ GPUI_STYLE = (r"bg|background|opacity|text_color|border_color|h|w|min_h|max_h|mi
               r"|top|left|right|bottom|mt|mb|ml|mr|mx|my|pt|pb|pl|pr|px|py|p|m|gap|shadow")
 GPUI_SWITCH = re.compile(r"\.(" + GPUI_STYLE + r")\(\s*(?:(?:px|relative|rems)\(\s*)?(if|match)\b")
 GPUI_WHEN = re.compile(r"\.when\(")
-GPUI_TWEEN = re.compile(r"\.value\(|\.progress\(|with_animation|\bTween\b")
+DISCLOSURE = re.compile(r"(?<![a-z0-9])(?:open(?:ed)?|expand(?:ed)?|(?:un)?fold(?:ed)?|reveal(?:ed)?|collapsed|advanced)(?![a-z0-9])", re.I)
+GPUI_TWEEN = re.compile(r"\.value\(|\.progress\(|with_animation|with_spring|\bTween\b")
 GPUI_FILE = re.compile(r"\bgpui\w*::")
 
 SWIFT_FLAG = re.compile(r"@(?:State|Binding)\s+(?:private\s+|fileprivate\s+)?var\s+(\w+)\s*(?::\s*Bool\s*)?(?:=\s*(?:true|false)\b|:\s*Bool\b)")
@@ -111,7 +112,7 @@ def blanked(text, lang):
     return motion_timing.blank(text, "swift" if lang == "rust" else lang, line_comments=lang != "css")
 
 
-def rust(code):
+def rust(code, source):
     """GPUI: (offset, what) for each style switched on a state, and each child shown on one."""
     if not GPUI_FILE.search(code):
         return []
@@ -132,11 +133,33 @@ def rust(code):
     for m in GPUI_WHEN.finditer(code):
         args = code[m.end() - 1:matching(code, m.end() - 1, "(", ")")]
         cond, _, then = args[1:].partition(",")
-        what = re.search(r"\|\s*(\w+)\s*\|\s*\1\s*\.\s*(" + GPUI_STYLE + r"|child|children)\s*\(", then)
+        # A block often builds static platform chrome or a table separator.
+        # Only infer interactive blocks from a disclosure or switch state.
+        block = r"(?:\{\s*)?" if DISCLOSURE.search(cond) or re.fullmatch(
+            r"\s*!?(?:self\.)?(?:on|checked|enabled|toggled)\s*", cond) else ""
+        what = re.search(r"\|\s*(\w+)\s*\|\s*" + block + r"\1\s*\.\s*(" + GPUI_STYLE + r"|child|children)\s*\(", then)
         if not what or GPUI_TWEEN.search(args) or INSTANT.search(cond):
             continue
         kind = "shows a child" if what.group(2) in ("child", "children") else f"sets .{what.group(2)}()"
-        hits.append((m.start(), f".when({' '.join(cond.split())[:60]}) {kind} in one frame"))
+        detail = ""
+        if kind == "shows a child" and DISCLOSURE.search(cond):
+            detail = "; keep the row mounted through collapse, animate its height and reverse mid-fold from the current height"
+        hits.append((m.start(), f".when({' '.join(cond.split())[:60]}) {kind} in one frame{detail}"))
+    # Check only actual path expressions or a local fed to .path() in
+    # this block. Read literals from source, never from comments.
+    for m in re.finditer(r"(?:\.path\(\s*|\blet\s+(\w+)\s*=\s*)if\s+([^{};]+)\{", code):
+        if INSTANT.search(m[2]) or not DISCLOSURE.search(m[2]):
+            continue
+        end = re.match(r'\s*"(\s*)"\s*\}\s*else\s*\{\s*"(\s*)"\s*\}', code[m.end():])
+        if not end:
+            continue
+        stop = m.end() + end.end()
+        if m[1] and not re.search(r"\.path\(\s*" + re.escape(m[1]) + r"\s*\)", code[stop:].split("}", 1)[0]):
+            continue
+        paths = [source[m.end()+end.start(i):m.end()+end.end(i)] for i in (1, 2)]
+        signs = [re.search(r'(?:chevron|arrow)[-_](up|down|right|left)\.svg$', path) for path in paths]
+        if all(signs) and signs[0][1] != signs[1][1]:
+            hits.append((m.start(), "swaps the disclosure arrow in one frame; rotate one sign with the fold and reverse from its current angle"))
     return hits
 
 
@@ -290,7 +313,10 @@ def audit(path, text, context):
     if lang is None:
         return []
     code = blanked(text, lang)
-    hits = swift(code, context) if lang == "swift" else {"rust": rust, "js": js, "css": css, "kotlin": kotlin}[lang](code)
+    if lang == "rust":
+        hits = rust(code, text)
+    else:
+        hits = swift(code, context) if lang == "swift" else {"js": js, "css": css, "kotlin": kotlin}[lang](code)
     lines = text.split("\n")
     out = []
     for offset, what in sorted(hits):

@@ -63,7 +63,7 @@ async function page(cfg, i) {
       e.parentElement.querySelector(":scope > [aria-expanded]:not([aria-haspopup])"))).slice(0,4);
   const selection = i >= controls.length;
   if (!cfg.pointerOnly && !cfg.foldsOnly && !cfg.menusOnly) controls.push(...links);
-  if (i < 0) return { count: controls.length };
+  if (i < 0) return { count: controls.length, omitted: eligible.filter(e=>!controls.includes(e)).length };
   const pressed = controls[i];
   if (!pressed) return { findings: [], changed: false };
 
@@ -283,7 +283,7 @@ function samePixels(a,b,[left,top,right,bottom]) {
 }
 
 // The board is loaded with motion allowed by load(); again before a press that follows a change.
-export async function popAudit(s, cfg, load, audit) {
+export async function popAudit(s, cfg, load, audit, result) {
   const ev = async (i,replay) => {
     const expression = `(${page.toString()})(${JSON.stringify({ ...cfg, presses: PRESSES,replay })}, ${i})`;
     const r = await s("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
@@ -301,8 +301,9 @@ export async function popAudit(s, cfg, load, audit) {
     await s("Animation.setPlaybackRate", { playbackRate: 1 });
   };
   await play();
-  const { count } = await ev(-1);
-  const { findings, tried } = cfg.menusOnly ? {findings:[],tried:false} : await hoverAudit(s, audit);
+  const { count, omitted } = await ev(-1);
+  const { findings, tried, samples=0 } = cfg.menusOnly ? {findings:[],tried:false} : await hoverAudit(s, audit);
+  result.pressSample = {count, omitted, samples};
   let dirty = tried;
   for (let i = 0; i < count; i++) {
     if (dirty) await play();

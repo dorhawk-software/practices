@@ -527,6 +527,18 @@ weight. Try no notification, a dismissal and a late success.
 quotes the spec line any option changes. Each mock records its
 critique ([below](#every-mock-is-critiqued-before-its-shown-and-again-after-it-changes)).
 
+`check-ui` and `check-page` also flag illustration opportunities on
+edits, Stop and pre-commit. They recognise common English headings
+and short messages in visible regions, even without mock markers.
+They look for empty states, onboarding, handoffs, confirmations and errors.
+A small icon alone does not answer the question. A nearby picture
+at least 40 px on both axes usually does. This is a review prompt:
+it cannot tell whether the picture helps or lends the product character.
+The finding fails both gates. Compare both versions. If words alone
+work better, record why in at least three words on
+the state: `data-allow="illustration: a second picture obscures recovery"`.
+Review other languages, custom drawings and later interactions by hand.
+
 ## Replay the decisions people make
 
 **What.** Start with the same data, window and task on the shipped

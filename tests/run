@@ -1364,6 +1364,49 @@ for via in click Tab; do
 done
 sed 's/inset:5px 56px 5px 50px/inset:0/' "$p/design/search.html" >"$p/design/fixed.html"
 expect 0 "custom full-width outer ring" "$p/.practices/bin/check-ui" design/fixed.html
+# --- check-ui lifecycle: controls beyond the ordinary sample, including interrupted folds
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/life.html" <<'HTML'
+<!doctype html><html lang="en"><title>Activity</title>
+<style>
+body{background:white;color:#111;font:16px sans-serif}
+button,input{margin:8px;padding:8px;font:inherit;color:#111;background:#eee;border:none}
+#track{width:64px}i{display:block;width:16px;height:16px;background:#111}
+#track[aria-checked=true]{background:#999}
+[aria-checked=true] i{transform:translateX(32px)}
+#panel{height:0;overflow:hidden;transition:height 180ms ease-out}
+#more[aria-expanded=true]+section{height:40px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div id="list"></div>
+<div data-row onclick="this.classList.toggle('active')"><button role="switch" aria-checked="false" id="track" onclick="this.ariaChecked=String(this.ariaChecked!=='true')"><i></i></button></div>
+<input type="checkbox" id="check" onclick="return false">
+<button id="more" aria-controls="panel" aria-expanded="false" onclick="this.ariaExpanded='true'">More</button><section id="panel">Details</section>
+<script>list.innerHTML='<button>Item</button>'.repeat(19)</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/life.html 2>&1)
+for fault in '#track.*knob\. Transition' '#track.*track colour' '#track.*row' '#check.*checked' '#more.*reverse' 'Interaction coverage:.*skipped'; do
+    grep -Eq "$fault" <<<"$out" && ok || bad "missing lifecycle $fault" "$(tail -20 <<<"$out")"
+done
+! grep -q '#track.*knob on reversal' <<<"$out" && ok || bad "an instant jump has no mid-flight reversal to measure" "$out"
+sed -e 's/return false/return true/' -e "s/this.ariaExpanded='true'/this.ariaExpanded=String(this.ariaExpanded!=='true')/" -e 's/this.ariaChecked=String/event.stopPropagation();this.ariaChecked=String/' -e 's/i{display:block/i{transition:transform 180ms ease-out;display:block/' -e 's/#track{width/#track{transition:background-color 180ms ease-out;width/' "$p/design/life.html" >"$p/design/good.html"
+out=$("$p/.practices/bin/check-ui" design/good.html 2>&1)
+! grep -Eq 'lifecycle|#track.*knob|#more.*reverse' <<<"$out" && grep -Eq 'Interaction coverage: 3 completed.*2 separate row presses' <<<"$out" && ok || bad "working switch, checkbox and reversible fold" "$(tail -20 <<<"$out")"
+cat >"$p/design/swap.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Whole page transition</title>
+<button id="swap" role="switch" aria-checked="true" style="padding:12px">Connected</button>
+<script>
+const button=document.querySelector('#swap');
+button.onclick=()=>{
+  const toggle=()=>button.ariaChecked=String(button.ariaChecked!=='true');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)toggle();
+  else document.startViewTransition(toggle);
+};
+</script>
+HTML
+out=$("$p/.practices/bin/check-ui" design/swap.html 2>&1)
+grep -q '#swap.*page transition.*second press' <<<"$out" && ok || bad "a whole-page transition intercepts the second press" "$out"
 # --- check-ui control-ink: compare rendered icons, arrows and toolbar edges with their own backgrounds
 p=$(project)
 mkdir -p "$p/design"
@@ -1372,7 +1415,7 @@ out=$("$p/.practices/bin/check-ui" design/control-ink.html 2>&1)
 for fault in 'icon-tone.*#reply.*painted' 'icon-tone.*#next.*painted' 'picker-inset.*#picker.*painted' 'room.*#back.*left' 'room.*#done.*right' 'room.*#reopen.*right'; do
     awk '/^\[/{rule=$1} /^  - /{print rule,$0}' <<<"$out" | grep "^\[$fault" >/dev/null && ok || bad "missing painted $fault" "$(head -15 <<<"$out")"
 done
-sed 's/class="broken"/class="fixed"/' "$here/tests/control-ink.html" >"$p/design/control-ink.html"
+sed 's/class="broken"/class="fixed"/;s/#picker{justify/#picker:hover{background:#aaa} @media(prefers-color-scheme:dark){#picker:hover{background:#555}} #picker{transition:background 300ms linear;justify/' "$here/tests/control-ink.html" >"$p/design/control-ink.html"
 expect 0 "toolbar with even insets, centred arrow and readable replies" "$p/.practices/bin/check-ui" design/control-ink.html
 # --- check-ui split-ink: one moving element can still paint two highlights
 p=$(project)
@@ -3014,6 +3057,33 @@ expect 0 "closed contract gaps pass" "$p/.practices/bin/check-motion"
 printf '[[change]]\nstatus = "popz"\n' >"$p/docs/design/motion.toml"
 out=$("$p/.practices/bin/check-motion" 2>&1)
 [ $? = 2 ] && grep -q 'popz' <<<"$out" && ok || bad "unknown status cannot hide an open jump" "$out"
+# --- illustration-review: existing text-only states get a question, not a compulsory decoration
+p=$(project)
+mkdir -p "$p/design"
+cat >"$p/design/states.html" <<'HTML'
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Messages</title>
+<section><h2>No messages yet</h2><svg width="16" height="16"></svg></section>
+<main><h1>Welcome to Post</h1><p>Set up your inbox.</p></main>
+<div role="status">Waiting for approval</div>
+<section><h2>Message sent</h2></section>
+<div role="alert">Could not connect</div>
+<section hidden><h2>No projects yet</h2></section>
+<section data-allow="illustration: a busy list needs the room"><h2>No results found</h2></section>
+<section><h2>No contacts yet</h2><svg width="80" height="64"><circle cx="32" cy="32" r="30"/></svg></section>
+<section><h2>Account settings</h2><p>Welcome to Post is the subject.</p></section>
+HTML
+printf "PRIVATE_TERMS=none\nUI_BOARDS='design/*.html'\nUI_PAGES='design/*.html'\n" >"$p/.practices/config"
+for check in check-ui check-page; do
+    out=$("$p/.practices/bin/$check" design/states.html 2>&1)
+    [ $? = 1 ] && grep -q '^\[illustration\] 5 findings' <<<"$out" &&
+        grep -q 'empty state.*No messages yet' <<<"$out" && grep -q 'onboarding.*Welcome to Post' <<<"$out" &&
+        grep -q 'handoff.*Waiting for approval' <<<"$out" && grep -q 'confirmation.*Message sent' <<<"$out" &&
+        grep -q 'error.*Could not connect' <<<"$out" && grep -q 'identity' <<<"$out" &&
+        ok || bad "$check should ask about five visible states and ignore hidden, illustrated or reviewed ones" "$out"
+done
+out=$(printf '{"hook_event_name":"Stop"}' | "$p/.practices/bin/claude-hook" 2>&1)
+[ $? = 2 ] && grep -q 'illustration: ' <<<"$out" && grep -q 'who acts next' <<<"$out" &&
+    ok || bad "Stop must give the agent a handoff task and a text-only way out" "$out"
 # --- check-page contextual-review: the hooks return the tasks for this kind of mock
 p=$(project)
 mkdir -p "$p/design"
@@ -3055,6 +3125,12 @@ cat >"$p/design/picture.html" <<'HTML'
 <div id="bird" style="width:24px;height:24px;background:black;mask-image:linear-gradient(transparent,transparent)"></div>
 <div style="overflow:hidden;height:0"><svg role="img" width="60" height="60"></svg></div>
 <div inert><svg role="img" width="60" height="60"></svg></div>
+<div style="position:relative;width:200px">
+<svg role="img" aria-label="Visible copy" style="position:absolute;left:128px" width="24" height="24"><rect width="24" height="24"/></svg>
+<div style="width:200px;clip-path:inset(0 0 0 50%);background:white">
+  <svg role="img" aria-label="Hidden copy" width="24" height="24"><rect width="24" height="24"/></svg>
+  <svg role="img" aria-label="Visible copy" style="margin-left:100px" width="24" height="24"><rect width="24" height="24"/></svg>
+</div></div>
 <svg role="img" width="64" height="64" aria-label="Connected">
   <rect width="64" height="64" fill="navy"/>
   <circle data-art="warning" cx="48" cy="48" r="8" fill="navy"/>
@@ -3066,6 +3142,29 @@ out=$("$p/.practices/bin/check-ui" design/picture.html 2>&1)
     grep -q 'warning.*pixel' <<<"$out" && ok || bad "the masked bird and the missing badge each fail" "$out"
 sed 's/transparent,transparent/black,black/;s/r="8" fill="navy"/r="8" fill="white"/' "$p/design/picture.html" >"$p/design/visible.html"
 expect 0 "the visible mask and contrasting warning badge pass" "$p/.practices/bin/check-ui" design/visible.html
+# --- check-motion native-fold: GPUI block closures and disclosure signs, without counting springs
+p=$(project)
+cat >"$p/crates/app/src/disclosure.rs" <<'RS'
+use gpui_kit::Styled;
+fn rows(open: bool) {
+    div().when(open, move |d| { d.children(addresses.iter().map(line)) });
+    svg().path(if open { "chevron-up.svg" } else { "chevron-down.svg" });
+    let icon = if self.unfolded.contains(&row.to) { "chevron-down.svg" } else { "chevron-right.svg" };
+    svg().path(icon);
+    div().when(open, |d| { d.child(details.with_spring("fold", spring, animate)) });
+    div().when(selected, |d| { d.bg(t.accent) });
+    svg().path(if dark { "moon.svg" } else { "sun.svg" });
+    div().with_spring("knob", toward(on), |d,p| d.left(px(3. + p * 20.)));
+    div().left(px(if on { 23. } else { 3. }));
+    div().when(openvpn3, |d| { d.child(profile) });
+    div().when(!system, |d| { d.child(window_chrome) });
+}
+RS
+out=$("$p/.practices/bin/check-motion" 2>&1)
+[ $? = 1 ] && grep -q '^\[pop\] 4 findings' <<<"$out" &&
+    grep -q 'disclosure.rs:3 .*reverse' <<<"$out" && grep -q 'disclosure.rs:4 .*arrow' <<<"$out" &&
+    grep -q 'disclosure.rs:5 .*arrow' <<<"$out" && grep -q 'disclosure.rs:11 .*left' <<<"$out" &&
+    ok || bad "identify instant address rows, both arrow swaps and the jumping knob only" "$out"
 # --- check-motion hovertone: native GPUI rows from Crake, plus timed and unrelated closures
 p=$(project)
 cat >"$p/crates/app/src/row.rs" <<'RS'

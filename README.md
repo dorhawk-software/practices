@@ -245,7 +245,7 @@ own extra checks in `.practices/lint.d/`.
 | `check-page` | proposal and review pages (`design/proposals/`, `design/changes/`), read at 375 and 390 px as the owner reads them on a phone: nothing scrolls sideways, no one-letter word ends a line where its language ties it (an option's letter too), no image past the screen or drawn wider than its pixels at 2x, the doctype, the charset and the language there, and every screen mock (`data-mock`) carrying the record of its critique, unchanged since, the bytes of its pictures included |
 | `page-audit.mjs` | check-page's measuring half (Node, no packages; drives Chrome with ui-chrome.mjs) |
 | `ui-audit.mjs` | check-ui's measuring half (Node, no packages; drives Chrome over a pipe) |
-| `ui-artwork.mjs` | check-ui's comparison of painted illustrations, masks and individual badges with the pixels underneath |
+| `ui-artwork.mjs` | `check-ui` compares painted illustrations, masks and badges with the pixels underneath. Both `check-ui` and `check-page` flag text-only states for illustration review. |
 | `ui-context.mjs` | check-ui's comparisons between rows, linked views, search outlines, icons and labels |
 | `ui-control-ink.mjs` | check-ui's pixel measurements of toolbar and picker insets, monochrome actions, row fills, separators and focus rings |
 | `ui-ink.mjs` | check-ui's pixel comparisons of centred marks, continuous baselines, curved gaps and single-mask corners at 1× and 2×, plus returning preview crops |
@@ -271,6 +271,7 @@ own extra checks in `.practices/lint.d/`.
 | `ui-scale.mjs` | check-ui's scale check, at every width: every margin, padding, gap and radius a board computes is a step of the scale in DESIGN.md's front matter (the one check-scale reads) |
 | `ui-corner.mjs` | check-ui's corner check, at every width: a piece of a block is square where it meets the next piece, so the block has no notch in its side |
 | `ui-pop.mjs` | check-ui's pop check: sampled controls pressed with motion allowed, every element compared before, two frames after and settled |
+| `ui-lifecycle.mjs` | check-ui's independent switch, checkbox and fold presses, reversal and cleanup in both motion modes |
 | `ui-walk.mjs` | check-ui's pointer samples, picker and diagram checks and [repeatable interaction steps](guides/how-it-works.md#try-a-board-in-use) |
 | `ui-motion.mjs` | check-ui's motion check: busy controls, with reduced motion and again with motion allowed, loops that don't stop for reduced motion, and words scaled out of their shape |
 | `check-hooks` | `.claude/settings.json` still runs `claude-hook` before Bash, after edits and when a turn ends |

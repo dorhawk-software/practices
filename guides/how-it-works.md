@@ -200,6 +200,31 @@ stopped. Identical pixels in the original location clear that finding.
 `check-page` asks for the interaction and illustration review when a
 mock needs a fresh critique.
 
+For example, `<section><h2>No messages yet</h2></section>` gets an
+`illustration` finding even without a walk. It fails both gates until
+you add a picture or record a reason of at least three words.
+Both `check-ui` and
+`check-page` ask whether a picture would explain the first action
+or give the product character. Compare against words alone. Keep
+the words when they win and explain the choice on the section:
+`data-allow="illustration: inbox appears briefly during initial sync"`.
+`artwork` checks whether a picture paints, a different question.
+
+In GPUI, `check-motion` flags `.when(open, |d| { d.children(rows) })`
+and common directional arrow swaps. Try a reversal in the native window:
+the arrow, visible rows and expanded state should agree. A web walk
+only exercises the proposal.
+
+Read `Interaction coverage` even when there are no findings. For
+example, a `button` with `role="switch"` and `aria-checked="false"`
+can be sampled after 19 ordinary buttons. Pressing it should change
+the value once. A second press halfway should turn the knob around
+without moving the row. The automatic cycle then tries both directions
+to completion. It repeats in both motion modes. An incomplete cycle
+can mean that a confirmation dialog opened. Walk through that decision
+and check both answers. Skipped counts include repeated renders of
+the same family. They are not counts of distinct defects.
+
 For deeper states copy the [proposal walk](../templates/proposal-walk.md.example)
 from `.practices/docs/templates/`. Put its JSON script in the board.
 Use one action per step. The sequence runs from a fresh page at each

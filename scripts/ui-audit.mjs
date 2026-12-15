@@ -24,6 +24,7 @@ import { serve } from "./ui-serve.mjs";
 import { markAudit } from "./ui-mark.mjs";
 import { motionAudit } from "./ui-motion.mjs";
 import { popAudit } from "./ui-pop.mjs";
+import { lifecycle, cycleSelector } from "./ui-lifecycle.mjs";
 import { typeAudit } from "./ui-type.mjs";
 import { eachRender } from "./ui-each.mjs";
 import { flowAnchors, flowFindings } from "./ui-flow.mjs";
@@ -31,7 +32,7 @@ import { objectAppearances, objectFindings } from "./ui-object.mjs";
 import { familyAudit } from "./ui-family.mjs";
 import { decodePng, pixelContrast } from "./ui-pixels.mjs";
 import { walkAudit } from "./ui-walk.mjs";
-import { artworkAudit } from "./ui-artwork.mjs";
+import { artworkAudit, reviewIllustrations } from "./ui-artwork.mjs";
 import { fitsScreen, fixedWidth, THEMED } from "./ui-board.mjs";
 import { report } from "./ui-report.mjs";
 import { readScale, scaleAudit } from "./ui-scale.mjs";
@@ -69,7 +70,7 @@ function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
   const RULES = ["contain", "room", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "flow", "object", "concentric", "near", "lone", "sheet", "action", "palette", "shape",
-    "column", "highlight", "divider", "picker-inset", "icon-tone", "linked", "focus-ring", "names",
+    "column", "highlight", "divider", "picker-inset", "icon-tone", "linked", "focus-ring", "names", "illustration", "lifecycle",
     "picker", "disclosure", "busy", "working", "motion", "squash", "pop", "scale", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
@@ -748,6 +749,7 @@ try {
     const themes = opts.themes.split(/\s+/).filter(Boolean);
     let themed = true;
     let firstFolds = 0;
+    const familiesTried = new Set();
     rendersOf.set(file, 0);
     let missing = [];
     for (const theme of themes) for (const width of widths) {
@@ -773,6 +775,7 @@ try {
       const r = await s("Runtime.evaluate", { expression: `(${audit.toString()})(${JSON.stringify(cfg)})`, returnByValue: true, awaitPromise: true });
       if (r.exceptionDetails) throw new Error(`${file}: the audit failed in the page: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
       const result = r.result.value;
+      result.hasCycles = (await s("Runtime.evaluate", {expression:`!!document.querySelector('${cycleSelector}')`})).result.value;
       // Some responsive proposals show only demo controls at phone
       // widths. Exercise the wide layout too if it exposes more folds.
       let tryControls = width === widths[0];
@@ -801,6 +804,7 @@ try {
       // Every appearance of a marked object, once per board, compared across boards once all are measured (ui-object.mjs).
       if (!objects.has(file)) objects.set(file, { render: `${theme} ${width}`, appearances: await objectAppearances(s) });
       result.findings.push(...(await artworkAudit(s)));
+      result.findings.push(...(await reviewIllustrations(s)));
       if (result.measured.pending.length) await pixelContrast(s, result, width);
       const stateAudit = async (contrastOnly = false) => {
         const state = await s("Runtime.evaluate", { expression: `(${audit.toString()})(${JSON.stringify({...cfg, contrastOnly})})`, returnByValue: true });
@@ -821,7 +825,11 @@ try {
         `Array.from(document.querySelectorAll('[aria-haspopup]:not([aria-haspopup=false])')).some(e=>e.getClientRects().length && !e.closest('[inert],:disabled'))` });
       if (tryControls || menus.result.value) result.findings.push(...await popAudit(s,
         { targets: opts.targets, foldsOnly: width !== widths[0], pointerOnly: theme !== themes[0], menusOnly: !tryControls },
-        () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file), stateAudit));
+        () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file), stateAudit, result));
+      if (result.hasCycles) {
+        await reload("reduce");
+        await lifecycle(s, result, reload, familiesTried);
+      }
       runs.push({ file, theme, width, ...result });
     }
   }
